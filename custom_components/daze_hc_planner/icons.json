@@ -1,0 +1,58 @@
+{
+  "entity": {
+    "switch": {
+      "scheduler_enabled": {
+        "default": "mdi:calendar-clock"
+      },
+      "force_boost": {
+        "default": "mdi:lightning-bolt"
+      },
+      "allow_hp_fallback": {
+        "default": "mdi:clock-alert-outline"
+      }
+    },
+    "sensor": {
+      "planner_state": {
+        "default": "mdi:ev-station"
+      },
+      "next_hc_start": {
+        "default": "mdi:clock-start"
+      },
+      "target_amps": {
+        "default": "mdi:current-ac"
+      },
+      "session_kwh": {
+        "default": "mdi:battery-charging"
+      },
+      "remaining_kwh": {
+        "default": "mdi:battery-arrow-up"
+      },
+      "estimated_savings_eur": {
+        "default": "mdi:piggy-bank-outline"
+      },
+      "active_tariff": {
+        "default": "mdi:currency-eur"
+      }
+    },
+    "binary_sensor": {
+      "charging": {
+        "default": "mdi:ev-plug-type2"
+      },
+      "paused": {
+        "default": "mdi:pause-circle-outline"
+      },
+      "hc_active": {
+        "default": "mdi:weather-night"
+      },
+      "deadline_hp": {
+        "default": "mdi:alert-outline"
+      },
+      "problem": {
+        "default": "mdi:alert-circle-outline"
+      },
+      "online": {
+        "default": "mdi:lan-connect"
+      }
+    }
+  }
+}

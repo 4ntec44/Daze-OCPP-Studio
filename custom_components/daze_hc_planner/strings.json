@@ -1,0 +1,267 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configurer Daze Heures Creuses",
+        "description": "Associez ce planificateur à votre borne Daze Home connectée via l’intégration lbbrhzn/ocpp.",
+        "data": {
+          "cpid": "Identifiant ChargePointID (cpid dans lbbrhzn/ocpp)",
+          "connector_id": "Numéro de connecteur (défaut : 1)",
+          "control_strategy": "Stratégie de pilotage OCPP",
+          "phases": "Nombre de phases (1 ou 3)",
+          "voltage": "Tension réseau (V)",
+          "min_amps": "Courant minimal borne (A)",
+          "max_amps": "Courant maximal borne (A)",
+          "hc_amps": "Courant de charge Heures Creuses (A)",
+          "hp_fallback_amps": "Courant de secours Heures Pleines (A)",
+          "hc_start_1": "Début plage HC 1 (HH:MM)",
+          "hc_end_1": "Fin plage HC 1 (HH:MM)",
+          "hc_start_2": "Début plage HC 2 optionnelle (HH:MM)",
+          "hc_end_2": "Fin plage HC 2 optionnelle (HH:MM)",
+          "departure_time": "Heure de départ par défaut (HH:MM)",
+          "target_energy_kwh": "Énergie cible par session (kWh)",
+          "price_hc": "Tarif Heures Creuses",
+          "price_hp": "Tarif Heures Pleines",
+          "external_tariff_entity": "Entité capteur HP/HC externe (optionnelle)",
+          "use_tx_default_profile": "Utiliser TxDefaultProfile (conn_id=0)",
+          "clear_profile_on_stop": "Purger les profils OCPP à l’arrêt"
+        }
+      },
+      "dashboard": {
+        "title": "Options du panneau latéral & carte Lovelace",
+        "description": "Personnalisez l’affichage du panneau latéral embarqué et de la carte Lovelace générés.",
+        "data": {
+          "enable_sidebar_panel": "Activer le panneau latéral",
+          "panel_title": "Titre du panneau latéral",
+          "dashboard_theme": "Thème du panneau",
+          "dashboard_language": "Langue par défaut du panneau",
+          "card_compact": "Mode carte compacte",
+          "show_chart": "Afficher le graphique de puissance en direct",
+          "show_phases": "Afficher le détail des phases L1/L2/L3",
+          "show_history": "Afficher l’historique 7/30/90 j",
+          "show_session_stats": "Afficher les statistiques de session",
+          "show_diagnostics": "Afficher la vue diagnostics"
+        },
+        "data_description": {
+          "enable_sidebar_panel": "Affiche l’entrée Daze Home dans la barre latérale de Home Assistant.",
+          "panel_title": "Nom affiché dans la barre latérale Home Assistant.",
+          "dashboard_theme": "Apparence claire, sombre ou automatique selon Home Assistant.",
+          "dashboard_language": "Langue affichée par défaut dans le tableau de bord embarqué.",
+          "card_compact": "Masque les boutons secondaires sur la carte Lovelace pour un affichage compact.",
+          "show_chart": "Affiche la courbe de puissance des 30 dernières minutes.",
+          "show_phases": "Affiche l’intensité et la tension par phase dans le panneau.",
+          "show_history": "Active l’onglet Historiques et le verso de la carte Lovelace.",
+          "show_session_stats": "Affiche énergie, durée et coût estimé de la session en cours.",
+          "show_diagnostics": "Affiche l’onglet Diagnostiques dans le panneau."
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Cette borne Daze est déjà configurée."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options Daze Home",
+        "description": "Sélectionnez la source utilisée pour l’entité tarif et le calcul des coûts de recharge.",
+        "data": {
+          "tariff_mode": "Source du tarif électrique",
+          "enable_sidebar_panel": "Activer le panneau latéral",
+          "panel_title": "Titre du panneau latéral",
+          "dashboard_theme": "Thème du panneau",
+          "dashboard_language": "Langue par défaut du panneau",
+          "card_compact": "Mode carte compacte",
+          "show_chart": "Afficher le graphique de puissance en direct",
+          "show_phases": "Afficher le détail des phases L1/L2/L3",
+          "show_history": "Afficher l’historique 7/30/90 j",
+          "show_session_stats": "Afficher les statistiques de session",
+          "show_diagnostics": "Afficher la vue diagnostics",
+          "control_strategy": "Stratégie de pilotage OCPP",
+          "hc_amps": "Courant de charge Heures Creuses (A)",
+          "hp_fallback_amps": "Courant de secours Heures Pleines (A)",
+          "use_tx_default_profile": "Utiliser TxDefaultProfile (conn_id=0)",
+          "clear_profile_on_stop": "Purger les profils OCPP à l’arrêt"
+        },
+        "data_description": {
+          "tariff_mode": "Sélectionnez la source utilisée pour l’entité tarif et le calcul des coûts de recharge.",
+          "enable_sidebar_panel": "Affiche l’entrée Daze Home dans la barre latérale de Home Assistant.",
+          "panel_title": "Nom affiché dans la barre latérale Home Assistant.",
+          "dashboard_theme": "Apparence claire, sombre ou automatique selon Home Assistant.",
+          "dashboard_language": "Langue affichée par défaut dans le tableau de bord embarqué.",
+          "card_compact": "Masque les boutons secondaires sur la carte Lovelace pour un affichage compact.",
+          "show_chart": "Affiche la courbe de puissance des 30 dernières minutes.",
+          "show_phases": "Affiche l’intensité et la tension par phase dans le panneau.",
+          "show_history": "Active l’onglet Historiques et le verso de la carte Lovelace.",
+          "show_session_stats": "Affiche énergie, durée et coût estimé de la session en cours.",
+          "show_diagnostics": "Affiche l’onglet Diagnostiques dans le panneau.",
+          "control_strategy": "Mode de communication avec lbbrhzn/ocpp (Hybride recommandé pour Daze Home).",
+          "hc_amps": "Consigne maximale appliquée pendant les Heures Creuses.",
+          "hp_fallback_amps": "Consigne minimale appliquée si un complément HP est nécessaire.",
+          "use_tx_default_profile": "Envoie le planning sur conn_id=0 pour persister au redémarrage de la borne.",
+          "clear_profile_on_stop": "Appelle ocpp.clear_profile à la fin de charge pour éviter tout blocage."
+        }
+      },
+      "tariff_fixed": {
+        "title": "Tarif fixe",
+        "description": "Indiquez la devise et votre prix unique du kWh.",
+        "data": {
+          "currency": "Devise",
+          "price_fixed": "Prix fixe"
+        },
+        "data_description": {
+          "currency": "Devise appliquée au capteur tarif et aux coûts estimés.",
+          "price_fixed": "Prix unique par kWh appliqué en permanence."
+        }
+      },
+      "tariff_tou": {
+        "title": "Heures Pleines / Heures Creuses (HP / HC)",
+        "description": "Indiquez vos tarifs HP et HC ainsi que les horaires d’application (saisie manuelle ou entités Home Assistant).",
+        "data": {
+          "currency": "Devise",
+          "price_hp": "Prix Heures Pleines (HP)",
+          "price_hc": "Prix Heures Creuses (HC)",
+          "hc_start_1": "Début des Heures Creuses (manuel)",
+          "hc_start_1_entity": "Entité HA début des Heures Creuses (optionnel)",
+          "hc_end_1": "Fin des Heures Creuses (manuel)",
+          "hc_end_1_entity": "Entité HA fin des Heures Creuses (optionnel)",
+          "hc2_enabled": "Ajouter une 2e plage d’Heures Creuses",
+          "hc_start_2": "Début de la 2e plage HC (manuel)",
+          "hc_start_2_entity": "Entité HA début 2e plage HC (optionnel)",
+          "hc_end_2": "Fin de la 2e plage HC (manuel)",
+          "hc_end_2_entity": "Entité HA fin 2e plage HC (optionnel)"
+        },
+        "data_description": {
+          "currency": "Devise appliquée au capteur tarif et aux coûts estimés.",
+          "price_hp": "Prix par kWh appliqué en dehors des plages d’Heures Creuses.",
+          "price_hc": "Prix réduit par kWh appliqué pendant les plages d’Heures Creuses.",
+          "hc_start_1": "Exemple : 22:00 (utilisé si aucune entité HA n’est sélectionnée ou si elle est indisponible).",
+          "hc_start_1_entity": "Ex. input_datetime.hc_debut. Remplace l’horaire manuel ci-dessus pour centraliser vos plages.",
+          "hc_end_1": "Exemple : 06:00 le lendemain matin (repli si aucune entité n’est définie).",
+          "hc_end_1_entity": "Ex. input_datetime.hc_fin. Remplace l’horaire manuel ci-dessus.",
+          "hc2_enabled": "Activez si votre contrat dispose d’une seconde plage HC (ex. méridienne).",
+          "hc_start_2": "Heure de début de la 2e plage HC (ex. 12:30), si activée.",
+          "hc_start_2_entity": "Entrée Home Assistant optionnelle (input_datetime, time, sensor) pour le début de la 2e plage.",
+          "hc_end_2": "Heure de fin de la 2e plage HC (ex. 14:30), si activée.",
+          "hc_end_2_entity": "Entrée Home Assistant optionnelle (input_datetime, time, sensor) pour la fin de la 2e plage."
+        }
+      },
+      "tariff_tempo": {
+        "title": "EDF Tempo (Bleu / Blanc / Rouge)",
+        "description": "Configurez l’entité de couleur Tempo (journée tarifaire 06:00 → 06:00), les 6 tarifs HP/HC et les plages Heures Creuses.",
+        "data": {
+          "currency": "Devise",
+          "tempo_color_entity": "Entité couleur EDF Tempo (optionnel)",
+          "tempo_default_color": "Couleur Tempo par défaut (repli)",
+          "tempo_blue_hp": "Bleu HP",
+          "tempo_blue_hc": "Bleu HC",
+          "tempo_white_hp": "Blanc HP",
+          "tempo_white_hc": "Blanc HC",
+          "tempo_red_hp": "Rouge HP",
+          "tempo_red_hc": "Rouge HC",
+          "hc_start_1": "Début des Heures Creuses (manuel)",
+          "hc_start_1_entity": "Entité HA début des Heures Creuses (optionnel)",
+          "hc_end_1": "Fin des Heures Creuses (manuel)",
+          "hc_end_1_entity": "Entité HA fin des Heures Creuses (optionnel)",
+          "hc2_enabled": "Ajouter une 2e plage d’Heures Creuses",
+          "hc_start_2": "Début de la 2e plage HC (manuel)",
+          "hc_start_2_entity": "Entité HA début 2e plage HC (optionnel)",
+          "hc_end_2": "Fin de la 2e plage HC (manuel)",
+          "hc_end_2_entity": "Entité HA fin 2e plage HC (optionnel)"
+        },
+        "data_description": {
+          "currency": "Devise appliquée au capteur tarif et aux coûts estimés.",
+          "tempo_color_entity": "Ex. sensor.rte_tempo_couleur_actuelle (bleu, blanc, rouge).",
+          "tempo_default_color": "Utilisée si aucune entité Tempo n’est renseignée ou disponible.",
+          "hc_start_1": "Exemple : 22:00 (utilisé si aucune entité HA n’est sélectionnée ou si elle est indisponible).",
+          "hc_start_1_entity": "Ex. input_datetime.hc_debut. Remplace l’horaire manuel ci-dessus pour centraliser vos plages.",
+          "hc_end_1": "Exemple : 06:00 le lendemain matin (repli si aucune entité n’est définie).",
+          "hc_end_1_entity": "Ex. input_datetime.hc_fin. Remplace l’horaire manuel ci-dessus.",
+          "hc2_enabled": "Activez si votre contrat dispose d’une seconde plage HC (ex. méridienne).",
+          "hc_start_2": "Heure de début de la 2e plage HC (ex. 12:30), si activée.",
+          "hc_start_2_entity": "Entrée Home Assistant optionnelle (input_datetime, time, sensor) pour le début de la 2e plage.",
+          "hc_end_2": "Heure de fin de la 2e plage HC (ex. 14:30), si activée.",
+          "hc_end_2_entity": "Entrée Home Assistant optionnelle (input_datetime, time, sensor) pour la fin de la 2e plage."
+        }
+      },
+      "tariff_external": {
+        "title": "Entité / capteur tarifaire externe",
+        "description": "Pilotez l’état Heures Creuses depuis une entité Home Assistant externe (Linky, contact sec, template).",
+        "data": {
+          "currency": "Devise",
+          "external_tariff_entity": "Entité capteur HP/HC externe",
+          "price_hp": "Prix Heures Pleines (HP)",
+          "price_hc": "Prix Heures Creuses (HC)"
+        },
+        "data_description": {
+          "currency": "Devise appliquée au capteur tarif et aux coûts estimés.",
+          "external_tariff_entity": "Ex. binary_sensor.heures_creuses ou sensor.linky_tarif_en_cours.",
+          "price_hp": "Prix par kWh appliqué en dehors des plages d’Heures Creuses.",
+          "price_hc": "Prix réduit par kWh appliqué pendant les plages d’Heures Creuses."
+        }
+      }
+    },
+    "error": {
+      "invalid_time_range": "L’heure de début et l’heure de fin ne peuvent pas être identiques."
+    }
+  },
+  "selector": {
+    "currency": {
+      "options": {
+        "EUR": "EUR (€) — Euro",
+        "GBP": "GBP (£) — Livre sterling",
+        "USD": "USD ($) — Dollar US",
+        "JPY": "JPY (¥) — Yen japonais",
+        "CNY": "CNY (¥) — Yuan chinois",
+        "BRL": "BRL (R$) — Réal brésilien",
+        "CHF": "CHF — Franc suisse"
+      }
+    },
+    "tariff_mode": {
+      "options": {
+        "fixed": "Tarif fixe",
+        "tou": "Heures Pleines / Heures Creuses (HP / HC)",
+        "tempo": "EDF Tempo (Bleu / Blanc / Rouge)",
+        "external": "Entité / capteur tarifaire externe"
+      }
+    },
+    "tempo_color": {
+      "options": {
+        "blue": "Bleu",
+        "white": "Blanc",
+        "red": "Rouge"
+      }
+    },
+    "dashboard_theme": {
+      "options": {
+        "auto": "Automatique (Home Assistant)",
+        "light": "Clair",
+        "dark": "Sombre"
+      }
+    },
+    "dashboard_language": {
+      "options": {
+        "auto": "Automatique (Home Assistant)",
+        "fr": "Français",
+        "en": "English",
+        "es": "Español",
+        "it": "Italiano",
+        "ja": "日本語",
+        "zh": "简体中文",
+        "pt": "Português"
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "charge_mode": {
+        "state": {
+          "hc_only": "Heures Creuses uniquement",
+          "hc_deadline": "HC + départ assuré",
+          "immediate": "Immédiate",
+          "paused": "Arrêt"
+        }
+      }
+    }
+  }
+}

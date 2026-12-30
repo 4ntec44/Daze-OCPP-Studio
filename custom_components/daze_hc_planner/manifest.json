@@ -1,0 +1,23 @@
+{
+  "domain": "daze_hc_planner",
+  "name": "Daze Heures Creuses",
+  "after_dependencies": [
+    "ocpp",
+    "recorder"
+  ],
+  "codeowners": [
+    "@utilisateur"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http",
+    "panel_custom"
+  ],
+  "documentation": "https://github.com/lbbrhzn/ocpp",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/lbbrhzn/ocpp/issues",
+  "requirements": [],
+  "version": "0.0.1"
+}

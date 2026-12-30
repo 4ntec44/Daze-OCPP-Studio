@@ -1,0 +1,565 @@
+"""Coordinateur central : dialogue avec lbbrhzn/ocpp et planifie les HC."""
+from __future__ import annotations
+
+from datetime import datetime, time, timedelta
+import logging
+from typing import Any
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.event import (
+    async_track_state_change_event,
+    async_track_time_interval,
+)
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
+from homeassistant.util import dt as dt_util
+
+from .const import (
+    CONF_AVAILABILITY_FALLBACK,
+    CONF_CLEAR_PROFILE_ON_STOP,
+    CONF_CONNECTOR_ID,
+    CONF_CONTROL_STRATEGY,
+    CONF_CPID,
+    CONF_DEPARTURE_TIME,
+    CONF_EXTERNAL_TARIFF_ENTITY,
+    CONF_HC_AMPS,
+    CONF_HC_END_1,
+    CONF_HC_END_2,
+    CONF_HC_START_1,
+    CONF_HC_START_2,
+    CONF_HP_FALLBACK_AMPS,
+    CONF_MAX_AMPS,
+    CONF_MIN_AMPS,
+    CONF_PHASES,
+    CONF_PRICE_HC,
+    CONF_PRICE_HP,
+    CONF_TARGET_ENERGY_KWH,
+    CONF_USE_TX_DEFAULT_PROFILE,
+    CONF_VOLTAGE,
+    DEFAULT_AVAILABILITY_FALLBACK,
+    DEFAULT_CLEAR_PROFILE_ON_STOP,
+    DEFAULT_CONNECTOR_ID,
+    DEFAULT_CONTROL_STRATEGY,
+    DEFAULT_CPID,
+    DEFAULT_DEPARTURE_TIME,
+    DEFAULT_EXTERNAL_TARIFF_ENTITY,
+    DEFAULT_HC_AMPS,
+    DEFAULT_HC_END_1,
+    DEFAULT_HC_END_2,
+    DEFAULT_HC_START_1,
+    DEFAULT_HC_START_2,
+    DEFAULT_HP_FALLBACK_AMPS,
+    DEFAULT_MAX_AMPS,
+    DEFAULT_MIN_AMPS,
+    DEFAULT_PHASES,
+    DEFAULT_PRICE_HC,
+    DEFAULT_PRICE_HP,
+    DEFAULT_TARGET_ENERGY_KWH,
+    DEFAULT_USE_TX_DEFAULT_PROFILE,
+    DEFAULT_VOLTAGE,
+    DOMAIN,
+    EVALUATION_INTERVAL_SECONDS,
+    MIN_COMMAND_INTERVAL_SECONDS,
+    MODE_HC_DEADLINE,
+    MODE_HC_ONLY,
+    MODE_IMMEDIATE,
+    MODE_PAUSED,
+    OCPP_DOMAIN,
+    OCPP_PLUGGED_STATUSES,
+    OCPP_STATUS_CHARGING,
+    STRATEGY_CHARGE_CONTROL,
+    STRATEGY_HYBRID,
+    STRATEGY_SMART_PROFILE,
+)
+from .tariff import resolve_tariff
+
+_LOGGER = logging.getLogger(__name__)
+
+
+def _parse_hhmm(raw: str | None) -> time | None:
+    """Convertir une chaîne HH:MM en objet datetime.time."""
+    if not raw:
+        return None
+    parts = raw.strip().split(":")
+    if len(parts) < 2:
+        return None
+    try:
+        return time(int(parts[0]), int(parts[1]))
+    except ValueError:
+        return None
+
+
+def _is_time_in_window(now_t: time, start_t: time, end_t: time) -> bool:
+    """Tester si l'heure courante est dans la plage [start_t, end_t] (gère minuit)."""
+    if start_t == end_t:
+        return False
+    if start_t < end_t:
+        return start_t <= now_t < end_t
+    return now_t >= start_t or now_t < end_t
+
+
+class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
+    """Pilote la borne Daze Home via les entités et services de lbbrhzn/ocpp."""
+
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+        super().__init__(
+            hass,
+            _LOGGER,
+            name=f"{DOMAIN}_{entry.entry_id}",
+            update_interval=timedelta(seconds=EVALUATION_INTERVAL_SECONDS),
+        )
+        self.entry = entry
+        cfg = {**entry.data, **entry.options}
+
+        self.cpid: str = cfg.get(CONF_CPID, DEFAULT_CPID)
+        self.connector_id: int = int(cfg.get(CONF_CONNECTOR_ID, DEFAULT_CONNECTOR_ID))
+        self.control_strategy: str = cfg.get(CONF_CONTROL_STRATEGY, DEFAULT_CONTROL_STRATEGY)
+        self.use_tx_default_profile: bool = bool(
+            cfg.get(CONF_USE_TX_DEFAULT_PROFILE, DEFAULT_USE_TX_DEFAULT_PROFILE)
+        )
+        self.clear_profile_on_stop: bool = bool(
+            cfg.get(CONF_CLEAR_PROFILE_ON_STOP, DEFAULT_CLEAR_PROFILE_ON_STOP)
+        )
+        self.availability_fallback: bool = bool(
+            cfg.get(CONF_AVAILABILITY_FALLBACK, DEFAULT_AVAILABILITY_FALLBACK)
+        )
+        self.external_tariff_entity: str = str(
+            cfg.get(CONF_EXTERNAL_TARIFF_ENTITY, DEFAULT_EXTERNAL_TARIFF_ENTITY)
+        ).strip()
+
+        self.phases: int = int(cfg.get(CONF_PHASES, DEFAULT_PHASES))
+        self.voltage: int = int(cfg.get(CONF_VOLTAGE, DEFAULT_VOLTAGE))
+        self.min_amps: int = int(cfg.get(CONF_MIN_AMPS, DEFAULT_MIN_AMPS))
+        self.max_amps: int = int(cfg.get(CONF_MAX_AMPS, DEFAULT_MAX_AMPS))
+        self.price_hc: float = float(cfg.get(CONF_PRICE_HC, DEFAULT_PRICE_HC))
+        self.price_hp: float = float(cfg.get(CONF_PRICE_HP, DEFAULT_PRICE_HP))
+
+        # État dynamique pilotable depuis le tableau de bord Home Assistant
+        self.enabled: bool = True
+        self.force_boost: bool = False
+        self.allow_hp_fallback: bool = True
+        self.mode: str = "hc_deadline"
+        self.hc_amps: float = float(cfg.get(CONF_HC_AMPS, DEFAULT_HC_AMPS))
+        self.hp_fallback_amps: float = float(
+            cfg.get(CONF_HP_FALLBACK_AMPS, DEFAULT_HP_FALLBACK_AMPS)
+        )
+        self.target_energy_kwh: float = float(
+            cfg.get(CONF_TARGET_ENERGY_KWH, DEFAULT_TARGET_ENERGY_KWH)
+        )
+        self.hc_start_1: time = _parse_hhmm(cfg.get(CONF_HC_START_1, DEFAULT_HC_START_1)) or time(22, 0)
+        self.hc_end_1: time = _parse_hhmm(cfg.get(CONF_HC_END_1, DEFAULT_HC_END_1)) or time(6, 0)
+        self.hc_start_2: time | None = _parse_hhmm(cfg.get(CONF_HC_START_2, DEFAULT_HC_START_2))
+        self.hc_end_2: time | None = _parse_hhmm(cfg.get(CONF_HC_END_2, DEFAULT_HC_END_2))
+        self.departure_time: time = (
+            _parse_hhmm(cfg.get(CONF_DEPARTURE_TIME, DEFAULT_DEPARTURE_TIME)) or time(7, 30)
+        )
+
+        # Suivi de session et anti-spam OCPP
+        self._session_start_kwh: float | None = None
+        self._last_sent_amps: float | None = None
+        self._last_sent_enabled: bool | None = None
+        self._last_command_ts: datetime | None = None
+        self._unsub_callbacks: list[Any] = []
+
+        # Entités découvertes dans lbbrhzn/ocpp
+        self.entities: dict[str, str | None] = {}
+
+    def _resolve_ocpp_entity(self, domain: str, suffix: str) -> str | None:
+        """Retrouve dynamiquement l'entity_id lbbrhzn/ocpp correspondant au CPID."""
+        candidate = f"{domain}.{self.cpid.lower()}_{suffix}"
+        if self.hass.states.get(candidate) is not None:
+            return candidate
+
+        registry = er.async_get(self.hass)
+        cpid_lower = self.cpid.lower()
+        for entry in registry.entities.values():
+            if entry.platform != OCPP_DOMAIN or entry.domain != domain:
+                continue
+            eid = entry.entity_id.lower()
+            if cpid_lower in eid and suffix in eid:
+                return entry.entity_id
+        return candidate
+
+    def discover_ocpp_entities(self) -> None:
+        """Rafraîchir la cartographie des entités exposées par lbbrhzn/ocpp."""
+        self.entities = {
+            "status": self._resolve_ocpp_entity("sensor", "status_connector"),
+            "power": self._resolve_ocpp_entity("sensor", "power_active_import"),
+            "energy": self._resolve_ocpp_entity("sensor", "energy_active_import_register"),
+            "transaction_id": self._resolve_ocpp_entity("sensor", "transaction_id"),
+            "charge_control": self._resolve_ocpp_entity("switch", "charge_control"),
+            "availability": self._resolve_ocpp_entity("switch", "availability"),
+            "maximum_current": self._resolve_ocpp_entity("number", "maximum_current"),
+        }
+        _LOGGER.debug("Entités OCPP associées à %s : %s", self.cpid, self.entities)
+
+    async def async_setup(self) -> None:
+        """S'abonner aux changements d'état de la borne et au capteur HP/HC éventuel."""
+        self.discover_ocpp_entities()
+        watched = [eid for eid in (
+            self.entities.get("status"),
+            self.entities.get("transaction_id"),
+            self.external_tariff_entity or None,
+        ) if eid]
+
+        if watched:
+            self._unsub_callbacks.append(
+                async_track_state_change_event(
+                    self.hass, watched, self._handle_watched_state_change
+                )
+            )
+
+        self._unsub_callbacks.append(
+            async_track_time_interval(
+                self.hass,
+                self._handle_periodic_tick,
+                timedelta(seconds=EVALUATION_INTERVAL_SECONDS),
+            )
+        )
+
+    async def async_shutdown(self) -> None:
+        """Nettoyer les listeners à la désactivation."""
+        for unsub in self._unsub_callbacks:
+            unsub()
+        self._unsub_callbacks.clear()
+
+    @callback
+    def _handle_watched_state_change(self, event: Event) -> None:
+        """Déclencher une réévaluation immédiate lors d'un branchement ou bascule HC/HP."""
+        self.hass.async_create_task(self.async_evaluate_and_apply(force=False))
+
+    @callback
+    def _handle_periodic_tick(self, now: datetime) -> None:
+        self.hass.async_create_task(self.async_evaluate_and_apply(force=False))
+
+    def _get_state_str(self, key: str) -> str | None:
+        eid = self.entities.get(key)
+        if not eid:
+            return None
+        state = self.hass.states.get(eid)
+        if state is None or state.state in ("unknown", "unavailable"):
+            return None
+        return state.state
+
+    def _get_float_state(self, key: str) -> float | None:
+        raw = self._get_state_str(key)
+        if raw is None:
+            return None
+        try:
+            return float(raw)
+        except ValueError:
+            return None
+
+    def is_off_peak(self, now_dt: datetime) -> bool:
+        """Détermine si l'on est actuellement en Heures Creuses."""
+        if self.external_tariff_entity:
+            ext_state = self.hass.states.get(self.external_tariff_entity)
+            if ext_state is not None and ext_state.state not in ("unknown", "unavailable"):
+                normalized = ext_state.state.strip().lower()
+                return normalized in ("on", "true", "hc", "heures creuses", "off_peak", "off-peak")
+
+        now_t = now_dt.time()
+        if _is_time_in_window(now_t, self.hc_start_1, self.hc_end_1):
+            return True
+        if self.hc_start_2 and self.hc_end_2:
+            if _is_time_in_window(now_t, self.hc_start_2, self.hc_end_2):
+                return True
+        return False
+
+    def _power_kw(self, amps: float) -> float:
+        return (amps * self.voltage * self.phases) / 1000.0
+
+    def _needs_hp_fallback_for_deadline(self, now_dt: datetime, remaining_kwh: float) -> bool:
+        """Vérifie s'il faut démarrer en HP pour atteindre la cible avant l'heure de départ."""
+        if not self.allow_hp_fallback or remaining_kwh <= 0.1:
+            return False
+        power_kw = self._power_kw(self.hp_fallback_amps)
+        if power_kw <= 0:
+            return False
+
+        needed_hours = remaining_kwh / power_kw
+        dep_dt = now_dt.replace(
+            hour=self.departure_time.hour,
+            minute=self.departure_time.minute,
+            second=0,
+            microsecond=0,
+        )
+        if dep_dt <= now_dt:
+            dep_dt += timedelta(days=1)
+
+        hours_until_dep = (dep_dt - now_dt).total_seconds() / 3600.0
+        # Marge de sécurité de 15 minutes
+        return hours_until_dep <= (needed_hours + 0.25)
+
+    def _next_hc_start_iso(self, now_dt: datetime) -> str | None:
+        """Calcule la prochaine heure de début d'un créneau HC."""
+        candidates: list[datetime] = []
+        starts = [self.hc_start_1]
+        if self.hc_start_2:
+            starts.append(self.hc_start_2)
+        for st in starts:
+            cand = now_dt.replace(hour=st.hour, minute=st.minute, second=0, microsecond=0)
+            if cand <= now_dt:
+                cand += timedelta(days=1)
+            candidates.append(cand)
+        if not candidates:
+            return None
+        return min(candidates).strftime("%d/%m %H:%M")
+
+    async def _async_update_data(self) -> dict[str, Any]:
+        """Calculer l'état exposé par les entités capteurs de l'intégration."""
+        now_dt = dt_util.now()
+        self.discover_ocpp_entities()
+
+        status = self._get_state_str("status") or "Inconnu"
+        plugged = status in OCPP_PLUGGED_STATUSES
+        energy_total = self._get_float_state("energy")
+        power_raw = self._get_float_state("power") or 0.0
+
+        # Gestion du compteur d'énergie par session
+        if plugged and energy_total is not None and self._session_start_kwh is None:
+            self._session_start_kwh = energy_total
+        elif not plugged:
+            self._session_start_kwh = None
+
+        session_kwh = 0.0
+        if energy_total is not None and self._session_start_kwh is not None:
+            session_kwh = max(0.0, round(energy_total - self._session_start_kwh, 2))
+
+        cfg = {**self.entry.data, **self.entry.options}
+        tariff = resolve_tariff(self.hass, cfg, now_dt)
+        remaining_kwh = max(0.0, round(self.target_energy_kwh - session_kwh, 2))
+        in_hc = tariff.is_off_peak
+        deadline_hp = (
+            self.mode == MODE_HC_DEADLINE
+            and plugged
+            and not in_hc
+            and self._needs_hp_fallback_for_deadline(now_dt, remaining_kwh)
+        )
+
+        # Détermination du droit à charger et de l'intensité cible
+        should_charge = False
+        target_amps = 0.0
+        planner_state = "En attente véhicule"
+
+        if not self.enabled or self.mode == MODE_PAUSED:
+            planner_state = "Suspendu (planificateur)"
+        elif not plugged:
+            planner_state = "Véhicule débranché"
+        elif self.force_boost or self.mode == MODE_IMMEDIATE:
+            should_charge = True
+            target_amps = self.hc_amps if in_hc else self.hp_fallback_amps
+            planner_state = "Charge immédiate (Boost)"
+        elif self.target_energy_kwh > 0 and session_kwh >= self.target_energy_kwh:
+            should_charge = False
+            planner_state = "Cible énergie atteinte"
+        elif in_hc:
+            should_charge = True
+            target_amps = self.hc_amps
+            planner_state = "Charge en Heures Creuses"
+        elif deadline_hp:
+            should_charge = True
+            target_amps = self.hp_fallback_amps
+            planner_state = "Secours HP (départ imminent)"
+        elif self.mode == MODE_HC_ONLY:
+            should_charge = False
+            planner_state = "En attente Heures Creuses"
+        else:
+            should_charge = False
+            planner_state = "En attente Heures Creuses"
+
+        # Normaliser l'ampérage cible
+        if should_charge:
+            target_amps = max(float(self.min_amps), min(float(self.max_amps), target_amps))
+
+        # Estimation simple de l'économie sur la session (vs 100 % HP)
+        est_savings = 0.0
+        if in_hc or session_kwh > 0:
+            est_savings = round(session_kwh * max(0.0, self.price_hp - self.price_hc), 2)
+
+        return {
+            "cpid": self.cpid,
+            "ocpp_status": status,
+            "plugged": plugged,
+            "charging": status == OCPP_STATUS_CHARGING,
+            "in_hc": in_hc,
+            "should_charge": should_charge,
+            "target_amps": round(target_amps, 1),
+            "planner_state": planner_state,
+            "power_raw": power_raw,
+            "session_kwh": session_kwh,
+            "remaining_kwh": remaining_kwh,
+            "next_hc_start": self._next_hc_start_iso(now_dt),
+            "estimated_savings_eur": est_savings,
+            "transaction_id": self._get_state_str("transaction_id"),
+            "deadline_hp_active": deadline_hp,
+            "tariff_price": tariff.price,
+            "currency_symbol": tariff.currency_symbol,
+            "tariff_period": tariff.period,
+            "tempo_color": tariff.tempo_color,
+        }
+
+    async def async_evaluate_and_apply(self, force: bool = False) -> None:
+        """Recalculer la décision et envoyer les commandes adaptées à lbbrhzn/ocpp."""
+        data = await self._async_update_data()
+        self.async_set_updated_data(data)
+
+        now_dt = dt_util.now()
+        should_charge: bool = data["should_charge"]
+        target_amps: float = data["target_amps"]
+        tx_id: str | None = data["transaction_id"]
+
+        # Garde-fou anti-flood (sauf force=True ou transition on/off)
+        transition = self._last_sent_enabled != should_charge
+        if not force and not transition:
+            if self._last_sent_amps is not None and abs(self._last_sent_amps - target_amps) < 1.0:
+                return
+            if self._last_command_ts is not None:
+                elapsed = (now_dt - self._last_command_ts).total_seconds()
+                if elapsed < MIN_COMMAND_INTERVAL_SECONDS:
+                    return
+
+        await self._async_apply_ocpp_command(should_charge, target_amps, tx_id)
+        self._last_sent_enabled = should_charge
+        self._last_sent_amps = target_amps
+        self._last_command_ts = now_dt
+
+    async def _async_apply_ocpp_command(
+        self, should_charge: bool, target_amps: float, tx_id: str | None
+    ) -> None:
+        """Traduit la décision en appels de services compatibles lbbrhzn/ocpp."""
+        charge_switch = self.entities.get("charge_control")
+        availability_switch = self.entities.get("availability")
+
+        # Stratégie 1 : Pilotage direct via switch.<cpid>_charge_control
+        if self.control_strategy == STRATEGY_CHARGE_CONTROL:
+            if charge_switch and self.hass.states.get(charge_switch):
+                service = "turn_on" if should_charge else "turn_off"
+                await self.hass.services.async_call(
+                    "switch", service, {"entity_id": charge_switch}, blocking=True
+                )
+            elif self.availability_fallback and availability_switch:
+                service = "turn_on" if should_charge else "turn_off"
+                await self.hass.services.async_call(
+                    "switch", service, {"entity_id": availability_switch}, blocking=True
+                )
+            return
+
+        # Stratégie 2 & 3 : Smart Charging via ocpp.set_charge_rate (évite d'user la flash)
+        if should_charge:
+            if self.control_strategy == STRATEGY_HYBRID and charge_switch:
+                sw_state = self.hass.states.get(charge_switch)
+                if sw_state and sw_state.state != "on":
+                    await self.hass.services.async_call(
+                        "switch", "turn_on", {"entity_id": charge_switch}, blocking=True
+                    )
+            await self._async_send_limit_amps(target_amps, tx_id)
+        else:
+            if self.control_strategy == STRATEGY_SMART_PROFILE:
+                await self._async_send_limit_amps(0, tx_id)
+            else:
+                # Hybride : pause profil à 0 A, et purge optionnelle ou arrêt transaction
+                if self.hass.services.has_service(OCPP_DOMAIN, "set_charge_rate"):
+                    await self._async_send_limit_amps(0, tx_id)
+                if charge_switch and self.hass.states.get(charge_switch):
+                    await self.hass.services.async_call(
+                        "switch", "turn_off", {"entity_id": charge_switch}, blocking=True
+                    )
+                if self.clear_profile_on_stop:
+                    await self.async_clear_ocpp_profiles()
+
+    async def _async_send_limit_amps(self, amps: float, tx_id: str | None) -> None:
+        """Appelle ocpp.set_charge_rate (TXProfile ou limit_amps simple)."""
+        if not self.hass.services.has_service(OCPP_DOMAIN, "set_charge_rate"):
+            _LOGGER.warning(
+                "Service ocpp.set_charge_rate introuvable. Activez 'Force Smart Charging feature profile' dans lbbrhzn/ocpp."
+            )
+            return
+
+        payload: dict[str, Any] = {
+            "devid": self.cpid,
+            "conn_id": 0 if self.use_tx_default_profile else self.connector_id,
+        }
+
+        if tx_id and tx_id.isdigit() and not self.use_tx_default_profile:
+            payload["custom_profile"] = {
+                "transactionId": int(tx_id),
+                "chargingProfileId": 2,
+                "stackLevel": 2,
+                "chargingProfilePurpose": "TxProfile",
+                "chargingProfileKind": "Relative",
+                "chargingSchedule": {
+                    "chargingRateUnit": "A",
+                    "minChargingRate": self.min_amps if amps > 0 else 0,
+                    "chargingSchedulePeriod": [
+                        {
+                            "startPeriod": 0,
+                            "limit": round(amps, 1),
+                            "numberPhases": self.phases,
+                        }
+                    ],
+                },
+            }
+        else:
+            payload["limit_amps"] = round(amps, 1)
+
+        await self.hass.services.async_call(
+            OCPP_DOMAIN, "set_charge_rate", payload, blocking=True
+        )
+
+    async def async_clear_ocpp_profiles(self) -> None:
+        """Purge les profils OCPP résiduels (utile si la borne reste figée à 0 A / 7 A)."""
+        if not self.hass.services.has_service(OCPP_DOMAIN, "clear_profile"):
+            _LOGGER.warning("Service ocpp.clear_profile indisponible dans lbbrhzn/ocpp.")
+            return
+        await self.hass.services.async_call(
+            OCPP_DOMAIN, "clear_profile", {"devid": self.cpid}, blocking=True
+        )
+        self._last_sent_amps = None
+
+    async def async_push_daily_tx_default_profile(self) -> None:
+        """Envoie un profil récurrent quotidien TxDefaultProfile autonome à la borne Daze."""
+        if not self.hass.services.has_service(OCPP_DOMAIN, "set_charge_rate"):
+            _LOGGER.warning("Service ocpp.set_charge_rate indisponible.")
+            return
+
+        periods: list[dict[str, Any]] = []
+        prev_limit: float | None = None
+        for slot in range(48):
+            hh = (slot * 30) // 60
+            mm = (slot * 30) % 60
+            fake_dt = dt_util.now().replace(hour=hh, minute=mm, second=0, microsecond=0)
+            limit = self.hc_amps if self.is_off_peak(fake_dt) else 0
+            if limit != prev_limit:
+                periods.append(
+                    {
+                        "startPeriod": slot * 1800,
+                        "limit": limit,
+                        "numberPhases": self.phases,
+                    }
+                )
+                prev_limit = limit
+
+        await self.hass.services.async_call(
+            OCPP_DOMAIN,
+            "set_charge_rate",
+            {
+                "devid": self.cpid,
+                "conn_id": 0,
+                "custom_profile": {
+                    "chargingProfileId": 1,
+                    "stackLevel": 1,
+                    "chargingProfilePurpose": "TxDefaultProfile",
+                    "chargingProfileKind": "Recurring",
+                    "recurrencyKind": "Daily",
+                    "chargingSchedule": {
+                        "duration": 86400,
+                        "chargingRateUnit": "A",
+                        "minChargingRate": self.min_amps,
+                        "chargingSchedulePeriod": periods,
+                    },
+                },
+            },
+            blocking=True,
+        )

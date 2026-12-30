@@ -1,0 +1,267 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configure Daze Heures Creuses",
+        "description": "Link this scheduler to your Daze Home charger connected via the lbbrhzn/ocpp integration.",
+        "data": {
+          "cpid": "ChargePointID (cpid in lbbrhzn/ocpp)",
+          "connector_id": "Connector number (default: 1)",
+          "control_strategy": "OCPP control strategy",
+          "phases": "Number of phases (1 or 3)",
+          "voltage": "Grid voltage (V)",
+          "min_amps": "Minimum charger current (A)",
+          "max_amps": "Maximum charger current (A)",
+          "hc_amps": "Off-peak charging current (A)",
+          "hp_fallback_amps": "Peak fallback current (A)",
+          "hc_start_1": "Off-peak window 1 start (HH:MM)",
+          "hc_end_1": "Off-peak window 1 end (HH:MM)",
+          "hc_start_2": "Optional off-peak window 2 start (HH:MM)",
+          "hc_end_2": "Optional off-peak window 2 end (HH:MM)",
+          "departure_time": "Default departure time (HH:MM)",
+          "target_energy_kwh": "Target energy per session (kWh)",
+          "price_hc": "Off-peak price",
+          "price_hp": "Peak price",
+          "external_tariff_entity": "External off-peak sensor entity (optional)",
+          "use_tx_default_profile": "Use TxDefaultProfile (conn_id=0)",
+          "clear_profile_on_stop": "Clear OCPP profiles on stop"
+        }
+      },
+      "dashboard": {
+        "title": "Sidebar panel & Lovelace card options",
+        "description": "Customize the embedded sidebar panel and generated Lovelace card during setup.",
+        "data": {
+          "enable_sidebar_panel": "Enable sidebar panel",
+          "panel_title": "Sidebar panel title",
+          "dashboard_theme": "Panel theme",
+          "dashboard_language": "Default panel language",
+          "card_compact": "Compact card mode",
+          "show_chart": "Show live power chart",
+          "show_phases": "Show L1/L2/L3 phase details",
+          "show_history": "Show 7/30/90-day history",
+          "show_session_stats": "Show session statistics",
+          "show_diagnostics": "Show diagnostics view"
+        },
+        "data_description": {
+          "enable_sidebar_panel": "Shows the Daze Home entry in the Home Assistant sidebar.",
+          "panel_title": "Name displayed in the Home Assistant sidebar.",
+          "dashboard_theme": "Light, dark or automatic appearance matching Home Assistant.",
+          "dashboard_language": "Language displayed by default in the embedded dashboard.",
+          "card_compact": "Hides secondary buttons on the Lovelace card for a tighter layout.",
+          "show_chart": "Displays the power curve for the last 30 minutes.",
+          "show_phases": "Displays per-phase current and voltage in the panel.",
+          "show_history": "Enables the History tab and the back of the Lovelace card.",
+          "show_session_stats": "Shows energy, duration and estimated cost for the active session.",
+          "show_diagnostics": "Shows the Diagnostics tab in the panel."
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "This Daze charger is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Daze Home Options",
+        "description": "Select the source used for the tariff entity and charging cost calculation.",
+        "data": {
+          "tariff_mode": "Electricity tariff source",
+          "enable_sidebar_panel": "Enable sidebar panel",
+          "panel_title": "Sidebar panel title",
+          "dashboard_theme": "Panel theme",
+          "dashboard_language": "Default panel language",
+          "card_compact": "Compact card mode",
+          "show_chart": "Show live power chart",
+          "show_phases": "Show L1/L2/L3 phase details",
+          "show_history": "Show 7/30/90-day history",
+          "show_session_stats": "Show session statistics",
+          "show_diagnostics": "Show diagnostics view",
+          "control_strategy": "OCPP control strategy",
+          "hc_amps": "Off-peak charging current (A)",
+          "hp_fallback_amps": "Peak fallback current (A)",
+          "use_tx_default_profile": "Use TxDefaultProfile (conn_id=0)",
+          "clear_profile_on_stop": "Clear OCPP profiles on stop"
+        },
+        "data_description": {
+          "tariff_mode": "Select the source used for the tariff entity and charging cost calculation.",
+          "enable_sidebar_panel": "Shows the Daze Home entry in the Home Assistant sidebar.",
+          "panel_title": "Name displayed in the Home Assistant sidebar.",
+          "dashboard_theme": "Light, dark or automatic appearance matching Home Assistant.",
+          "dashboard_language": "Language displayed by default in the embedded dashboard.",
+          "card_compact": "Hides secondary buttons on the Lovelace card for a tighter layout.",
+          "show_chart": "Displays the power curve for the last 30 minutes.",
+          "show_phases": "Displays per-phase current and voltage in the panel.",
+          "show_history": "Enables the History tab and the back of the Lovelace card.",
+          "show_session_stats": "Shows energy, duration and estimated cost for the active session.",
+          "show_diagnostics": "Shows the Diagnostics tab in the panel.",
+          "control_strategy": "Communication mode with lbbrhzn/ocpp (Hybrid recommended for Daze Home).",
+          "hc_amps": "Maximum current applied during off-peak windows.",
+          "hp_fallback_amps": "Fallback current applied when peak top-up is required.",
+          "use_tx_default_profile": "Sends the schedule on conn_id=0 so it persists across charger reboots.",
+          "clear_profile_on_stop": "Calls ocpp.clear_profile when charging stops to prevent stuck limits."
+        }
+      },
+      "tariff_fixed": {
+        "title": "Fixed tariff",
+        "description": "Select the currency and your flat rate per kWh.",
+        "data": {
+          "currency": "Currency",
+          "price_fixed": "Fixed price"
+        },
+        "data_description": {
+          "currency": "Currency applied to the tariff sensor and estimated costs (e.g. £ GBP or $ USD).",
+          "price_fixed": "Single flat price per kWh applied at all times."
+        }
+      },
+      "tariff_tou": {
+        "title": "Peak / Off-Peak (TOU)",
+        "description": "Enter your peak and off-peak rates as well as the active windows (manual or Home Assistant entities).",
+        "data": {
+          "currency": "Currency",
+          "price_hp": "Peak price",
+          "price_hc": "Off-peak price",
+          "hc_start_1": "Off-peak start (manual)",
+          "hc_start_1_entity": "HA off-peak start entity (optional)",
+          "hc_end_1": "Off-peak end (manual)",
+          "hc_end_1_entity": "HA off-peak end entity (optional)",
+          "hc2_enabled": "Add a 2nd off-peak window",
+          "hc_start_2": "2nd off-peak start (manual)",
+          "hc_start_2_entity": "HA 2nd off-peak start entity (optional)",
+          "hc_end_2": "2nd off-peak end (manual)",
+          "hc_end_2_entity": "HA 2nd off-peak end entity (optional)"
+        },
+        "data_description": {
+          "currency": "Currency applied to the tariff sensor and estimated costs (e.g. £ GBP or $ USD).",
+          "price_hp": "Price per kWh applied outside off-peak windows.",
+          "price_hc": "Reduced price per kWh applied during off-peak windows.",
+          "hc_start_1": "Example: 22:00 (used if no HA entity is selected or if unavailable).",
+          "hc_start_1_entity": "E.g. input_datetime.offpeak_start. Overrides the manual time above.",
+          "hc_end_1": "Example: 06:00 next morning (fallback if no entity is set).",
+          "hc_end_1_entity": "E.g. input_datetime.offpeak_end. Overrides the manual time above.",
+          "hc2_enabled": "Enable if your tariff has a second off-peak period (e.g. midday).",
+          "hc_start_2": "Start time for the 2nd off-peak window (e.g. 12:30), if enabled.",
+          "hc_start_2_entity": "Optional Home Assistant entity (input_datetime, time, sensor) for the 2nd window start.",
+          "hc_end_2": "End time for the 2nd off-peak window (e.g. 14:30), if enabled.",
+          "hc_end_2_entity": "Optional Home Assistant entity (input_datetime, time, sensor) for the 2nd window end."
+        }
+      },
+      "tariff_tempo": {
+        "title": "EDF Tempo (Blue / White / Red)",
+        "description": "Configure the Tempo color entity (06:00 → 06:00 day), 6 rates and off-peak windows.",
+        "data": {
+          "currency": "Currency",
+          "tempo_color_entity": "EDF Tempo color entity (optional)",
+          "tempo_default_color": "Default Tempo color (fallback)",
+          "tempo_blue_hp": "Blue Peak",
+          "tempo_blue_hc": "Blue Off-Peak",
+          "tempo_white_hp": "White Peak",
+          "tempo_white_hc": "White Off-Peak",
+          "tempo_red_hp": "Red Peak",
+          "tempo_red_hc": "Red Off-Peak",
+          "hc_start_1": "Off-peak start (manual)",
+          "hc_start_1_entity": "HA off-peak start entity (optional)",
+          "hc_end_1": "Off-peak end (manual)",
+          "hc_end_1_entity": "HA off-peak end entity (optional)",
+          "hc2_enabled": "Add a 2nd off-peak window",
+          "hc_start_2": "2nd off-peak start (manual)",
+          "hc_start_2_entity": "HA 2nd off-peak start entity (optional)",
+          "hc_end_2": "2nd off-peak end (manual)",
+          "hc_end_2_entity": "HA 2nd off-peak end entity (optional)"
+        },
+        "data_description": {
+          "currency": "Currency applied to the tariff sensor and estimated costs (e.g. £ GBP or $ USD).",
+          "tempo_color_entity": "E.g. sensor.rte_tempo_couleur_actuelle (blue, white, red).",
+          "tempo_default_color": "Used if no Tempo entity is configured or available.",
+          "hc_start_1": "Example: 22:00 (used if no HA entity is selected or if unavailable).",
+          "hc_start_1_entity": "E.g. input_datetime.offpeak_start. Overrides the manual time above.",
+          "hc_end_1": "Example: 06:00 next morning (fallback if no entity is set).",
+          "hc_end_1_entity": "E.g. input_datetime.offpeak_end. Overrides the manual time above.",
+          "hc2_enabled": "Enable if your tariff has a second off-peak period (e.g. midday).",
+          "hc_start_2": "Start time for the 2nd off-peak window (e.g. 12:30), if enabled.",
+          "hc_start_2_entity": "Optional Home Assistant entity (input_datetime, time, sensor) for the 2nd window start.",
+          "hc_end_2": "End time for the 2nd off-peak window (e.g. 14:30), if enabled.",
+          "hc_end_2_entity": "Optional Home Assistant entity (input_datetime, time, sensor) for the 2nd window end."
+        }
+      },
+      "tariff_external": {
+        "title": "External tariff sensor / entity",
+        "description": "Drive the off-peak state from an external Home Assistant entity.",
+        "data": {
+          "currency": "Currency",
+          "external_tariff_entity": "External off-peak sensor entity",
+          "price_hp": "Peak price",
+          "price_hc": "Off-peak price"
+        },
+        "data_description": {
+          "currency": "Currency applied to the tariff sensor and estimated costs (e.g. £ GBP or $ USD).",
+          "external_tariff_entity": "E.g. binary_sensor.off_peak or sensor.tariff_period.",
+          "price_hp": "Price per kWh applied outside off-peak windows.",
+          "price_hc": "Reduced price per kWh applied during off-peak windows."
+        }
+      }
+    },
+    "error": {
+      "invalid_time_range": "Start time and end time cannot be identical."
+    }
+  },
+  "selector": {
+    "currency": {
+      "options": {
+        "EUR": "EUR (€) — Euro",
+        "GBP": "GBP (£) — British Pound",
+        "USD": "USD ($) — US Dollar",
+        "JPY": "JPY (¥) — Japanese Yen",
+        "CNY": "CNY (¥) — Chinese Yuan",
+        "BRL": "BRL (R$) — Brazilian Real",
+        "CHF": "CHF — Swiss Franc"
+      }
+    },
+    "tariff_mode": {
+      "options": {
+        "fixed": "Fixed tariff",
+        "tou": "Peak / Off-Peak (TOU)",
+        "tempo": "EDF Tempo (Blue / White / Red)",
+        "external": "External tariff sensor / entity"
+      }
+    },
+    "tempo_color": {
+      "options": {
+        "blue": "Blue",
+        "white": "White",
+        "red": "Red"
+      }
+    },
+    "dashboard_theme": {
+      "options": {
+        "auto": "Automatic (Home Assistant)",
+        "light": "Light",
+        "dark": "Dark"
+      }
+    },
+    "dashboard_language": {
+      "options": {
+        "auto": "Automatic (Home Assistant)",
+        "fr": "Français",
+        "en": "English",
+        "es": "Español",
+        "it": "Italiano",
+        "ja": "日本語",
+        "zh": "简体中文",
+        "pt": "Português"
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "charge_mode": {
+        "state": {
+          "hc_only": "Off-peak only",
+          "hc_deadline": "Off-peak + departure deadline",
+          "immediate": "Immediate",
+          "paused": "Paused"
+        }
+      }
+    }
+  }
+}

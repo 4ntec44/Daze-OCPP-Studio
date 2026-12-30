@@ -1,0 +1,267 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "配置 Daze Heures Creuses",
+        "description": "将此计划程序关联到通过 lbbrhzn/ocpp 集成连接的 Daze Home 充电桩。",
+        "data": {
+          "cpid": "ChargePointID 标识符（lbbrhzn/ocpp 中的 cpid）",
+          "connector_id": "连接器编号（默认：1）",
+          "control_strategy": "OCPP 控制策略",
+          "phases": "相数（1 或 3）",
+          "voltage": "电网电压 (V)",
+          "min_amps": "充电桩最小电流 (A)",
+          "max_amps": "充电桩最大电流 (A)",
+          "hc_amps": "谷电充电电流 (A)",
+          "hp_fallback_amps": "峰电补电电流 (A)",
+          "hc_start_1": "谷电时段 1 开始 (HH:MM)",
+          "hc_end_1": "谷电时段 1 结束 (HH:MM)",
+          "hc_start_2": "可选谷电时段 2 开始 (HH:MM)",
+          "hc_end_2": "可选谷电时段 2 结束 (HH:MM)",
+          "departure_time": "默认出发时间 (HH:MM)",
+          "target_energy_kwh": "单次目标电量 (kWh)",
+          "price_hc": "谷电单价",
+          "price_hp": "峰电单价",
+          "external_tariff_entity": "外部电价传感器实体（可选）",
+          "use_tx_default_profile": "使用 TxDefaultProfile (conn_id=0)",
+          "clear_profile_on_stop": "停止时清除 OCPP 配置"
+        }
+      },
+      "dashboard": {
+        "title": "侧边栏面板与卡片选项",
+        "description": "在安装过程中自定义内置侧边栏面板与 Lovelace 卡片显示。",
+        "data": {
+          "enable_sidebar_panel": "启用侧边栏面板",
+          "panel_title": "侧边栏标题",
+          "dashboard_theme": "面板主题",
+          "dashboard_language": "面板默认语言",
+          "card_compact": "紧凑卡片模式",
+          "show_chart": "显示实时功率曲线",
+          "show_phases": "显示 L1/L2/L3 相位详情",
+          "show_history": "显示 7/30/90 天历史记录",
+          "show_session_stats": "显示会话统计",
+          "show_diagnostics": "显示诊断视图"
+        },
+        "data_description": {
+          "enable_sidebar_panel": "在 Home Assistant 侧边栏显示 Daze Home 入口。",
+          "panel_title": "Home Assistant 侧边栏显示的名称。",
+          "dashboard_theme": "选择浅色、深色或跟随 Home Assistant 自动切换。",
+          "dashboard_language": "内置仪表盘默认显示的界面语言。",
+          "card_compact": "隐藏 Lovelace 卡片次要按钮以实现紧凑布局。",
+          "show_chart": "显示最近 30 分钟的功率变化曲线。",
+          "show_phases": "在面板中显示各相电流与电压。",
+          "show_history": "启用历史记录标签页与 Lovelace 卡片背面。",
+          "show_session_stats": "显示当前充电电量、时长和预计费用。",
+          "show_diagnostics": "在面板中显示诊断标签页。"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "该 Daze 充电桩已配置。"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Daze Home 选项",
+        "description": "选择用于电价实体和充电成本计算的来源。",
+        "data": {
+          "tariff_mode": "电价来源",
+          "enable_sidebar_panel": "启用侧边栏面板",
+          "panel_title": "侧边栏标题",
+          "dashboard_theme": "面板主题",
+          "dashboard_language": "面板默认语言",
+          "card_compact": "紧凑卡片模式",
+          "show_chart": "显示实时功率曲线",
+          "show_phases": "显示 L1/L2/L3 相位详情",
+          "show_history": "显示 7/30/90 天历史记录",
+          "show_session_stats": "显示会话统计",
+          "show_diagnostics": "显示诊断视图",
+          "control_strategy": "OCPP 控制策略",
+          "hc_amps": "谷电充电电流 (A)",
+          "hp_fallback_amps": "峰电补电电流 (A)",
+          "use_tx_default_profile": "使用 TxDefaultProfile (conn_id=0)",
+          "clear_profile_on_stop": "停止时清除 OCPP 配置文件"
+        },
+        "data_description": {
+          "tariff_mode": "选择用于电价实体和充电成本计算的来源。",
+          "enable_sidebar_panel": "在 Home Assistant 侧边栏显示 Daze Home 入口。",
+          "panel_title": "Home Assistant 侧边栏显示的名称。",
+          "dashboard_theme": "选择浅色、深色或跟随 Home Assistant 自动切换。",
+          "dashboard_language": "内置仪表盘默认显示的界面语言。",
+          "card_compact": "隐藏 Lovelace 卡片次要按钮以实现紧凑布局。",
+          "show_chart": "显示最近 30 分钟的功率变化曲线。",
+          "show_phases": "在面板中显示各相电流与电压。",
+          "show_history": "启用历史记录标签页与 Lovelace 卡片背面。",
+          "show_session_stats": "显示当前充电电量、时长和预计费用。",
+          "show_diagnostics": "在面板中显示诊断标签页。",
+          "control_strategy": "与 lbbrhzn/ocpp 的通信模式（推荐混合模式）。",
+          "hc_amps": "谷电时段使用的最大充电电流。",
+          "hp_fallback_amps": "临近出发时间需要补电时使用的电流。",
+          "use_tx_default_profile": "在 conn_id=0 下发计划以便充电桩重启后保持。",
+          "clear_profile_on_stop": "停止充电时调用 ocpp.clear_profile 防止限流残留。"
+        }
+      },
+      "tariff_fixed": {
+        "title": "固定电价",
+        "description": "选择货币和每千瓦时固定单价。",
+        "data": {
+          "currency": "货币",
+          "price_fixed": "固定单价"
+        },
+        "data_description": {
+          "currency": "用于电价传感器与预计费用的货币（CNY ¥ 人民币元）。",
+          "price_fixed": "全天适用的每千瓦时统一电价。"
+        }
+      },
+      "tariff_tou": {
+        "title": "峰谷分时电价（HP / HC）",
+        "description": "填写峰谷电价及生效时段（手动输入或绑定 Home Assistant 实体）。",
+        "data": {
+          "currency": "货币",
+          "price_hp": "峰电单价 (HP)",
+          "price_hc": "谷电单价 (HC)",
+          "hc_start_1": "谷电开始时间（手动）",
+          "hc_start_1_entity": "谷电开始 HA 实体（可选）",
+          "hc_end_1": "谷电结束时间（手动）",
+          "hc_end_1_entity": "谷电结束 HA 实体（可选）",
+          "hc2_enabled": "添加第 2 个谷电时段",
+          "hc_start_2": "第 2 时段开始（手动）",
+          "hc_start_2_entity": "第 2 时段开始 HA 实体（可选）",
+          "hc_end_2": "第 2 时段结束（手动）",
+          "hc_end_2_entity": "第 2 时段结束 HA 实体（可选）"
+        },
+        "data_description": {
+          "currency": "用于电价传感器与预计费用的货币（CNY ¥ 人民币元）。",
+          "price_hp": "非谷电时段的每千瓦时电价。",
+          "price_hc": "谷电时段的每千瓦时优惠电价。",
+          "hc_start_1": "示例：22:00（未选择 HA 实体或不可用时生效）。",
+          "hc_start_1_entity": "例：input_datetime.hc_start，将覆盖上方手动时间。",
+          "hc_end_1": "示例：06:00（次日早晨，回退默认值）。",
+          "hc_end_1_entity": "例：input_datetime.hc_end，将覆盖上方手动时间。",
+          "hc2_enabled": "如电价套餐包含第二个优惠时段（如午间），请启用。",
+          "hc_start_2": "第 2 谷电时段开始时间（例：12:30）。",
+          "hc_start_2_entity": "可选 Home Assistant 实体（input_datetime、time、sensor）。",
+          "hc_end_2": "第 2 谷电时段结束时间（例：14:30）。",
+          "hc_end_2_entity": "可选 Home Assistant 实体（input_datetime、time、sensor）。"
+        }
+      },
+      "tariff_tempo": {
+        "title": "EDF Tempo（蓝/白/红）",
+        "description": "配置 Tempo 颜色实体（06:00→06:00）、6 档电价及谷电时段。",
+        "data": {
+          "currency": "货币",
+          "tempo_color_entity": "EDF Tempo 颜色实体（可选）",
+          "tempo_default_color": "默认 Tempo 颜色",
+          "tempo_blue_hp": "蓝·峰电",
+          "tempo_blue_hc": "蓝·谷电",
+          "tempo_white_hp": "白·峰电",
+          "tempo_white_hc": "白·谷电",
+          "tempo_red_hp": "红·峰电",
+          "tempo_red_hc": "红·谷电",
+          "hc_start_1": "谷电开始时间（手动）",
+          "hc_start_1_entity": "谷电开始 HA 实体（可选）",
+          "hc_end_1": "谷电结束时间（手动）",
+          "hc_end_1_entity": "谷电结束 HA 实体（可选）",
+          "hc2_enabled": "添加第 2 个谷电时段",
+          "hc_start_2": "第 2 时段开始（手动）",
+          "hc_start_2_entity": "第 2 时段开始 HA 实体（可选）",
+          "hc_end_2": "第 2 时段结束（手动）",
+          "hc_end_2_entity": "第 2 时段结束 HA 实体（可选）"
+        },
+        "data_description": {
+          "currency": "用于电价传感器与预计费用的货币（CNY ¥ 人民币元）。",
+          "tempo_color_entity": "例：sensor.rte_tempo_couleur_actuelle。",
+          "tempo_default_color": "未设置或实体不可用时使用。",
+          "hc_start_1": "示例：22:00（未选择 HA 实体或不可用时生效）。",
+          "hc_start_1_entity": "例：input_datetime.hc_start，将覆盖上方手动时间。",
+          "hc_end_1": "示例：06:00（次日早晨，回退默认值）。",
+          "hc_end_1_entity": "例：input_datetime.hc_end，将覆盖上方手动时间。",
+          "hc2_enabled": "如电价套餐包含第二个优惠时段（如午间），请启用。",
+          "hc_start_2": "第 2 谷电时段开始时间（例：12:30）。",
+          "hc_start_2_entity": "可选 Home Assistant 实体（input_datetime、time、sensor）。",
+          "hc_end_2": "第 2 谷电时段结束时间（例：14:30）。",
+          "hc_end_2_entity": "可选 Home Assistant 实体（input_datetime、time、sensor）。"
+        }
+      },
+      "tariff_external": {
+        "title": "外部电价传感器",
+        "description": "通过外部 Home Assistant 实体控制谷电状态。",
+        "data": {
+          "currency": "货币",
+          "external_tariff_entity": "外部电价传感器实体",
+          "price_hp": "峰电单价 (HP)",
+          "price_hc": "谷电单价 (HC)"
+        },
+        "data_description": {
+          "currency": "用于电价传感器与预计费用的货币（CNY ¥ 人民币元）。",
+          "external_tariff_entity": "例：binary_sensor.off_peak。",
+          "price_hp": "非谷电时段的每千瓦时电价。",
+          "price_hc": "谷电时段的每千瓦时优惠电价。"
+        }
+      }
+    },
+    "error": {
+      "invalid_time_range": "开始时间和结束时间不能相同。"
+    }
+  },
+  "selector": {
+    "currency": {
+      "options": {
+        "EUR": "EUR (€) — 欧元",
+        "GBP": "GBP (£) — 英镑",
+        "USD": "USD ($) — 美元",
+        "JPY": "JPY (¥) — 日元",
+        "CNY": "CNY (¥) — 人民币",
+        "BRL": "BRL (R$) — 巴西雷亚尔",
+        "CHF": "CHF — 瑞士法郎"
+      }
+    },
+    "tariff_mode": {
+      "options": {
+        "fixed": "固定电价",
+        "tou": "峰谷分时电价（HP / HC）",
+        "tempo": "EDF Tempo（蓝/白/红）",
+        "external": "外部电价传感器"
+      }
+    },
+    "tempo_color": {
+      "options": {
+        "blue": "蓝",
+        "white": "白",
+        "red": "红"
+      }
+    },
+    "dashboard_theme": {
+      "options": {
+        "auto": "自动（跟随 Home Assistant）",
+        "light": "浅色",
+        "dark": "深色"
+      }
+    },
+    "dashboard_language": {
+      "options": {
+        "auto": "自动（Home Assistant）",
+        "fr": "Français",
+        "en": "English",
+        "es": "Español",
+        "it": "Italiano",
+        "ja": "日本語",
+        "zh": "简体中文",
+        "pt": "Português"
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "charge_mode": {
+        "state": {
+          "hc_only": "仅谷电充电",
+          "hc_deadline": "谷电 + 按时出发",
+          "immediate": "立即充电",
+          "paused": "暂停"
+        }
+      }
+    }
+  }
+}

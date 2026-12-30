@@ -1,0 +1,561 @@
+import { DazeIntegrationConfig, GeneratedFile } from '../types/config';
+
+export function generateRepoValidationFiles(
+  config: DazeIntegrationConfig,
+  domain: string,
+  basePath: string,
+): GeneratedFile[] {
+  const integrationName = config.integrationName || 'Daze Heures Creuses';
+  const year = new Date().getFullYear();
+
+  const hacsJson = JSON.stringify(
+    {
+      name: integrationName,
+      content_in_root: false,
+      homeassistant: '2024.10.0',
+      render_readme: true,
+    },
+    null,
+    2,
+  );
+
+  const validateYml = `name: Validation Home Assistant & HACS
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hassfest:
+    name: Validate with hassfest
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Home Assistant hassfest
+        uses: home-assistant/actions/hassfest@master
+
+  hacs:
+    name: Validate with HACS
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run HACS validation
+        uses: hacs/action@main
+        with:
+          category: integration
+
+  lint_and_tests:
+    name: Lint, JSON parity & unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dev dependencies
+        run: pip install -r requirements_dev.txt
+
+      - name: Check Python syntax
+        run: python -m compileall -q ${basePath}
+
+      - name: Run ruff lint
+        run: ruff check ${basePath} tests
+
+      - name: Run validation tests
+        run: pytest -v tests
+`;
+
+  const releaseYml = `name: Release Package
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build_release_zip:
+    name: Build ${domain}.zip asset
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Package custom component
+        run: |
+          cd ${basePath}
+          zip -r ../../${domain}.zip . -x "*.pyc" "__pycache__/*"
+
+      - name: Upload release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${domain}.zip
+`;
+
+  const pyprojectToml = `[tool.ruff]
+target-version = "py312"
+line-length = 120
+exclude = [".git", "__pycache__", "node_modules", "dist"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+`;
+
+  const requirementsDevTxt = `ruff>=0.6.0
+pytest>=8.0.0
+pyyaml>=6.0.1
+`;
+
+  const gitignoreHa = `# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# Home Assistant local test storage
+.storage/
+*.log
+*.db
+*.db-shm
+*.db-wal
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/
+`;
+
+  const licenseMit = `MIT License
+
+Copyright (c) ${year} ${integrationName} Contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+`;
+
+  const contributingMd = `# Contribuer & valider l'intégration \`${domain}\`
+
+Ce dépôt est structuré pour passer automatiquement **Home Assistant \`hassfest\`** et **HACS** via \`.github/workflows/validate.yml\`.
+
+## Arborescence attendue
+
+\`\`\`text
+.
+├── .github/
+│   └── workflows/
+│       ├── validate.yml          # hassfest + hacs/action + ruff + pytest
+│       └── release.yml           # Packaging ZIP à chaque release GitHub
+├── custom_components/
+│   └── ${domain}/
+│       ├── manifest.json         # Schéma strict hassfest (clés triées)
+│       ├── __init__.py
+│       ├── config_flow.py        # ConfigFlow + OptionsFlow multi-étapes
+│       ├── const.py
+│       ├── coordinator.py
+│       ├── tariff.py
+│       ├── panel.py
+│       ├── sensor.py
+│       ├── binary_sensor.py
+│       ├── switch.py
+│       ├── number.py
+│       ├── select.py
+│       ├── time.py
+│       ├── services.yaml
+│       ├── icons.json
+│       ├── brand/                # icon.png, icon@2x.png, dark_icon.png, logo.png
+│       ├── strings.json
+│       ├── translations/         # fr, en, es, it, ja, zh-Hans, pt
+│       └── frontend/             # carte Lovelace & panneau JS
+├── images/                       # icon.png, dark_icon.png, logo.png, banner.png
+├── tests/
+│   ├── __init__.py
+│   └── test_validation.py        # Vérification manifest, hacs.json, images et traductions
+├── CHANGELOG.md
+├── hacs.json
+├── pyproject.toml
+├── requirements_dev.txt
+├── LICENSE
+├── README.md
+└── DOCUMENTATION.md
+\`\`\`
+
+## Vérifications locales avant push
+
+\`\`\`bash
+pip install -r requirements_dev.txt
+python -m compileall -q ${basePath}
+ruff check ${basePath} tests
+pytest -v tests
+\`\`\`
+
+## Notes \`hassfest\` & HACS
+
+- Dans \`manifest.json\`, seules les clés reconnues par Home Assistant sont autorisées, triées par ordre alphabétique après \`domain\` et \`name\`.
+- Toutes les clés présentes dans \`translations/*.json\` doivent correspondre à \`strings.json\`.
+- Les icônes officielles (\`brand/icon.png\`, \`brand/icon@2x.png\`, \`brand/logo.png\`) peuvent aussi être soumises sur \`home-assistant/brands\` avec le domaine \`${domain}\`.
+`;
+
+  const testValidationPy = `"""Tests de conformité structurelle pour hassfest et HACS (${domain})."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+ROOT = Path(__file__).resolve().parent.parent
+COMPONENT_DIR = ROOT / "custom_components" / "${domain}"
+ALLOWED_MANIFEST_KEYS = {
+    "domain",
+    "name",
+    "after_dependencies",
+    "codeowners",
+    "config_flow",
+    "dependencies",
+    "dhcp",
+    "documentation",
+    "integration_type",
+    "iot_class",
+    "issue_tracker",
+    "loggers",
+    "quality_scale",
+    "requirements",
+    "single_config_entry",
+    "ssdp",
+    "version",
+    "zeroconf",
+}
+
+
+def _collect_key_paths(obj: Any, prefix: str = "") -> set[str]:
+    keys: set[str] = set()
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            full = f"{prefix}.{k}" if prefix else k
+            keys.add(full)
+            keys.update(_collect_key_paths(v, full))
+    return keys
+
+
+def test_manifest_hassfest_compliance() -> None:
+    manifest_path = COMPONENT_DIR / "manifest.json"
+    assert manifest_path.is_file(), "manifest.json manquant"
+
+    data = json.loads(manifest_path.read_text(encoding="utf-8"))
+    keys = list(data.keys())
+
+    assert keys[:2] == ["domain", "name"], "domain et name doivent être en premier"
+    rest = keys[2:]
+    assert rest == sorted(rest), "Les clés après domain/name doivent être triées alphabétiquement"
+
+    unknown = set(keys) - ALLOWED_MANIFEST_KEYS
+    assert not unknown, f"Clés interdites par hassfest : {sorted(unknown)}"
+
+    assert data["domain"] == "${domain}"
+    assert data["config_flow"] is True
+    assert data["documentation"].startswith("https://")
+    assert data["issue_tracker"].startswith("https://")
+    assert isinstance(data["codeowners"], list) and len(data["codeowners"]) >= 1
+    assert isinstance(data["requirements"], list)
+    assert isinstance(data["version"], str) and data["version"].count(".") == 2
+
+
+def test_hacs_json_valid() -> None:
+    hacs_path = ROOT / "hacs.json"
+    assert hacs_path.is_file(), "hacs.json manquant"
+    data = json.loads(hacs_path.read_text(encoding="utf-8"))
+    assert "name" in data and isinstance(data["name"], str)
+    assert data.get("content_in_root") is False
+
+
+def test_translations_match_strings() -> None:
+    strings_path = COMPONENT_DIR / "strings.json"
+    assert strings_path.is_file(), "strings.json manquant"
+    strings_data = json.loads(strings_path.read_text(encoding="utf-8"))
+    expected_keys = _collect_key_paths(strings_data)
+
+    translations_dir = COMPONENT_DIR / "translations"
+    assert translations_dir.is_dir(), "Dossier translations/ manquant"
+
+    expected_locales = {"fr.json", "en.json", "es.json", "it.json", "ja.json", "zh-Hans.json", "pt.json"}
+    found_locales = {p.name for p in translations_dir.glob("*.json")}
+    assert expected_locales.issubset(found_locales), f"Langues manquantes : {expected_locales - found_locales}"
+
+    for tr_file in sorted(translations_dir.glob("*.json")):
+        tr_data = json.loads(tr_file.read_text(encoding="utf-8"))
+        tr_keys = _collect_key_paths(tr_data)
+        assert tr_keys == expected_keys, f"Écart de clés dans {tr_file.name}"
+
+
+def test_services_and_icons_valid() -> None:
+    services_path = COMPONENT_DIR / "services.yaml"
+    icons_path = COMPONENT_DIR / "icons.json"
+    assert services_path.is_file(), "services.yaml manquant"
+    assert icons_path.is_file(), "icons.json manquant"
+
+    services = yaml.safe_load(services_path.read_text(encoding="utf-8"))
+    assert isinstance(services, dict)
+    for expected_service in ("refresh_plan", "clear_ocpp_profile", "apply_daily_schedule"):
+        assert expected_service in services
+
+    icons = json.loads(icons_path.read_text(encoding="utf-8"))
+    assert "entity" in icons and isinstance(icons["entity"], dict)
+
+
+def test_brand_and_repo_images_present() -> None:
+    expected_assets = [
+        ROOT / "images" / "icon.png",
+        ROOT / "images" / "dark_icon.png",
+        ROOT / "images" / "logo.png",
+        ROOT / "images" / "banner.png",
+        COMPONENT_DIR / "brand" / "icon.png",
+        COMPONENT_DIR / "brand" / "icon@2x.png",
+        COMPONENT_DIR / "brand" / "dark_icon.png",
+        COMPONENT_DIR / "brand" / "logo.png",
+    ]
+    for asset in expected_assets:
+        assert asset.is_file() and asset.stat().st_size > 1000, f"Image manquante ou vide : {asset}"
+`;
+
+  const changelogMd = `# Changelog
+
+Toutes les modifications notables de **${integrationName}** (\`${domain}\`) sont documentées dans ce fichier.
+
+## [0.0.1] - ${new Date().toISOString().slice(0, 10)}
+
+### Ajouts
+- Première version prête pour déploiement GitHub et validation **HACS / \`hassfest\`**.
+- Pilotage local d'une borne **Daze Home (OCPP 1.6)** via \`lbbrhzn/ocpp\` (\`after_dependencies: ["ocpp", "recorder"]\`).
+- Planification **Heures Creuses** (4 modes de charge, double plage HC manuelle ou via entités HA, complément HP avant départ).
+- Moteur tarifaire multi-modes (\`tariff.py\`) : Fixe, HP/HC, **EDF Tempo** (journée \`06:00 → 06:00\`, persistance \`.storage\`) et capteur externe.
+- Assistant d'installation \`ConfigFlow\` en 2 étapes :
+  1. Paramètres OCPP, borne et tarification.
+  2. **Options du panneau latéral généré & carte Lovelace** (titre, thème, langue, devise, activation panneau, mode compact, courbe 30 min, phases L1/L2/L3, historique, statistiques, diagnostics).
+- Panneau latéral dédié et carte Lovelace recto-verso auto-enregistrés.
+- Support de **7 langues** (\`fr\`, \`en\`, \`es\`, \`it\`, \`ja\`, \`zh-Hans\`, \`pt\`) et **7 devises** (\`EUR\`, \`GBP\`, \`USD\`, \`JPY\`, \`CNY\`, \`BRL\`, \`CHF\`).
+- Icônes et bannières inspirées de l'identité visuelle Daze (\`images/\` et \`${basePath}/brand/\`).
+- Workflows GitHub Actions (\`.github/workflows/validate.yml\` et \`release.yml\`) et suite de tests \`pytest\`.
+`;
+
+  return [
+    {
+      path: `.github/workflows/validate.yml`,
+      filename: 'validate.yml',
+      language: 'yaml',
+      category: 'validation',
+      description: 'Workflow GitHub Actions : hassfest, hacs/action, ruff et pytest',
+      content: validateYml,
+    },
+    {
+      path: `.github/workflows/release.yml`,
+      filename: 'release.yml',
+      language: 'yaml',
+      category: 'validation',
+      description: 'Workflow GitHub Actions de packaging ZIP à chaque release',
+      content: releaseYml,
+    },
+    {
+      path: `hacs.json`,
+      filename: 'hacs.json',
+      language: 'json',
+      category: 'validation',
+      description: 'Métadonnées requises pour la validation et distribution HACS',
+      content: hacsJson,
+    },
+    {
+      path: `pyproject.toml`,
+      filename: 'pyproject.toml',
+      language: 'toml',
+      category: 'validation',
+      description: 'Configuration ruff (lint Python) et pytest',
+      content: pyprojectToml,
+    },
+    {
+      path: `requirements_dev.txt`,
+      filename: 'requirements_dev.txt',
+      language: 'text',
+      category: 'validation',
+      description: 'Dépendances de validation locale et CI (ruff, pytest, pyyaml)',
+      content: requirementsDevTxt,
+    },
+    {
+      path: `.gitignore`,
+      filename: '.gitignore',
+      language: 'text',
+      category: 'validation',
+      description: 'Règles d’exclusion Git pour dépôt Home Assistant (export ZIP)',
+      content: gitignoreHa,
+    },
+    {
+      path: `LICENSE`,
+      filename: 'LICENSE',
+      language: 'text',
+      category: 'validation',
+      description: 'Licence MIT requise/recommandée pour HACS',
+      content: licenseMit,
+    },
+    {
+      path: `CONTRIBUTING.md`,
+      filename: 'CONTRIBUTING.md',
+      language: 'markdown',
+      category: 'docs',
+      description: 'Arborescence complète et guide de validation hassfest / HACS',
+      content: contributingMd,
+    },
+    {
+      path: `CHANGELOG.md`,
+      filename: 'CHANGELOG.md',
+      language: 'markdown',
+      category: 'docs',
+      description: 'Journal des modifications (version initiale 0.0.1)',
+      content: changelogMd,
+    },
+    {
+      path: `images/icon.png`,
+      filename: 'icon.png',
+      language: 'image',
+      category: 'assets',
+      description: 'Icône principale du dépôt inspirée de Daze (512×512 PNG)',
+      content: 'Fichier binaire PNG (inclus dans le ZIP et sur GitHub).',
+      assetUrl: '/repo-assets/icon.png',
+    },
+    {
+      path: `images/dark_icon.png`,
+      filename: 'dark_icon.png',
+      language: 'image',
+      category: 'assets',
+      description: 'Icône mode sombre inspirée de Daze (512×512 PNG)',
+      content: 'Fichier binaire PNG (inclus dans le ZIP et sur GitHub).',
+      assetUrl: '/repo-assets/dark_icon.png',
+    },
+    {
+      path: `images/logo.png`,
+      filename: 'logo.png',
+      language: 'image',
+      category: 'assets',
+      description: 'En-tête / logo horizontal pour README.md (1280×720 PNG)',
+      content: 'Fichier binaire PNG (inclus dans le ZIP et sur GitHub).',
+      assetUrl: '/repo-assets/logo.png',
+    },
+    {
+      path: `images/banner.png`,
+      filename: 'banner.png',
+      language: 'image',
+      category: 'assets',
+      description: 'Bannière borne murale style Daze Home (1280×720 PNG)',
+      content: 'Fichier binaire PNG (inclus dans le ZIP et sur GitHub).',
+      assetUrl: '/repo-assets/banner.png',
+    },
+    {
+      path: `${basePath}/brand/icon.png`,
+      filename: 'icon.png',
+      language: 'image',
+      category: 'assets',
+      description: 'Icône Home Assistant Brands (256×256 PNG)',
+      content: 'Fichier binaire PNG (inclus dans le ZIP et sur GitHub).',
+      assetUrl: '/repo-assets/brand_icon.png',
+    },
+    {
+      path: `${basePath}/brand/icon@2x.png`,
+      filename: 'icon@2x.png',
+      language: 'image',
+      category: 'assets',
+      description: 'Icône Home Assistant Brands Retina (512×512 PNG)',
+      content: 'Fichier binaire PNG (inclus dans le ZIP et sur GitHub).',
+      assetUrl: '/repo-assets/brand_icon@2x.png',
+    },
+    {
+      path: `${basePath}/brand/dark_icon.png`,
+      filename: 'dark_icon.png',
+      language: 'image',
+      category: 'assets',
+      description: 'Icône sombre Home Assistant Brands (256×256 PNG)',
+      content: 'Fichier binaire PNG (inclus dans le ZIP et sur GitHub).',
+      assetUrl: '/repo-assets/brand_dark_icon.png',
+    },
+    {
+      path: `${basePath}/brand/dark_icon@2x.png`,
+      filename: 'dark_icon@2x.png',
+      language: 'image',
+      category: 'assets',
+      description: 'Icône sombre Home Assistant Brands Retina (512×512 PNG)',
+      content: 'Fichier binaire PNG (inclus dans le ZIP et sur GitHub).',
+      assetUrl: '/repo-assets/brand_dark_icon@2x.png',
+    },
+    {
+      path: `${basePath}/brand/logo.png`,
+      filename: 'logo.png',
+      language: 'image',
+      category: 'assets',
+      description: 'Logo Home Assistant Brands (512×256 PNG)',
+      content: 'Fichier binaire PNG (inclus dans le ZIP et sur GitHub).',
+      assetUrl: '/repo-assets/brand_logo.png',
+    },
+    {
+      path: `${basePath}/brand/dark_logo.png`,
+      filename: 'dark_logo.png',
+      language: 'image',
+      category: 'assets',
+      description: 'Logo sombre Home Assistant Brands (512×256 PNG)',
+      content: 'Fichier binaire PNG (inclus dans le ZIP et sur GitHub).',
+      assetUrl: '/repo-assets/brand_dark_logo.png',
+    },
+    {
+      path: `tests/__init__.py`,
+      filename: 'tests/__init__.py',
+      language: 'python',
+      category: 'validation',
+      description: 'Package Python pour la suite de tests de validation',
+      content: '"""Suite de tests de validation pour l’intégration Home Assistant."""\n',
+    },
+    {
+      path: `tests/test_validation.py`,
+      filename: 'test_validation.py',
+      language: 'python',
+      category: 'validation',
+      description: 'Tests manifest (hassfest), hacs.json, services.yaml, images et parité des 7 langues',
+      content: testValidationPy,
+    },
+  ];
+}

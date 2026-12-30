@@ -1,0 +1,26 @@
+name: Release Package
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build_release_zip:
+    name: Build daze_hc_planner.zip asset
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Package custom component
+        run: |
+          cd custom_components/daze_hc_planner
+          zip -r ../../daze_hc_planner.zip . -x "*.pyc" "__pycache__/*"
+
+      - name: Upload release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          files: daze_hc_planner.zip

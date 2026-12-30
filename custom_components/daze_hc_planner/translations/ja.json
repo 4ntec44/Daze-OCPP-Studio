@@ -1,0 +1,267 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Daze Heures Creuses の設定",
+        "description": "lbbrhzn/ocpp インテグレーション経由で接続された Daze Home 充電器にこのスケジューラーを連携します。",
+        "data": {
+          "cpid": "ChargePointID（lbbrhzn/ocpp の cpid）",
+          "connector_id": "コネクタ番号（既定：1）",
+          "control_strategy": "OCPP 制御方式",
+          "phases": "相数（1 または 3）",
+          "voltage": "電圧 (V)",
+          "min_amps": "最小充電電流 (A)",
+          "max_amps": "最大充電電流 (A)",
+          "hc_amps": "夜間充電電流 (A)",
+          "hp_fallback_amps": "昼間補助電流 (A)",
+          "hc_start_1": "割引時間帯 1 開始 (HH:MM)",
+          "hc_end_1": "割引時間帯 1 終了 (HH:MM)",
+          "hc_start_2": "割引時間帯 2 開始（任意・HH:MM）",
+          "hc_end_2": "割引時間帯 2 終了（任意・HH:MM）",
+          "departure_time": "既定の出発時刻 (HH:MM)",
+          "target_energy_kwh": "1回の目標充電量 (kWh)",
+          "price_hc": "割引時間帯単価",
+          "price_hp": "通常時間帯単価",
+          "external_tariff_entity": "外部料金センサーエンティティ（任意）",
+          "use_tx_default_profile": "TxDefaultProfile を使用 (conn_id=0)",
+          "clear_profile_on_stop": "停止時に OCPP プロファイルを消去"
+        }
+      },
+      "dashboard": {
+        "title": "サイドバーパネル＆カード設定",
+        "description": "内蔵サイドバーパネルと生成されるLovelaceカードの表示を設定します。",
+        "data": {
+          "enable_sidebar_panel": "サイドバーパネルを有効化",
+          "panel_title": "サイドバータイトル",
+          "dashboard_theme": "パネルテーマ",
+          "dashboard_language": "パネルの既定言語",
+          "card_compact": "コンパクトカードモード",
+          "show_chart": "ライブ電力グラフを表示",
+          "show_phases": "L1/L2/L3 各相の詳細を表示",
+          "show_history": "7/30/90日履歴を表示",
+          "show_session_stats": "セッション統計を表示",
+          "show_diagnostics": "診断ビューを表示"
+        },
+        "data_description": {
+          "enable_sidebar_panel": "Home AssistantのサイドバーにDaze Homeを表示します。",
+          "panel_title": "Home Assistantのサイドバーに表示される名前です。",
+          "dashboard_theme": "ライト・ダーク・Home Assistant連動から選択できます。",
+          "dashboard_language": "内蔵ダッシュボードで既定表示される言語です。",
+          "card_compact": "Lovelaceカードの補助ボタンを非表示にして省スペース表示にします。",
+          "show_chart": "過去30分間の電力推移を表示します。",
+          "show_phases": "パネルに各相の電流と電圧を表示します。",
+          "show_history": "履歴タブとLovelaceカード裏面を有効にします。",
+          "show_session_stats": "現在の充電量・時間・推定料金を表示します。",
+          "show_diagnostics": "パネル内に診断タブを表示します。"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "この Daze 充電器は既に設定されています。"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Daze Home 設定",
+        "description": "料金センサーと充電コスト計算に使用するソースを選択してください。",
+        "data": {
+          "tariff_mode": "電気料金ソース",
+          "enable_sidebar_panel": "サイドバーパネルを有効化",
+          "panel_title": "サイドバータイトル",
+          "dashboard_theme": "パネルテーマ",
+          "dashboard_language": "パネルの既定言語",
+          "card_compact": "コンパクトカードモード",
+          "show_chart": "ライブ電力グラフを表示",
+          "show_phases": "L1/L2/L3 各相の詳細を表示",
+          "show_history": "7/30/90日履歴を表示",
+          "show_session_stats": "セッション統計を表示",
+          "show_diagnostics": "診断ビューを表示",
+          "control_strategy": "OCPP制御方式",
+          "hc_amps": "夜間充電電流 (A)",
+          "hp_fallback_amps": "昼間補助電流 (A)",
+          "use_tx_default_profile": "TxDefaultProfileを使用 (conn_id=0)",
+          "clear_profile_on_stop": "停止時にOCPPプロファイルを消去"
+        },
+        "data_description": {
+          "tariff_mode": "料金センサーと充電コスト計算に使用するソースを選択してください。",
+          "enable_sidebar_panel": "Home AssistantのサイドバーにDaze Homeを表示します。",
+          "panel_title": "Home Assistantのサイドバーに表示される名前です。",
+          "dashboard_theme": "ライト・ダーク・Home Assistant連動から選択できます。",
+          "dashboard_language": "内蔵ダッシュボードで既定表示される言語です。",
+          "card_compact": "Lovelaceカードの補助ボタンを非表示にして省スペース表示にします。",
+          "show_chart": "過去30分間の電力推移を表示します。",
+          "show_phases": "パネルに各相の電流と電圧を表示します。",
+          "show_history": "履歴タブとLovelaceカード裏面を有効にします。",
+          "show_session_stats": "現在の充電量・時間・推定料金を表示します。",
+          "show_diagnostics": "パネル内に診断タブを表示します。",
+          "control_strategy": "lbbrhzn/ocppとの連携方式（ハイブリッド推奨）。",
+          "hc_amps": "割引時間帯に適用される最大電流です。",
+          "hp_fallback_amps": "出発時刻に間に合わない場合の補助電流です。",
+          "use_tx_default_profile": "再起動後も維持されるようconn_id=0で送信します。",
+          "clear_profile_on_stop": "停止時にocpp.clear_profileを実行し制御残りを防ぎます。"
+        }
+      },
+      "tariff_fixed": {
+        "title": "固定料金",
+        "description": "通貨と1 kWhあたりの固定単価を入力してください。",
+        "data": {
+          "currency": "通貨",
+          "price_fixed": "固定単価"
+        },
+        "data_description": {
+          "currency": "料金センサーと推定コストに使用する通貨（JPY ¥ 円）。",
+          "price_fixed": "常時適用される1 kWhあたりの単価です。"
+        }
+      },
+      "tariff_tou": {
+        "title": "時間帯別料金（HP / HC）",
+        "description": "通常・割引単価および適用時間帯（手動またはHAエンティティ）を設定してください。",
+        "data": {
+          "currency": "通貨",
+          "price_hp": "通常時間帯単価 (HP)",
+          "price_hc": "割引時間帯単価 (HC)",
+          "hc_start_1": "割引開始時刻（手動）",
+          "hc_start_1_entity": "割引開始HAエンティティ（任意）",
+          "hc_end_1": "割引終了時刻（手動）",
+          "hc_end_1_entity": "割引終了HAエンティティ（任意）",
+          "hc2_enabled": "第2割引時間帯を追加",
+          "hc_start_2": "第2時間帯 開始（手動）",
+          "hc_start_2_entity": "第2時間帯 開始エンティティ（任意）",
+          "hc_end_2": "第2時間帯 終了（手動）",
+          "hc_end_2_entity": "第2時間帯 終了エンティティ（任意）"
+        },
+        "data_description": {
+          "currency": "料金センサーと推定コストに使用する通貨（JPY ¥ 円）。",
+          "price_hp": "割引時間帯以外の1 kWhあたり単価です。",
+          "price_hc": "割引時間帯の1 kWhあたり単価です。",
+          "hc_start_1": "例：22:00（HAエンティティ未設定時に使用）。",
+          "hc_start_1_entity": "例：input_datetime.hc_start。上の手動設定より優先されます。",
+          "hc_end_1": "例：06:00（HAエンティティ未設定時に使用）。",
+          "hc_end_1_entity": "例：input_datetime.hc_end。上の手動設定より優先されます。",
+          "hc2_enabled": "昼間など2つ目の割引時間帯がある場合に有効化します。",
+          "hc_start_2": "第2割引時間帯の開始時刻（例：12:30）。",
+          "hc_start_2_entity": "input_datetime / time / sensor を指定できます。",
+          "hc_end_2": "第2割引時間帯の終了時刻（例：14:30）。",
+          "hc_end_2_entity": "input_datetime / time / sensor を指定できます。"
+        }
+      },
+      "tariff_tempo": {
+        "title": "EDF Tempo（青・白・赤）",
+        "description": "Tempoエンティティ（06:00→06:00）、6つの単価、割引時間帯を設定します。",
+        "data": {
+          "currency": "通貨",
+          "tempo_color_entity": "EDF Tempoカラーエンティティ（任意）",
+          "tempo_default_color": "既定のTempoカラー",
+          "tempo_blue_hp": "青・通常",
+          "tempo_blue_hc": "青・割引",
+          "tempo_white_hp": "白・通常",
+          "tempo_white_hc": "白・割引",
+          "tempo_red_hp": "赤・通常",
+          "tempo_red_hc": "赤・割引",
+          "hc_start_1": "割引開始時刻（手動）",
+          "hc_start_1_entity": "割引開始HAエンティティ（任意）",
+          "hc_end_1": "割引終了時刻（手動）",
+          "hc_end_1_entity": "割引終了HAエンティティ（任意）",
+          "hc2_enabled": "第2割引時間帯を追加",
+          "hc_start_2": "第2時間帯 開始（手動）",
+          "hc_start_2_entity": "第2時間帯 開始エンティティ（任意）",
+          "hc_end_2": "第2時間帯 終了（手動）",
+          "hc_end_2_entity": "第2時間帯 終了エンティティ（任意）"
+        },
+        "data_description": {
+          "currency": "料金センサーと推定コストに使用する通貨（JPY ¥ 円）。",
+          "tempo_color_entity": "例：sensor.rte_tempo_couleur_actuelle。",
+          "tempo_default_color": "エンティティ未設定または取得不可時に使用されます。",
+          "hc_start_1": "例：22:00（HAエンティティ未設定時に使用）。",
+          "hc_start_1_entity": "例：input_datetime.hc_start。上の手動設定より優先されます。",
+          "hc_end_1": "例：06:00（HAエンティティ未設定時に使用）。",
+          "hc_end_1_entity": "例：input_datetime.hc_end。上の手動設定より優先されます。",
+          "hc2_enabled": "昼間など2つ目の割引時間帯がある場合に有効化します。",
+          "hc_start_2": "第2割引時間帯の開始時刻（例：12:30）。",
+          "hc_start_2_entity": "input_datetime / time / sensor を指定できます。",
+          "hc_end_2": "第2割引時間帯の終了時刻（例：14:30）。",
+          "hc_end_2_entity": "input_datetime / time / sensor を指定できます。"
+        }
+      },
+      "tariff_external": {
+        "title": "外部料金センサー",
+        "description": "外部Home Assistantエンティティで割引時間帯を制御します。",
+        "data": {
+          "currency": "通貨",
+          "external_tariff_entity": "外部料金センサーエンティティ",
+          "price_hp": "通常時間帯単価 (HP)",
+          "price_hc": "割引時間帯単価 (HC)"
+        },
+        "data_description": {
+          "currency": "料金センサーと推定コストに使用する通貨（JPY ¥ 円）。",
+          "external_tariff_entity": "例：binary_sensor.off_peak。",
+          "price_hp": "割引時間帯以外の1 kWhあたり単価です。",
+          "price_hc": "割引時間帯の1 kWhあたり単価です。"
+        }
+      }
+    },
+    "error": {
+      "invalid_time_range": "開始時刻と終了時刻を同じにすることはできません。"
+    }
+  },
+  "selector": {
+    "currency": {
+      "options": {
+        "EUR": "EUR (€) — ユーロ",
+        "GBP": "GBP (£) — 英ポンド",
+        "USD": "USD ($) — 米ドル",
+        "JPY": "JPY (¥) — 日本円",
+        "CNY": "CNY (¥) — 中国元",
+        "BRL": "BRL (R$) — ブラジルレアル",
+        "CHF": "CHF — スイスフラン"
+      }
+    },
+    "tariff_mode": {
+      "options": {
+        "fixed": "固定料金",
+        "tou": "時間帯別料金（HP / HC）",
+        "tempo": "EDF Tempo（青・白・赤）",
+        "external": "外部料金センサー"
+      }
+    },
+    "tempo_color": {
+      "options": {
+        "blue": "青",
+        "white": "白",
+        "red": "赤"
+      }
+    },
+    "dashboard_theme": {
+      "options": {
+        "auto": "自動（Home Assistant）",
+        "light": "ライト",
+        "dark": "ダーク"
+      }
+    },
+    "dashboard_language": {
+      "options": {
+        "auto": "自動（Home Assistant）",
+        "fr": "Français",
+        "en": "English",
+        "es": "Español",
+        "it": "Italiano",
+        "ja": "日本語",
+        "zh": "简体中文",
+        "pt": "Português"
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "charge_mode": {
+        "state": {
+          "hc_only": "夜間割引のみ",
+          "hc_deadline": "夜間割引＋出発時刻保証",
+          "immediate": "即時充電",
+          "paused": "一時停止"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,267 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configurar Daze Heures Creuses",
+        "description": "Associe este agendador ao seu carregador Daze Home conectado via integração lbbrhzn/ocpp.",
+        "data": {
+          "cpid": "Identificador ChargePointID (cpid em lbbrhzn/ocpp)",
+          "connector_id": "Número do conector (padrão: 1)",
+          "control_strategy": "Estratégia de controle OCPP",
+          "phases": "Número de fases (1 ou 3)",
+          "voltage": "Tensão da rede (V)",
+          "min_amps": "Corrente mínima do carregador (A)",
+          "max_amps": "Corrente máxima do carregador (A)",
+          "hc_amps": "Corrente fora de ponta (A)",
+          "hp_fallback_amps": "Corrente de apoio em ponta (A)",
+          "hc_start_1": "Início janela econômica 1 (HH:MM)",
+          "hc_end_1": "Fim janela econômica 1 (HH:MM)",
+          "hc_start_2": "Início janela econômica 2 opcional (HH:MM)",
+          "hc_end_2": "Fim janela econômica 2 opcional (HH:MM)",
+          "departure_time": "Hora de partida padrão (HH:MM)",
+          "target_energy_kwh": "Energia alvo por sessão (kWh)",
+          "price_hc": "Tarifa fora de ponta",
+          "price_hp": "Tarifa de ponta",
+          "external_tariff_entity": "Entidade sensor tarifário externo (opcional)",
+          "use_tx_default_profile": "Usar TxDefaultProfile (conn_id=0)",
+          "clear_profile_on_stop": "Limpar perfis OCPP ao parar"
+        }
+      },
+      "dashboard": {
+        "title": "Opções do painel lateral e cartão Lovelace",
+        "description": "Personalize o painel lateral integrado e o cartão Lovelace gerado na instalação.",
+        "data": {
+          "enable_sidebar_panel": "Ativar painel lateral",
+          "panel_title": "Título do painel lateral",
+          "dashboard_theme": "Tema do painel",
+          "dashboard_language": "Idioma padrão do painel",
+          "card_compact": "Modo de cartão compacto",
+          "show_chart": "Mostrar gráfico de potência ao vivo",
+          "show_phases": "Mostrar detalhes das fases L1/L2/L3",
+          "show_history": "Mostrar histórico 7/30/90 dias",
+          "show_session_stats": "Mostrar estatísticas da sessão",
+          "show_diagnostics": "Mostrar vista de diagnósticos"
+        },
+        "data_description": {
+          "enable_sidebar_panel": "Exibe a entrada Daze Home na barra lateral do Home Assistant.",
+          "panel_title": "Nome exibido na barra lateral do Home Assistant.",
+          "dashboard_theme": "Aparência clara, escura ou automática conforme o Home Assistant.",
+          "dashboard_language": "Idioma exibido por padrão no painel integrado.",
+          "card_compact": "Oculta botões secundários no cartão Lovelace.",
+          "show_chart": "Mostra a curva de potência dos últimos 30 minutos.",
+          "show_phases": "Exibe corrente e tensão por fase no painel.",
+          "show_history": "Ativa a aba Histórico e o verso do cartão Lovelace.",
+          "show_session_stats": "Mostra energia, duração e custo estimado da sessão ativa.",
+          "show_diagnostics": "Mostra a aba Diagnósticos no painel."
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Este carregador Daze já está configurado."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opções Daze Home",
+        "description": "Selecione a fonte usada para a entidade de tarifa e cálculo de custos.",
+        "data": {
+          "tariff_mode": "Fonte da tarifa elétrica",
+          "enable_sidebar_panel": "Ativar painel lateral",
+          "panel_title": "Título do painel lateral",
+          "dashboard_theme": "Tema do painel",
+          "dashboard_language": "Idioma padrão do painel",
+          "card_compact": "Modo de cartão compacto",
+          "show_chart": "Mostrar gráfico de potência ao vivo",
+          "show_phases": "Mostrar detalhes das fases L1/L2/L3",
+          "show_history": "Mostrar histórico 7/30/90 dias",
+          "show_session_stats": "Mostrar estatísticas da sessão",
+          "show_diagnostics": "Mostrar vista de diagnósticos",
+          "control_strategy": "Estratégia de controle OCPP",
+          "hc_amps": "Corrente fora de ponta (A)",
+          "hp_fallback_amps": "Corrente de apoio em ponta (A)",
+          "use_tx_default_profile": "Usar TxDefaultProfile (conn_id=0)",
+          "clear_profile_on_stop": "Limpar perfis OCPP ao parar"
+        },
+        "data_description": {
+          "tariff_mode": "Selecione a fonte usada para a entidade de tarifa e cálculo de custos.",
+          "enable_sidebar_panel": "Exibe a entrada Daze Home na barra lateral do Home Assistant.",
+          "panel_title": "Nome exibido na barra lateral do Home Assistant.",
+          "dashboard_theme": "Aparência clara, escura ou automática conforme o Home Assistant.",
+          "dashboard_language": "Idioma exibido por padrão no painel integrado.",
+          "card_compact": "Oculta botões secundários no cartão Lovelace.",
+          "show_chart": "Mostra a curva de potência dos últimos 30 minutos.",
+          "show_phases": "Exibe corrente e tensão por fase no painel.",
+          "show_history": "Ativa a aba Histórico e o verso do cartão Lovelace.",
+          "show_session_stats": "Mostra energia, duração e custo estimado da sessão ativa.",
+          "show_diagnostics": "Mostra a aba Diagnósticos no painel.",
+          "control_strategy": "Modo de comunicação com lbbrhzn/ocpp (Híbrido recomendado).",
+          "hc_amps": "Corrente máxima aplicada nos horários econômicos.",
+          "hp_fallback_amps": "Corrente de contingência caso precise completar a carga.",
+          "use_tx_default_profile": "Envia o agendamento em conn_id=0 para persistir após reinício.",
+          "clear_profile_on_stop": "Chama ocpp.clear_profile ao parar para evitar bloqueios."
+        }
+      },
+      "tariff_fixed": {
+        "title": "Tarifa fixa",
+        "description": "Selecione a moeda e seu preço único por kWh.",
+        "data": {
+          "currency": "Moeda",
+          "price_fixed": "Preço fixo"
+        },
+        "data_description": {
+          "currency": "Moeda aplicada ao sensor de tarifa e custos (€ EUR ou R$ BRL real brasileiro).",
+          "price_fixed": "Preço único por kWh aplicado permanentemente."
+        }
+      },
+      "tariff_tou": {
+        "title": "Ponta / Fora de ponta (TOU)",
+        "description": "Informe as tarifas e horários econômicos (manuais ou via entidades Home Assistant).",
+        "data": {
+          "currency": "Moeda",
+          "price_hp": "Preço de ponta (HP)",
+          "price_hc": "Preço fora de ponta (HC)",
+          "hc_start_1": "Início fora de ponta (manual)",
+          "hc_start_1_entity": "Entidade HA início fora de ponta (opcional)",
+          "hc_end_1": "Fim fora de ponta (manual)",
+          "hc_end_1_entity": "Entidade HA fim fora de ponta (opcional)",
+          "hc2_enabled": "Adicionar 2ª janela econômica",
+          "hc_start_2": "Início da 2ª janela (manual)",
+          "hc_start_2_entity": "Entidade HA início 2ª janela (opcional)",
+          "hc_end_2": "Fim da 2ª janela (manual)",
+          "hc_end_2_entity": "Entidade HA fim 2ª janela (opcional)"
+        },
+        "data_description": {
+          "currency": "Moeda aplicada ao sensor de tarifa e custos (€ EUR ou R$ BRL real brasileiro).",
+          "price_hp": "Preço por kWh fora dos horários econômicos.",
+          "price_hc": "Preço reduzido por kWh durante os horários econômicos.",
+          "hc_start_1": "Exemplo: 22:00 (usado se nenhuma entidade HA estiver selecionada).",
+          "hc_start_1_entity": "Ex. input_datetime.hc_inicio. Substitui o horário manual.",
+          "hc_end_1": "Exemplo: 06:00 da manhã seguinte (alternativa).",
+          "hc_end_1_entity": "Ex. input_datetime.hc_fim. Substitui o horário manual.",
+          "hc2_enabled": "Ative se sua tarifa possui um segundo período reduzido.",
+          "hc_start_2": "Hora de início da 2ª janela (ex. 12:30).",
+          "hc_start_2_entity": "Entidade opcional (input_datetime, time, sensor).",
+          "hc_end_2": "Hora de fim da 2ª janela (ex. 14:30).",
+          "hc_end_2_entity": "Entidade opcional (input_datetime, time, sensor)."
+        }
+      },
+      "tariff_tempo": {
+        "title": "EDF Tempo (Azul / Branco / Vermelho)",
+        "description": "Configure a entidade Tempo (06:00 → 06:00), as 6 tarifas e janelas.",
+        "data": {
+          "currency": "Moeda",
+          "tempo_color_entity": "Entidade cor EDF Tempo (opcional)",
+          "tempo_default_color": "Cor Tempo padrão",
+          "tempo_blue_hp": "Azul Ponta",
+          "tempo_blue_hc": "Azul Fora de Ponta",
+          "tempo_white_hp": "Branco Ponta",
+          "tempo_white_hc": "Branco Fora de Ponta",
+          "tempo_red_hp": "Vermelho Ponta",
+          "tempo_red_hc": "Vermelho Fora de Ponta",
+          "hc_start_1": "Início fora de ponta (manual)",
+          "hc_start_1_entity": "Entidade HA início fora de ponta (opcional)",
+          "hc_end_1": "Fim fora de ponta (manual)",
+          "hc_end_1_entity": "Entidade HA fim fora de ponta (opcional)",
+          "hc2_enabled": "Adicionar 2ª janela econômica",
+          "hc_start_2": "Início da 2ª janela (manual)",
+          "hc_start_2_entity": "Entidade HA início 2ª janela (opcional)",
+          "hc_end_2": "Fim da 2ª janela (manual)",
+          "hc_end_2_entity": "Entidade HA fim 2ª janela (opcional)"
+        },
+        "data_description": {
+          "currency": "Moeda aplicada ao sensor de tarifa e custos (€ EUR ou R$ BRL real brasileiro).",
+          "tempo_color_entity": "Ex. sensor.rte_tempo_couleur_actuelle.",
+          "tempo_default_color": "Usada se nenhuma entidade Tempo estiver disponível.",
+          "hc_start_1": "Exemplo: 22:00 (usado se nenhuma entidade HA estiver selecionada).",
+          "hc_start_1_entity": "Ex. input_datetime.hc_inicio. Substitui o horário manual.",
+          "hc_end_1": "Exemplo: 06:00 da manhã seguinte (alternativa).",
+          "hc_end_1_entity": "Ex. input_datetime.hc_fim. Substitui o horário manual.",
+          "hc2_enabled": "Ative se sua tarifa possui um segundo período reduzido.",
+          "hc_start_2": "Hora de início da 2ª janela (ex. 12:30).",
+          "hc_start_2_entity": "Entidade opcional (input_datetime, time, sensor).",
+          "hc_end_2": "Hora de fim da 2ª janela (ex. 14:30).",
+          "hc_end_2_entity": "Entidade opcional (input_datetime, time, sensor)."
+        }
+      },
+      "tariff_external": {
+        "title": "Entidade / sensor tarifário externo",
+        "description": "Controle o período econômico por uma entidade externa do Home Assistant.",
+        "data": {
+          "currency": "Moeda",
+          "external_tariff_entity": "Entidade sensor tarifário externo",
+          "price_hp": "Preço de ponta (HP)",
+          "price_hc": "Preço fora de ponta (HC)"
+        },
+        "data_description": {
+          "currency": "Moeda aplicada ao sensor de tarifa e custos (€ EUR ou R$ BRL real brasileiro).",
+          "external_tariff_entity": "Ex. binary_sensor.fora_de_ponta.",
+          "price_hp": "Preço por kWh fora dos horários econômicos.",
+          "price_hc": "Preço reduzido por kWh durante os horários econômicos."
+        }
+      }
+    },
+    "error": {
+      "invalid_time_range": "A hora de início e a hora de término não podem ser iguais."
+    }
+  },
+  "selector": {
+    "currency": {
+      "options": {
+        "EUR": "EUR (€) — Euro",
+        "GBP": "GBP (£) — Libra esterlina",
+        "USD": "USD ($) — Dólar americano",
+        "JPY": "JPY (¥) — Iene japonês",
+        "CNY": "CNY (¥) — Yuan chinês",
+        "BRL": "BRL (R$) — Real brasileiro",
+        "CHF": "CHF — Franco suíço"
+      }
+    },
+    "tariff_mode": {
+      "options": {
+        "fixed": "Tarifa fixa",
+        "tou": "Ponta / Fora de ponta (TOU)",
+        "tempo": "EDF Tempo (Azul / Branco / Vermelho)",
+        "external": "Entidade / sensor tarifário externo"
+      }
+    },
+    "tempo_color": {
+      "options": {
+        "blue": "Azul",
+        "white": "Branco",
+        "red": "Vermelho"
+      }
+    },
+    "dashboard_theme": {
+      "options": {
+        "auto": "Automático (Home Assistant)",
+        "light": "Claro",
+        "dark": "Escuro"
+      }
+    },
+    "dashboard_language": {
+      "options": {
+        "auto": "Automático (Home Assistant)",
+        "fr": "Français",
+        "en": "English",
+        "es": "Español",
+        "it": "Italiano",
+        "ja": "日本語",
+        "zh": "简体中文",
+        "pt": "Português"
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "charge_mode": {
+        "state": {
+          "hc_only": "Somente fora de ponta",
+          "hc_deadline": "Fora de ponta + partida garantida",
+          "immediate": "Imediata",
+          "paused": "Pausada"
+        }
+      }
+    }
+  }
+}

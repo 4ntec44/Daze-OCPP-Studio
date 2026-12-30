@@ -1,0 +1,6 @@
+{
+  "name": "Daze OCPP Studio",
+  "description": "Générateur d'intégration Home Assistant pour borne Daze Home (OCPP 1.6) avec planification heures creuses, configuration guidée et simulateur de profils de charge.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
