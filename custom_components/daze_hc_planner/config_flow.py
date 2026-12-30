@@ -22,7 +22,6 @@ from .const import (
     CONF_CURRENCY,
     CONF_DASHBOARD_LANGUAGE,
     CONF_DASHBOARD_THEME,
-    CONF_DEPARTURE_TIME,
     CONF_ENABLE_SIDEBAR_PANEL,
     CONF_EXTERNAL_TARIFF_ENTITY,
     CONF_HC2_ENABLED,
@@ -68,21 +67,16 @@ from .const import (
     DEFAULT_CURRENCY,
     DEFAULT_DASHBOARD_LANGUAGE,
     DEFAULT_DASHBOARD_THEME,
-    DEFAULT_DEPARTURE_TIME,
     DEFAULT_ENABLE_SIDEBAR_PANEL,
     DEFAULT_EXTERNAL_TARIFF_ENTITY,
     DEFAULT_HC2_ENABLED,
     DEFAULT_HC_AMPS,
-    DEFAULT_HC_END_1,
     DEFAULT_HC_END_1_ENTITY,
     DEFAULT_HC_END_1_MANUAL,
-    DEFAULT_HC_END_2,
     DEFAULT_HC_END_2_ENTITY,
     DEFAULT_HC_END_2_MANUAL,
-    DEFAULT_HC_START_1,
     DEFAULT_HC_START_1_ENTITY,
     DEFAULT_HC_START_1_MANUAL,
-    DEFAULT_HC_START_2,
     DEFAULT_HC_START_2_ENTITY,
     DEFAULT_HC_START_2_MANUAL,
     DEFAULT_HP_FALLBACK_AMPS,
@@ -204,7 +198,7 @@ class DazeHcConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
-        """Étape 1 : Connexion borne OCPP, caractéristiques et plages HC."""
+        """Étape 1 : Connexion borne OCPP et caractéristiques (les horaires HC se règlent dans le planificateur)."""
         if user_input is not None:
             await self.async_set_unique_id(user_input[CONF_CPID])
             self._abort_if_unique_id_configured()
@@ -224,11 +218,6 @@ class DazeHcConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 vol.Required(CONF_MAX_AMPS, default=DEFAULT_MAX_AMPS): int,
                 vol.Required(CONF_HC_AMPS, default=DEFAULT_HC_AMPS): int,
                 vol.Required(CONF_HP_FALLBACK_AMPS, default=DEFAULT_HP_FALLBACK_AMPS): int,
-                vol.Required(CONF_HC_START_1, default=DEFAULT_HC_START_1): TIME_SELECTOR,
-                vol.Required(CONF_HC_END_1, default=DEFAULT_HC_END_1): TIME_SELECTOR,
-                vol.Optional(CONF_HC_START_2, default=DEFAULT_HC_START_2): TIME_SELECTOR,
-                vol.Optional(CONF_HC_END_2, default=DEFAULT_HC_END_2): TIME_SELECTOR,
-                vol.Required(CONF_DEPARTURE_TIME, default=DEFAULT_DEPARTURE_TIME): TIME_SELECTOR,
                 vol.Required(CONF_TARGET_ENERGY_KWH, default=DEFAULT_TARGET_ENERGY_KWH): vol.Coerce(float),
                 vol.Required(CONF_PRICE_HC, default=DEFAULT_PRICE_HC): PRICE_SELECTOR,
                 vol.Required(CONF_PRICE_HP, default=DEFAULT_PRICE_HP): PRICE_SELECTOR,

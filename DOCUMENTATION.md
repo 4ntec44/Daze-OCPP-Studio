@@ -2,7 +2,7 @@
   <img src="./images/icon.png" alt="Icône Daze Heures Creuses" width="88" />
 </p>
 
-# Documentation complète — Daze Heures Creuses (`daze_hc_planner`) — v0.0.1
+# Documentation complète — Daze Heures Creuses (`daze_hc_planner`) — v0.0.2
 
 Référence exhaustive de l'intégration Home Assistant **`daze_hc_planner`** : **Architecture OCPP**, **configuration de la borne Daze Home**, assistant d'installation en 2 étapes, moteur tarifaire, entités, tableau de bord embarqué et dépannage.
 

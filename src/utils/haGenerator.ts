@@ -80,7 +80,7 @@ export function generateIntegrationFiles(config: DazeIntegrationConfig): Generat
       iot_class: 'local_push',
       issue_tracker: 'https://github.com/lbbrhzn/ocpp/issues',
       requirements: [],
-      version: '0.0.1',
+      version: '0.0.2',
     },
     null,
     2,
@@ -937,7 +937,6 @@ from .const import (
     CONF_CURRENCY,
     CONF_DASHBOARD_LANGUAGE,
     CONF_DASHBOARD_THEME,
-    CONF_DEPARTURE_TIME,
     CONF_ENABLE_SIDEBAR_PANEL,
     CONF_EXTERNAL_TARIFF_ENTITY,
     CONF_HC2_ENABLED,
@@ -983,21 +982,16 @@ from .const import (
     DEFAULT_CURRENCY,
     DEFAULT_DASHBOARD_LANGUAGE,
     DEFAULT_DASHBOARD_THEME,
-    DEFAULT_DEPARTURE_TIME,
     DEFAULT_ENABLE_SIDEBAR_PANEL,
     DEFAULT_EXTERNAL_TARIFF_ENTITY,
     DEFAULT_HC2_ENABLED,
     DEFAULT_HC_AMPS,
-    DEFAULT_HC_END_1,
     DEFAULT_HC_END_1_ENTITY,
     DEFAULT_HC_END_1_MANUAL,
-    DEFAULT_HC_END_2,
     DEFAULT_HC_END_2_ENTITY,
     DEFAULT_HC_END_2_MANUAL,
-    DEFAULT_HC_START_1,
     DEFAULT_HC_START_1_ENTITY,
     DEFAULT_HC_START_1_MANUAL,
-    DEFAULT_HC_START_2,
     DEFAULT_HC_START_2_ENTITY,
     DEFAULT_HC_START_2_MANUAL,
     DEFAULT_HP_FALLBACK_AMPS,
@@ -1119,7 +1113,7 @@ class DazeHcConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
-        """Étape 1 : Connexion borne OCPP, caractéristiques et plages HC."""
+        """Étape 1 : Connexion borne OCPP et caractéristiques (les horaires HC se règlent dans le planificateur)."""
         if user_input is not None:
             await self.async_set_unique_id(user_input[CONF_CPID])
             self._abort_if_unique_id_configured()
@@ -1139,11 +1133,6 @@ class DazeHcConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 vol.Required(CONF_MAX_AMPS, default=DEFAULT_MAX_AMPS): int,
                 vol.Required(CONF_HC_AMPS, default=DEFAULT_HC_AMPS): int,
                 vol.Required(CONF_HP_FALLBACK_AMPS, default=DEFAULT_HP_FALLBACK_AMPS): int,
-                vol.Required(CONF_HC_START_1, default=DEFAULT_HC_START_1): TIME_SELECTOR,
-                vol.Required(CONF_HC_END_1, default=DEFAULT_HC_END_1): TIME_SELECTOR,
-                vol.Optional(CONF_HC_START_2, default=DEFAULT_HC_START_2): TIME_SELECTOR,
-                vol.Optional(CONF_HC_END_2, default=DEFAULT_HC_END_2): TIME_SELECTOR,
-                vol.Required(CONF_DEPARTURE_TIME, default=DEFAULT_DEPARTURE_TIME): TIME_SELECTOR,
                 vol.Required(CONF_TARGET_ENERGY_KWH, default=DEFAULT_TARGET_ENERGY_KWH): vol.Coerce(float),
                 vol.Required(CONF_PRICE_HC, default=DEFAULT_PRICE_HC): PRICE_SELECTOR,
                 vol.Required(CONF_PRICE_HP, default=DEFAULT_PRICE_HP): PRICE_SELECTOR,
@@ -2103,7 +2092,7 @@ apply_daily_schedule:
   <img src="./images/logo.png" alt="${config.integrationName}" width="100%" />
 </p>
 
-# ${config.integrationName} (\`${domain}\`) — v0.0.1
+# ${config.integrationName} (\`${domain}\`) — v0.0.2
 
 Intégration personnalisée Home Assistant pour piloter une borne **Daze Home (OCPP 1.6)** en local via **[` + '`lbbrhzn/ocpp`' + `](https://github.com/lbbrhzn/ocpp)** et planifier la recharge selon les **Heures Creuses**, les tarifs **EDF Tempo** ou un **capteur externe**.
 
@@ -2118,7 +2107,7 @@ Intégration personnalisée Home Assistant pour piloter une borne **Daze Home (O
 - **Planification Heures Creuses** : 4 modes (*HC uniquement*, *HC + départ assuré*, *Immédiate*, *Arrêt*), double plage HC manuelle ou liée à des entités HA.
 - **Moteur tarifaire multi-modes (\`tariff.py\`)** : HP/HC, **EDF Tempo** (6 tarifs, journée \`06:00 → 06:00\`, persistance \`.storage\`), tarif fixe ou capteur externe.
 - **Configuration dès l’installation (\`ConfigFlow\` 2 étapes)** :
-  1. Paramètres OCPP, borne et plages Heures Creuses.
+  1. Paramètres OCPP et caractéristiques de la borne (les horaires Heures Creuses se configurent dans l'onglet Planificateur du tableau de bord).
   2. **Options du panneau latéral généré & carte Lovelace** (titre, thème, langue, mode compact, courbe 30 min, phases L1/L2/L3, historique, statistiques, diagnostics).
 - **Tableau de bord à 4 onglets & carte Lovelace recto-verso** : panneau latéral (\`/${panelUrlPath}\`) et carte \`custom:${cardTag}\` auto-enregistrée.
 - **Multilingue & multi-devises** : 7 langues (\`fr\`, \`en\`, \`es\`, \`it\`, \`ja\`, \`zh-Hans\`, \`pt\`) et 7 devises (\`EUR €\`, \`GBP £\`, \`USD $\`, \`JPY ¥\`, \`CNY ¥\`, \`BRL R$\`, \`CHF\`).
@@ -2141,7 +2130,7 @@ Journal des versions : **[CHANGELOG.md](./CHANGELOG.md)**.
   <img src="./images/icon.png" alt="Icône ${config.integrationName}" width="88" />
 </p>
 
-# Documentation complète — ${config.integrationName} (\`${domain}\`) — v0.0.1
+# Documentation complète — ${config.integrationName} (\`${domain}\`) — v0.0.2
 
 Référence exhaustive de l'intégration Home Assistant **\`${domain}\`** : **Architecture OCPP**, **configuration de la borne Daze Home**, assistant d'installation en 2 étapes, moteur tarifaire, entités, tableau de bord embarqué et dépannage.
 

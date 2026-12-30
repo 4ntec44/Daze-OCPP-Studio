@@ -2,6 +2,17 @@
 
 Toutes les modifications notables de **Daze Heures Creuses** (`daze_hc_planner`) sont documentées dans ce fichier.
 
+## [0.0.2] - 2026-12-30
+
+### Corrections
+- **Validation `hassfest`** : passage des clés `selector.currency.options` en minuscules (`eur`, `gbp`, `usd`, `jpy`, `cny`, `brl`, `chf`) dans `strings.json`, les 7 traductions, `config_flow.py`, `const.py` et `tariff.py`.
+- **Validation `ruff`** : tri des imports (`I001`), simplification des conditions (`SIM102`, `SIM103`, `SIM114`) et suppression des imports inutilisés (`F401`).
+- **Tests** : ajout de la vérification regex `hassfest` sur les clés de traduction et vérification de `logo@2x.png` / `dark_logo@2x.png`.
+
+### Modifications
+- **Icônes & logos** : conversion des icônes `brand/` en PNG RGBA transparents et ajout des variantes haute résolution `logo@2x.png` et `dark_logo@2x.png`.
+- **Assistant d'installation (`ConfigFlow`)** : suppression des plages horaires Heures Creuses (`hc_start_1`, `hc_end_1`, `hc_start_2`, `hc_end_2`) et de l'heure de départ par défaut (`departure_time`) — réglables depuis l'onglet Planificateur du tableau de bord.
+
 ## [0.0.1] - 2026-12-30
 
 ### Ajouts
