@@ -1,0 +1,389 @@
+Run ruff check custom_components/daze_hc_planner tests
+  ruff check custom_components/daze_hc_planner tests
+  shell: /usr/bin/bash -e {0}
+  env:
+    pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+    PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+    Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+    Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+    Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+    LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+I001 [*] Import block is un-sorted or un-formatted
+   --> custom_components/daze_hc_planner/config_flow.py:5:1
+    |
+  3 |   Adapté à lbbrhzn/ocpp (OCPP 1.6 local) avec paramétrage complet du panneau latéral dès l'installation.
+  4 |   """
+  5 | / from __future__ import annotations
+  6 | |
+  7 | | from datetime import time
+  8 | | from typing import Any
+  9 | |
+ 10 | | import voluptuous as vol
+ 11 | |
+ 12 | | from homeassistant import config_entries
+ 13 | | from homeassistant.core import callback
+ 14 | | from homeassistant.data_entry_flow import FlowResult
+ 15 | | from homeassistant.helpers import selector
+ 16 | |
+ 17 | | from .const import (
+ 18 | |     CONF_CARD_COMPACT,
+ 19 | |     CONF_CLEAR_PROFILE_ON_STOP,
+ 20 | |     CONF_CONNECTOR_ID,
+ 21 | |     CONF_CONTROL_STRATEGY,
+ 22 | |     CONF_CPID,
+ 23 | |     CONF_CURRENCY,
+ 24 | |     CONF_DASHBOARD_LANGUAGE,
+ 25 | |     CONF_DASHBOARD_THEME,
+ 26 | |     CONF_DEPARTURE_TIME,
+ 27 | |     CONF_ENABLE_SIDEBAR_PANEL,
+ 28 | |     CONF_EXTERNAL_TARIFF_ENTITY,
+ 29 | |     CONF_HC2_ENABLED,
+ 30 | |     CONF_HC_AMPS,
+ 31 | |     CONF_HC_END_1,
+ 32 | |     CONF_HC_END_1_ENTITY,
+ 33 | |     CONF_HC_END_2,
+ 34 | |     CONF_HC_END_2_ENTITY,
+ 35 | |     CONF_HC_START_1,
+ 36 | |     CONF_HC_START_1_ENTITY,
+ 37 | |     CONF_HC_START_2,
+ 38 | |     CONF_HC_START_2_ENTITY,
+ 39 | |     CONF_HP_FALLBACK_AMPS,
+ 40 | |     CONF_MAX_AMPS,
+ 41 | |     CONF_MIN_AMPS,
+ 42 | |     CONF_PANEL_TITLE,
+ 43 | |     CONF_PHASES,
+ 44 | |     CONF_PRICE_FIXED,
+ 45 | |     CONF_PRICE_HC,
+ 46 | |     CONF_PRICE_HP,
+ 47 | |     CONF_SHOW_CHART,
+ 48 | |     CONF_SHOW_DIAGNOSTICS,
+ 49 | |     CONF_SHOW_HISTORY,
+ 50 | |     CONF_SHOW_PHASES,
+ 51 | |     CONF_SHOW_SESSION_STATS,
+ 52 | |     CONF_TARGET_ENERGY_KWH,
+ 53 | |     CONF_TARIFF_MODE,
+ 54 | |     CONF_TEMPO_BLUE_HC,
+ 55 | |     CONF_TEMPO_BLUE_HP,
+ 56 | |     CONF_TEMPO_COLOR_ENTITY,
+ 57 | |     CONF_TEMPO_DEFAULT_COLOR,
+ 58 | |     CONF_TEMPO_RED_HC,
+ 59 | |     CONF_TEMPO_RED_HP,
+ 60 | |     CONF_TEMPO_WHITE_HC,
+ 61 | |     CONF_TEMPO_WHITE_HP,
+ 62 | |     CONF_USE_TX_DEFAULT_PROFILE,
+ 63 | |     CONF_VOLTAGE,
+ 64 | |     DEFAULT_CARD_COMPACT,
+ 65 | |     DEFAULT_CLEAR_PROFILE_ON_STOP,
+ 66 | |     DEFAULT_CONNECTOR_ID,
+ 67 | |     DEFAULT_CONTROL_STRATEGY,
+ 68 | |     DEFAULT_CPID,
+ 69 | |     DEFAULT_CURRENCY,
+ 70 | |     DEFAULT_DASHBOARD_LANGUAGE,
+ 71 | |     DEFAULT_DASHBOARD_THEME,
+ 72 | |     DEFAULT_DEPARTURE_TIME,
+ 73 | |     DEFAULT_ENABLE_SIDEBAR_PANEL,
+ 74 | |     DEFAULT_EXTERNAL_TARIFF_ENTITY,
+ 75 | |     DEFAULT_HC2_ENABLED,
+ 76 | |     DEFAULT_HC_AMPS,
+ 77 | |     DEFAULT_HC_END_1,
+ 78 | |     DEFAULT_HC_END_1_ENTITY,
+ 79 | |     DEFAULT_HC_END_1_MANUAL,
+ 80 | |     DEFAULT_HC_END_2,
+ 81 | |     DEFAULT_HC_END_2_ENTITY,
+ 82 | |     DEFAULT_HC_END_2_MANUAL,
+ 83 | |     DEFAULT_HC_START_1,
+ 84 | |     DEFAULT_HC_START_1_ENTITY,
+ 85 | |     DEFAULT_HC_START_1_MANUAL,
+ 86 | |     DEFAULT_HC_START_2,
+ 87 | |     DEFAULT_HC_START_2_ENTITY,
+ 88 | |     DEFAULT_HC_START_2_MANUAL,
+ 89 | |     DEFAULT_HP_FALLBACK_AMPS,
+ 90 | |     DEFAULT_MAX_AMPS,
+ 91 | |     DEFAULT_MIN_AMPS,
+ 92 | |     DEFAULT_PANEL_TITLE,
+ 93 | |     DEFAULT_PHASES,
+ 94 | |     DEFAULT_PRICE_FIXED,
+ 95 | |     DEFAULT_PRICE_HC,
+ 96 | |     DEFAULT_PRICE_HP,
+ 97 | |     DEFAULT_SHOW_CHART,
+ 98 | |     DEFAULT_SHOW_DIAGNOSTICS,
+ 99 | |     DEFAULT_SHOW_HISTORY,
+100 | |     DEFAULT_SHOW_PHASES,
+101 | |     DEFAULT_SHOW_SESSION_STATS,
+102 | |     DEFAULT_TARGET_ENERGY_KWH,
+103 | |     DEFAULT_TARIFF_MODE,
+104 | |     DEFAULT_TEMPO_BLUE_HC,
+105 | |     DEFAULT_TEMPO_BLUE_HP,
+106 | |     DEFAULT_TEMPO_COLOR_ENTITY,
+107 | |     DEFAULT_TEMPO_DEFAULT_COLOR,
+108 | |     DEFAULT_TEMPO_RED_HC,
+109 | |     DEFAULT_TEMPO_RED_HP,
+110 | |     DEFAULT_TEMPO_WHITE_HC,
+111 | |     DEFAULT_TEMPO_WHITE_HP,
+112 | |     DEFAULT_USE_TX_DEFAULT_PROFILE,
+113 | |     DEFAULT_VOLTAGE,
+114 | |     DOMAIN,
+115 | |     STRATEGY_CHARGE_CONTROL,
+116 | |     STRATEGY_HYBRID,
+117 | |     STRATEGY_SMART_PROFILE,
+118 | | )
+119 | | from .tariff import parse_entity_time, parse_hhmm_optional, resolve_configured_time
+    | |___________________________________________________________________________________^
+120 |
+121 |   PRICE_SELECTOR = selector.NumberSelector(
+    |
+help: Organize imports
+   |
+10 | import voluptuous as vol
+   -
+11 | from homeassistant import config_entries
+   |
+
+SIM103 Return the negated condition directly
+   --> custom_components/daze_hc_planner/config_flow.py:375:9
+    |
+373 |           raw_start = parse_entity_time(self.hass, start_ent) or parse_hhmm_optional(opts.get(start_key))
+374 |           raw_end = parse_entity_time(self.hass, end_ent) or parse_hhmm_optional(opts.get(end_key))
+375 | /         if raw_start is not None and raw_end is not None and raw_start == raw_end:
+376 | |             return False
+377 | |         return True
+    | |___________________^
+378 |
+379 |       def _hc_windows_schema_fields(
+    |
+help: Inline condition
+    |
+374 |         raw_end = parse_entity_time(self.hass, end_ent) or parse_hhmm_optional(opts.get(end_key))
+    -         if raw_start is not None and raw_end is not None and raw_start == raw_end:
+    -             return False
+    -         return True
+375 +         return not (raw_start is not None and raw_end is not None and raw_start == raw_end)
+376 |
+    |
+note: This is an unsafe fix and may change runtime behavior
+
+SIM114 [*] Combine `if` branches using logical `or` operator
+   --> custom_components/daze_hc_planner/config_flow.py:543:13
+    |
+541 |               )
+542 |               merged = {**cur, **normalized}
+543 | /             if not self._hc_window_valid(
+544 | |                 merged,
+545 | |                 start_key=CONF_HC_START_1,
+546 | |                 end_key=CONF_HC_END_1,
+547 | |                 start_entity_key=CONF_HC_START_1_ENTITY,
+548 | |                 end_entity_key=CONF_HC_END_1_ENTITY,
+549 | |                 fallback_start=time(22, 30),
+550 | |                 fallback_end=time(6, 30),
+551 | |             ):
+552 | |                 errors["base"] = "invalid_time_range"
+553 | |             elif merged.get(CONF_HC2_ENABLED) and not self._hc_window_valid(
+554 | |                 merged,
+555 | |                 start_key=CONF_HC_START_2,
+556 | |                 end_key=CONF_HC_END_2,
+557 | |                 start_entity_key=CONF_HC_START_2_ENTITY,
+558 | |                 end_entity_key=CONF_HC_END_2_ENTITY,
+559 | |                 fallback_start=time(12, 30),
+560 | |                 fallback_end=time(14, 30),
+561 | |             ):
+562 | |                 errors["base"] = "invalid_time_range"
+    | |_____________________________________________________^
+563 |               else:
+564 |                   return self.async_create_entry(title="", data=merged)
+    |
+help: Combine `if` branches
+    |
+550 |                 fallback_end=time(6, 30),
+    -             ):
+    -                 errors["base"] = "invalid_time_range"
+    -             elif merged.get(CONF_HC2_ENABLED) and not self._hc_window_valid(
+551 +             ) or merged.get(CONF_HC2_ENABLED) and not self._hc_window_valid(
+552 |                 merged,
+    |
+
+SIM114 [*] Combine `if` branches using logical `or` operator
+   --> custom_components/daze_hc_planner/config_flow.py:610:13
+    |
+608 |               )
+609 |               merged = {**cur, **normalized}
+610 | /             if not self._hc_window_valid(
+611 | |                 merged,
+612 | |                 start_key=CONF_HC_START_1,
+613 | |                 end_key=CONF_HC_END_1,
+614 | |                 start_entity_key=CONF_HC_START_1_ENTITY,
+615 | |                 end_entity_key=CONF_HC_END_1_ENTITY,
+616 | |                 fallback_start=time(22, 0),
+617 | |                 fallback_end=time(6, 0),
+618 | |             ):
+619 | |                 errors["base"] = "invalid_time_range"
+620 | |             elif merged.get(CONF_HC2_ENABLED) and not self._hc_window_valid(
+621 | |                 merged,
+622 | |                 start_key=CONF_HC_START_2,
+623 | |                 end_key=CONF_HC_END_2,
+624 | |                 start_entity_key=CONF_HC_START_2_ENTITY,
+625 | |                 end_entity_key=CONF_HC_END_2_ENTITY,
+626 | |                 fallback_start=time(12, 30),
+627 | |                 fallback_end=time(14, 30),
+628 | |             ):
+629 | |                 errors["base"] = "invalid_time_range"
+    | |_____________________________________________________^
+630 |               else:
+631 |                   return self.async_create_entry(title="", data=merged)
+    |
+help: Combine `if` branches
+    |
+617 |                 fallback_end=time(6, 0),
+    -             ):
+    -                 errors["base"] = "invalid_time_range"
+    -             elif merged.get(CONF_HC2_ENABLED) and not self._hc_window_valid(
+618 +             ) or merged.get(CONF_HC2_ENABLED) and not self._hc_window_valid(
+619 |                 merged,
+    |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> custom_components/daze_hc_planner/coordinator.py:2:1
+   |
+ 1 |   """Coordinateur central : dialogue avec lbbrhzn/ocpp et planifie les HC."""
+ 2 | / from __future__ import annotations
+ 3 | |
+ 4 | | from datetime import datetime, time, timedelta
+ 5 | | import logging
+ 6 | | from typing import Any
+ 7 | |
+ 8 | | from homeassistant.config_entries import ConfigEntry
+ 9 | | from homeassistant.core import Event, HomeAssistant, callback
+10 | | from homeassistant.helpers import entity_registry as er
+11 | | from homeassistant.helpers.event import (
+12 | |     async_track_state_change_event,
+13 | |     async_track_time_interval,
+14 | | )
+15 | | from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
+16 | | from homeassistant.util import dt as dt_util
+17 | |
+18 | | from .const import (
+19 | |     CONF_AVAILABILITY_FALLBACK,
+20 | |     CONF_CLEAR_PROFILE_ON_STOP,
+21 | |     CONF_CONNECTOR_ID,
+22 | |     CONF_CONTROL_STRATEGY,
+23 | |     CONF_CPID,
+24 | |     CONF_DEPARTURE_TIME,
+25 | |     CONF_EXTERNAL_TARIFF_ENTITY,
+26 | |     CONF_HC_AMPS,
+27 | |     CONF_HC_END_1,
+28 | |     CONF_HC_END_2,
+29 | |     CONF_HC_START_1,
+30 | |     CONF_HC_START_2,
+31 | |     CONF_HP_FALLBACK_AMPS,
+32 | |     CONF_MAX_AMPS,
+33 | |     CONF_MIN_AMPS,
+34 | |     CONF_PHASES,
+35 | |     CONF_PRICE_HC,
+36 | |     CONF_PRICE_HP,
+37 | |     CONF_TARGET_ENERGY_KWH,
+38 | |     CONF_USE_TX_DEFAULT_PROFILE,
+39 | |     CONF_VOLTAGE,
+40 | |     DEFAULT_AVAILABILITY_FALLBACK,
+41 | |     DEFAULT_CLEAR_PROFILE_ON_STOP,
+42 | |     DEFAULT_CONNECTOR_ID,
+43 | |     DEFAULT_CONTROL_STRATEGY,
+44 | |     DEFAULT_CPID,
+45 | |     DEFAULT_DEPARTURE_TIME,
+46 | |     DEFAULT_EXTERNAL_TARIFF_ENTITY,
+47 | |     DEFAULT_HC_AMPS,
+48 | |     DEFAULT_HC_END_1,
+49 | |     DEFAULT_HC_END_2,
+50 | |     DEFAULT_HC_START_1,
+51 | |     DEFAULT_HC_START_2,
+52 | |     DEFAULT_HP_FALLBACK_AMPS,
+53 | |     DEFAULT_MAX_AMPS,
+54 | |     DEFAULT_MIN_AMPS,
+55 | |     DEFAULT_PHASES,
+56 | |     DEFAULT_PRICE_HC,
+57 | |     DEFAULT_PRICE_HP,
+58 | |     DEFAULT_TARGET_ENERGY_KWH,
+59 | |     DEFAULT_USE_TX_DEFAULT_PROFILE,
+60 | |     DEFAULT_VOLTAGE,
+61 | |     DOMAIN,
+62 | |     EVALUATION_INTERVAL_SECONDS,
+63 | |     MIN_COMMAND_INTERVAL_SECONDS,
+64 | |     MODE_HC_DEADLINE,
+65 | |     MODE_HC_ONLY,
+66 | |     MODE_IMMEDIATE,
+67 | |     MODE_PAUSED,
+68 | |     OCPP_DOMAIN,
+69 | |     OCPP_PLUGGED_STATUSES,
+70 | |     OCPP_STATUS_CHARGING,
+71 | |     STRATEGY_CHARGE_CONTROL,
+72 | |     STRATEGY_HYBRID,
+73 | |     STRATEGY_SMART_PROFILE,
+74 | | )
+75 | | from .tariff import resolve_tariff
+   | |__________________________________^
+76 |
+77 |   _LOGGER = logging.getLogger(__name__)
+   |
+help: Organize imports
+  |
+3 |
+4 + import logging
+5 | from datetime import datetime, time, timedelta
+  - import logging
+6 | from typing import Any
+  |
+
+SIM102 Use a single `if` statement instead of nested `if` statements
+   --> custom_components/daze_hc_planner/coordinator.py:265:9
+    |
+263 |           if _is_time_in_window(now_t, self.hc_start_1, self.hc_end_1):
+264 |               return True
+265 | /         if self.hc_start_2 and self.hc_end_2:
+266 | |             if _is_time_in_window(now_t, self.hc_start_2, self.hc_end_2):
+    | |_________________________________________________________________________^
+267 |                   return True
+268 |           return False
+    |
+help: Combine `if` statements using `and`
+    |
+264 |             return True
+    -         if self.hc_start_2 and self.hc_end_2:
+    -             if _is_time_in_window(now_t, self.hc_start_2, self.hc_end_2):
+    -                 return True
+265 +         if self.hc_start_2 and self.hc_end_2 and _is_time_in_window(now_t, self.hc_start_2, self.hc_end_2):
+266 +             return True
+267 |         return False
+    |
+note: This is an unsafe fix and may change runtime behavior
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> custom_components/daze_hc_planner/panel.py:2:1
+   |
+ 1 |   """Enregistrement du panneau latéral et de la carte Lovelace custom:daze-hc-planner-card."""
+ 2 | / from __future__ import annotations
+ 3 | |
+ 4 | | from pathlib import Path
+ 5 | | from typing import Any
+ 6 | |
+ 7 | | import voluptuous as vol
+ 8 | |
+ 9 | | from homeassistant.auth.permissions.const import POLICY_CONTROL
+10 | | from homeassistant.components import frontend, websocket_api
+11 | | from homeassistant.components.http import StaticPathConfig
+12 | | from homeassistant.components.panel_custom import async_register_panel
+13 | | from homeassistant.core import HomeAssistant
+14 | | from homeassistant.exceptions import Unauthorized
+15 | |
+16 | | from .const import DOMAIN
+   | |_________________________^
+17 |
+18 |   STATIC_URL = f"/{DOMAIN}_static"
+   |
+help: Organize imports
+  |
+7 | import voluptuous as vol
+  -
+8 | from homeassistant.auth.permissions.const import POLICY_CONTROL
+  |
+
+Found 7 errors.
+[*] 5 fixable with `--fix` (2 unsafe fixes available with `--fix --unsafe-fixes`).
+Error: Process completed with exit code 1.

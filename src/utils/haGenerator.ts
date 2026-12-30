@@ -348,8 +348,8 @@ def _async_register_services(hass: HomeAssistant) -> None:
   const coordinatorPy = `"""Coordinateur central : dialogue avec lbbrhzn/ocpp et planifie les HC."""
 from __future__ import annotations
 
-from datetime import datetime, time, timedelta
 import logging
+from datetime import datetime, time, timedelta
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -609,10 +609,11 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         now_t = now_dt.time()
         if _is_time_in_window(now_t, self.hc_start_1, self.hc_end_1):
             return True
-        if self.hc_start_2 and self.hc_end_2:
-            if _is_time_in_window(now_t, self.hc_start_2, self.hc_end_2):
-                return True
-        return False
+        return bool(
+            self.hc_start_2
+            and self.hc_end_2
+            and _is_time_in_window(now_t, self.hc_start_2, self.hc_end_2)
+        )
 
     def _power_kw(self, amps: float) -> float:
         return (amps * self.voltage * self.phases) / 1000.0
@@ -922,7 +923,6 @@ from datetime import time
 from typing import Any
 
 import voluptuous as vol
-
 from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import FlowResult
@@ -1286,9 +1286,7 @@ class DazeHcOptionsFlow(config_entries.OptionsFlow):
 
         raw_start = parse_entity_time(self.hass, start_ent) or parse_hhmm_optional(opts.get(start_key))
         raw_end = parse_entity_time(self.hass, end_ent) or parse_hhmm_optional(opts.get(end_key))
-        if raw_start is not None and raw_end is not None and raw_start == raw_end:
-            return False
-        return True
+        return not (raw_start is not None and raw_end is not None and raw_start == raw_end)
 
     def _hc_windows_schema_fields(
         self,
@@ -1462,16 +1460,17 @@ class DazeHcOptionsFlow(config_entries.OptionsFlow):
                 end_entity_key=CONF_HC_END_1_ENTITY,
                 fallback_start=time(22, 30),
                 fallback_end=time(6, 30),
-            ):
-                errors["base"] = "invalid_time_range"
-            elif merged.get(CONF_HC2_ENABLED) and not self._hc_window_valid(
-                merged,
-                start_key=CONF_HC_START_2,
-                end_key=CONF_HC_END_2,
-                start_entity_key=CONF_HC_START_2_ENTITY,
-                end_entity_key=CONF_HC_END_2_ENTITY,
-                fallback_start=time(12, 30),
-                fallback_end=time(14, 30),
+            ) or (
+                merged.get(CONF_HC2_ENABLED)
+                and not self._hc_window_valid(
+                    merged,
+                    start_key=CONF_HC_START_2,
+                    end_key=CONF_HC_END_2,
+                    start_entity_key=CONF_HC_START_2_ENTITY,
+                    end_entity_key=CONF_HC_END_2_ENTITY,
+                    fallback_start=time(12, 30),
+                    fallback_end=time(14, 30),
+                )
             ):
                 errors["base"] = "invalid_time_range"
             else:
@@ -1529,16 +1528,17 @@ class DazeHcOptionsFlow(config_entries.OptionsFlow):
                 end_entity_key=CONF_HC_END_1_ENTITY,
                 fallback_start=time(22, 0),
                 fallback_end=time(6, 0),
-            ):
-                errors["base"] = "invalid_time_range"
-            elif merged.get(CONF_HC2_ENABLED) and not self._hc_window_valid(
-                merged,
-                start_key=CONF_HC_START_2,
-                end_key=CONF_HC_END_2,
-                start_entity_key=CONF_HC_START_2_ENTITY,
-                end_entity_key=CONF_HC_END_2_ENTITY,
-                fallback_start=time(12, 30),
-                fallback_end=time(14, 30),
+            ) or (
+                merged.get(CONF_HC2_ENABLED)
+                and not self._hc_window_valid(
+                    merged,
+                    start_key=CONF_HC_START_2,
+                    end_key=CONF_HC_END_2,
+                    start_entity_key=CONF_HC_START_2_ENTITY,
+                    end_entity_key=CONF_HC_END_2_ENTITY,
+                    fallback_start=time(12, 30),
+                    fallback_end=time(14, 30),
+                )
             ):
                 errors["base"] = "invalid_time_range"
             else:

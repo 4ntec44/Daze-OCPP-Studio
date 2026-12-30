@@ -8,7 +8,6 @@ from datetime import time
 from typing import Any
 
 import voluptuous as vol
-
 from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import FlowResult
@@ -372,9 +371,7 @@ class DazeHcOptionsFlow(config_entries.OptionsFlow):
 
         raw_start = parse_entity_time(self.hass, start_ent) or parse_hhmm_optional(opts.get(start_key))
         raw_end = parse_entity_time(self.hass, end_ent) or parse_hhmm_optional(opts.get(end_key))
-        if raw_start is not None and raw_end is not None and raw_start == raw_end:
-            return False
-        return True
+        return not (raw_start is not None and raw_end is not None and raw_start == raw_end)
 
     def _hc_windows_schema_fields(
         self,
@@ -548,16 +545,17 @@ class DazeHcOptionsFlow(config_entries.OptionsFlow):
                 end_entity_key=CONF_HC_END_1_ENTITY,
                 fallback_start=time(22, 30),
                 fallback_end=time(6, 30),
-            ):
-                errors["base"] = "invalid_time_range"
-            elif merged.get(CONF_HC2_ENABLED) and not self._hc_window_valid(
-                merged,
-                start_key=CONF_HC_START_2,
-                end_key=CONF_HC_END_2,
-                start_entity_key=CONF_HC_START_2_ENTITY,
-                end_entity_key=CONF_HC_END_2_ENTITY,
-                fallback_start=time(12, 30),
-                fallback_end=time(14, 30),
+            ) or (
+                merged.get(CONF_HC2_ENABLED)
+                and not self._hc_window_valid(
+                    merged,
+                    start_key=CONF_HC_START_2,
+                    end_key=CONF_HC_END_2,
+                    start_entity_key=CONF_HC_START_2_ENTITY,
+                    end_entity_key=CONF_HC_END_2_ENTITY,
+                    fallback_start=time(12, 30),
+                    fallback_end=time(14, 30),
+                )
             ):
                 errors["base"] = "invalid_time_range"
             else:
@@ -615,16 +613,17 @@ class DazeHcOptionsFlow(config_entries.OptionsFlow):
                 end_entity_key=CONF_HC_END_1_ENTITY,
                 fallback_start=time(22, 0),
                 fallback_end=time(6, 0),
-            ):
-                errors["base"] = "invalid_time_range"
-            elif merged.get(CONF_HC2_ENABLED) and not self._hc_window_valid(
-                merged,
-                start_key=CONF_HC_START_2,
-                end_key=CONF_HC_END_2,
-                start_entity_key=CONF_HC_START_2_ENTITY,
-                end_entity_key=CONF_HC_END_2_ENTITY,
-                fallback_start=time(12, 30),
-                fallback_end=time(14, 30),
+            ) or (
+                merged.get(CONF_HC2_ENABLED)
+                and not self._hc_window_valid(
+                    merged,
+                    start_key=CONF_HC_START_2,
+                    end_key=CONF_HC_END_2,
+                    start_entity_key=CONF_HC_START_2_ENTITY,
+                    end_entity_key=CONF_HC_END_2_ENTITY,
+                    fallback_start=time(12, 30),
+                    fallback_end=time(14, 30),
+                )
             ):
                 errors["base"] = "invalid_time_range"
             else:

@@ -1,8 +1,8 @@
 """Coordinateur central : dialogue avec lbbrhzn/ocpp et planifie les HC."""
 from __future__ import annotations
 
-from datetime import datetime, time, timedelta
 import logging
+from datetime import datetime, time, timedelta
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -262,10 +262,11 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         now_t = now_dt.time()
         if _is_time_in_window(now_t, self.hc_start_1, self.hc_end_1):
             return True
-        if self.hc_start_2 and self.hc_end_2:
-            if _is_time_in_window(now_t, self.hc_start_2, self.hc_end_2):
-                return True
-        return False
+        return bool(
+            self.hc_start_2
+            and self.hc_end_2
+            and _is_time_in_window(now_t, self.hc_start_2, self.hc_end_2)
+        )
 
     def _power_kw(self, amps: float) -> float:
         return (amps * self.voltage * self.phases) / 1000.0

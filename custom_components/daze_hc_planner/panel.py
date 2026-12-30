@@ -5,7 +5,6 @@ from pathlib import Path
 from typing import Any
 
 import voluptuous as vol
-
 from homeassistant.auth.permissions.const import POLICY_CONTROL
 from homeassistant.components import frontend, websocket_api
 from homeassistant.components.http import StaticPathConfig
