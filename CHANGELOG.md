@@ -2,6 +2,13 @@
 
 Toutes les modifications notables de **Daze OCPP Studio** (`daze_hc_planner`) sont documentées dans ce fichier.
 
+## [0.0.4] - 2026-12-30
+
+### Corrections
+- **Chargement Home Assistant (`switch.py`)** : correction de l'import `RestoreEntity` (`homeassistant.helpers.restore_state` au lieu de `restore_entity`) résolvant l'erreur `ModuleNotFoundError` au démarrage.
+- **Validation `ruff` (`panel.py`)** : fusion des conditions de normalisation W/kW (`SIM114`).
+- **Cache panneau latéral** : incrément de `ASSET_VERSION` vers `0.0.4`.
+
 ## [0.0.3] - 2026-12-30
 
 ### Ajouts & améliorations

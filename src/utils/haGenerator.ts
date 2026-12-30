@@ -80,7 +80,7 @@ export function generateIntegrationFiles(config: DazeIntegrationConfig): Generat
       iot_class: 'local_push',
       issue_tracker: 'https://github.com/lbbrhzn/ocpp/issues',
       requirements: [],
-      version: '0.0.3',
+      version: '0.0.4',
     },
     null,
     2,
@@ -1588,7 +1588,7 @@ from homeassistant.components.switch import SwitchEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.restore_entity import RestoreEntity
+from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
@@ -2058,7 +2058,7 @@ apply_daily_schedule:
   <img src="./images/logo.png" alt="${config.integrationName}" width="100%" />
 </p>
 
-# ${config.integrationName} (\`${domain}\`) — v0.0.3
+# ${config.integrationName} (\`${domain}\`) — v0.0.4
 
 Intégration personnalisée Home Assistant pour piloter une borne **Daze Home (OCPP 1.6)** en local via **[` + '`lbbrhzn/ocpp`' + `](https://github.com/lbbrhzn/ocpp)** avec tableau de bord complet à **4 onglets**, suivi tarifaire multi-modes (**HP/HC**, **EDF Tempo**, fixe, externe) et planificateur interactif 24h.
 
@@ -2087,7 +2087,7 @@ Intégration personnalisée Home Assistant pour piloter une borne **Daze Home (O
 ## Installation & mise à jour
 
 1. Copiez \`${basePath}/\` dans \`/config/custom_components/\` (ou mettez à jour via HACS en tant que dépôt personnalisé).
-2. Redémarrez Home Assistant, puis faites un rafraîchissement forcé (\`Ctrl+F5\`) dans votre navigateur pour charger les nouveaux scripts du panneau (\`?v=0.0.3\`).
+2. Redémarrez Home Assistant, puis faites un rafraîchissement forcé (\`Ctrl+F5\`) dans votre navigateur pour charger les nouveaux scripts du panneau (\`?v=0.0.4\`).
 3. Lors d'une nouvelle installation, ajoutez **${config.integrationName}** dans **Paramètres → Appareils et services** et complétez les 2 étapes de l’assistant.
 
 ## Documentation complète
@@ -2101,7 +2101,7 @@ Journal des versions : **[CHANGELOG.md](./CHANGELOG.md)**.
   <img src="./images/icon.png" alt="Icône ${config.integrationName}" width="88" />
 </p>
 
-# Documentation complète — ${config.integrationName} (\`${domain}\`) — v0.0.3
+# Documentation complète — ${config.integrationName} (\`${domain}\`) — v0.0.4
 
 Référence exhaustive de l'intégration Home Assistant **\`${domain}\`** (**${config.integrationName}**) : **Architecture OCPP**, **configuration de la borne Daze Home**, assistant d'installation en 2 étapes, moteur tarifaire, entités persistantes, tableau de bord à 4 onglets et dépannage.
 
@@ -2175,8 +2175,8 @@ show_history: ${config.showDashboardHistory}
 
 ## 6. Dépannage Daze Home
 
-- **Erreur \`Failed to set charging current limit: custom profile: Rejected\`** : vérifiez la mise à jour en **v0.0.3** (repli automatique \`TxProfile\` → \`limit_amps\` → \`conn_id=0\` → \`maximum_current\`, aucun envoi véhicule débranché) et activez **Force Smart Charging feature profile** dans \`lbbrhzn/ocpp\`.
-- **Ancien tableau de bord affiché après mise à jour** : videz le cache navigateur (\`Ctrl+F5\` ou rafraîchissement de l'application Companion) afin de charger \`?v=0.0.3\`.
+- **Erreur \`Failed to set charging current limit: custom profile: Rejected\`** : vérifiez la mise à jour en **v0.0.4** (repli automatique \`TxProfile\` → \`limit_amps\` → \`conn_id=0\` → \`maximum_current\`, aucun envoi véhicule débranché) et activez **Force Smart Charging feature profile** dans \`lbbrhzn/ocpp\`.
+- **Ancien tableau de bord affiché après mise à jour** : videz le cache navigateur (\`Ctrl+F5\` ou rafraîchissement de l'application Companion) afin de charger \`?v=0.0.4\`.
 - **Reconnexion après reboot HA** (\`Unknown feature profile detected ignoring [Core\`, \`lbbrhzn/ocpp\` #2089) : désactiver puis réactiver le commutateur OCPP dans l'application mobile Daze.
 - **Borne bloquée à 0 A / 7 A** : appeler \`${domain}.clear_ocpp_profile\` (ou \`ocpp.clear_profile\` avec \`devid: ${config.cpid}\`).
 `;

@@ -372,7 +372,14 @@ def test_brand_and_repo_images_present() -> None:
 
 Toutes les modifications notables de **${integrationName}** (\`${domain}\`) sont documentées dans ce fichier.
 
-## [0.0.3] - ${new Date().toISOString().slice(0, 10)}
+## [0.0.4] - ${new Date().toISOString().slice(0, 10)}
+
+### Corrections
+- **Chargement Home Assistant (\`switch.py\`)** : correction de l'import \`RestoreEntity\` (\`homeassistant.helpers.restore_state\` au lieu de \`restore_entity\`) résolvant l'erreur \`ModuleNotFoundError\` au démarrage.
+- **Validation \`ruff\` (\`panel.py\`)** : fusion des conditions de normalisation W/kW (\`SIM114\`).
+- **Cache panneau latéral** : incrément de \`ASSET_VERSION\` vers \`0.0.4\`.
+
+## [0.0.3] - 2026-12-30
 
 ### Ajouts & améliorations
 - **Identité & nommage** : intégration renommée **\`Daze OCPP Studio\`** (domaine \`daze_hc_planner\` conservé pour la compatibilité des entités et icônes).
@@ -480,7 +487,7 @@ Toutes les modifications notables de **${integrationName}** (\`${domain}\`) sont
       filename: 'CHANGELOG.md',
       language: 'markdown',
       category: 'docs',
-      description: 'Journal des modifications (version 0.0.3)',
+      description: 'Journal des modifications (version 0.0.4)',
       content: changelogMd,
     },
     {

@@ -44,7 +44,7 @@ STATIC_URL = f"/{DOMAIN}_static"
 PANEL_URL = f"{DOMAIN.replace('_', '-')}"
 PANEL_JS = "daze_hc_planner-panel.js"
 CARD_JS = "daze_hc_planner-card.js"
-ASSET_VERSION = "0.0.3"
+ASSET_VERSION = "0.0.4"
 
 
 def _parse_hhmm(raw: Any) -> time | None:

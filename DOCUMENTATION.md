@@ -2,7 +2,7 @@
   <img src="./images/icon.png" alt="Icône Daze OCPP Studio" width="88" />
 </p>
 
-# Documentation complète — Daze OCPP Studio (`daze_hc_planner`) — v0.0.3
+# Documentation complète — Daze OCPP Studio (`daze_hc_planner`) — v0.0.4
 
 Référence exhaustive de l'intégration Home Assistant **`daze_hc_planner`** (**Daze OCPP Studio**) : **Architecture OCPP**, **configuration de la borne Daze Home**, assistant d'installation en 2 étapes, moteur tarifaire, entités persistantes, tableau de bord à 4 onglets et dépannage.
 
@@ -76,7 +76,7 @@ show_history: true
 
 ## 6. Dépannage Daze Home
 
-- **Erreur `Failed to set charging current limit: custom profile: Rejected`** : vérifiez la mise à jour en **v0.0.3** (repli automatique `TxProfile` → `limit_amps` → `conn_id=0` → `maximum_current`, aucun envoi véhicule débranché) et activez **Force Smart Charging feature profile** dans `lbbrhzn/ocpp`.
-- **Ancien tableau de bord affiché après mise à jour** : videz le cache navigateur (`Ctrl+F5` ou rafraîchissement de l'application Companion) afin de charger `?v=0.0.3`.
+- **Erreur `Failed to set charging current limit: custom profile: Rejected`** : vérifiez la mise à jour en **v0.0.4** (repli automatique `TxProfile` → `limit_amps` → `conn_id=0` → `maximum_current`, aucun envoi véhicule débranché) et activez **Force Smart Charging feature profile** dans `lbbrhzn/ocpp`.
+- **Ancien tableau de bord affiché après mise à jour** : videz le cache navigateur (`Ctrl+F5` ou rafraîchissement de l'application Companion) afin de charger `?v=0.0.4`.
 - **Reconnexion après reboot HA** (`Unknown feature profile detected ignoring [Core`, `lbbrhzn/ocpp` #2089) : désactiver puis réactiver le commutateur OCPP dans l'application mobile Daze.
 - **Borne bloquée à 0 A / 7 A** : appeler `daze_hc_planner.clear_ocpp_profile` (ou `ocpp.clear_profile` avec `devid: daze_home`).

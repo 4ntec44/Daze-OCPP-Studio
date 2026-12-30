@@ -2,7 +2,7 @@
   <img src="./images/logo.png" alt="Daze OCPP Studio" width="100%" />
 </p>
 
-# Daze OCPP Studio (`daze_hc_planner`) — v0.0.3
+# Daze OCPP Studio (`daze_hc_planner`) — v0.0.4
 
 Intégration personnalisée Home Assistant pour piloter une borne **Daze Home (OCPP 1.6)** en local via **[`lbbrhzn/ocpp`](https://github.com/lbbrhzn/ocpp)** avec tableau de bord complet à **4 onglets**, suivi tarifaire multi-modes (**HP/HC**, **EDF Tempo**, fixe, externe) et planificateur interactif 24h.
 
@@ -31,7 +31,7 @@ Intégration personnalisée Home Assistant pour piloter une borne **Daze Home (O
 ## Installation & mise à jour
 
 1. Copiez `custom_components/daze_hc_planner/` dans `/config/custom_components/` (ou mettez à jour via HACS en tant que dépôt personnalisé).
-2. Redémarrez Home Assistant, puis faites un rafraîchissement forcé (`Ctrl+F5`) dans votre navigateur pour charger les nouveaux scripts du panneau (`?v=0.0.3`).
+2. Redémarrez Home Assistant, puis faites un rafraîchissement forcé (`Ctrl+F5`) dans votre navigateur pour charger les nouveaux scripts du panneau (`?v=0.0.4`).
 3. Lors d'une nouvelle installation, ajoutez **Daze OCPP Studio** dans **Paramètres → Appareils et services** et complétez les 2 étapes de l’assistant.
 
 ## Documentation complète
