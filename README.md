@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="./images/logo.png" alt="Daze Heures Creuses" width="100%" />
+  <img src="./images/logo.png" alt="Daze OCPP Studio" width="100%" />
 </p>
 
-# Daze OCPP Studio v0.0.2
+# Daze OCPP Studio (`daze_hc_planner`) — v0.0.3
 
-Intégration personnalisée Home Assistant pour piloter une borne **Daze Home (OCPP 1.6)** en local via **[`lbbrhzn/ocpp`](https://github.com/lbbrhzn/ocpp)** et planifier la recharge selon les **Heures Creuses**, les tarifs **EDF Tempo** ou un **capteur externe**.
+Intégration personnalisée Home Assistant pour piloter une borne **Daze Home (OCPP 1.6)** en local via **[`lbbrhzn/ocpp`](https://github.com/lbbrhzn/ocpp)** avec tableau de bord complet à **4 onglets**, suivi tarifaire multi-modes (**HP/HC**, **EDF Tempo**, fixe, externe) et planificateur interactif 24h.
 
 <p align="center">
   <img src="./images/banner.png" alt="Borne murale style Daze Home" width="100%" />
@@ -13,24 +13,29 @@ Intégration personnalisée Home Assistant pour piloter une borne **Daze Home (O
 ## Fonctionnalités principales
 
 - **Pilotage local OCPP 1.6 sans cloud** : communication découplée par le bus Home Assistant (`after_dependencies: ["ocpp", "recorder"]`).
-- **Protection de la mémoire flash** : privilégie `ocpp.set_charge_rate` (`TxProfile` / `TxDefaultProfile`) avec cooldown de `60 s` et hystérésis ≥ `1 A`.
-- **Planification Heures Creuses** : 4 modes (*HC uniquement*, *HC + départ assuré*, *Immédiate*, *Arrêt*), double plage HC manuelle ou liée à des entités HA.
-- **Moteur tarifaire multi-modes (`tariff.py`)** : HP/HC, **EDF Tempo** (6 tarifs, journée `06:00 → 06:00`, persistance `.storage`), tarif fixe ou capteur externe.
-- **Configuration dès l’installation (`ConfigFlow` 2 étapes)** :
-  1. Paramètres OCPP et caractéristiques de la borne (les horaires Heures Creuses se configurent dans l'onglet Planificateur du tableau de bord).
+- **Protection OCPP & mémoire flash** : envoi de `TxProfile` uniquement en charge active avec repli automatique (`limit_amps` → `conn_id=0` → `maximum_current`), sans envoi superflu véhicule débranché et avec capture sûre des rejets (`Rejected`), cooldown `60 s` et hystérésis ≥ `1 A`.
+- **Tableau de bord latéral à 4 onglets (`/daze-hc-planner`)** :
+  - **Aperçu** : jauge de puissance en direct, KPI session/consigne/prochaine HC, commandes rapides, courbe 30 min et détail L1/L2/L3.
+  - **Historiques** : sessions réelles issues de l'enregistreur Home Assistant (`recorder`) sur **7 / 30 / 90 jours** avec recherche et totaux kWh / coûts.
+  - **Planificateur** : frise interactive 48 créneaux (24h), plages Heures Creuses 1 & 2, heure de départ, ampérages HC/HP, énergie cible, sauvegarde directe dans Home Assistant et envoi `TxDefaultProfile` 24h.
+  - **Diagnostiques** : récapitulatif de configuration, états en direct des entités `lbbrhzn/ocpp` et actions de purge/réévaluation.
+- **Configuration épurée (`ConfigFlow` 2 étapes & Options)** :
+  1. Paramètres OCPP et caractéristiques électriques de la borne (aucune plage horaire HC dans l'installation ni dans les options : tout se règle dans l'onglet **Planificateur**).
   2. **Options du panneau latéral généré & carte Lovelace** (titre, thème, langue, mode compact, courbe 30 min, phases L1/L2/L3, historique, statistiques, diagnostics).
-- **Tableau de bord à 4 onglets & carte Lovelace recto-verso** : panneau latéral (`/daze-hc-planner`) et carte `custom:daze-hc-planner-card` auto-enregistrée.
+- **Interrupteurs persistants** : *Autoriser complément HP* et *Charge forcée immédiate* démarrent sur `off` par défaut à l'installation et conservent leur état (`on`/`off`) lors des mises à jour ou redémarrages.
+- **Moteur tarifaire multi-modes (`tariff.py`)** : HP/HC, **EDF Tempo** (6 tarifs, journée `06:00 → 06:00`, persistance `.storage`), tarif fixe ou capteur externe.
+- **Carte Lovelace recto-verso** : `custom:daze-hc-planner-card` auto-enregistrée avec retour d'état et puissance en temps réel.
 - **Multilingue & multi-devises** : 7 langues (`fr`, `en`, `es`, `it`, `ja`, `zh-Hans`, `pt`) et 7 devises (`EUR €`, `GBP £`, `USD $`, `JPY ¥`, `CNY ¥`, `BRL R$`, `CHF`).
-- **Identité visuelle incluse** : icônes et bannières inspirées de Daze dans `images/` et `custom_components/daze_hc_planner/brand/`.
+- **Identité visuelle incluse** : icônes RGBA transparentes et bannières inspirées de Daze dans `images/` et `custom_components/daze_hc_planner/brand/`.
 
-## Installation rapide
+## Installation & mise à jour
 
-1. Copiez `custom_components/daze_hc_planner/` dans `/config/custom_components/` (ou installez via HACS comme dépôt personnalisé).
-2. Redémarrez Home Assistant.
-3. Ajoutez **Daze Heures Creuses** dans **Paramètres → Appareils et services** et complétez les 2 étapes de l’assistant.
+1. Copiez `custom_components/daze_hc_planner/` dans `/config/custom_components/` (ou mettez à jour via HACS en tant que dépôt personnalisé).
+2. Redémarrez Home Assistant, puis faites un rafraîchissement forcé (`Ctrl+F5`) dans votre navigateur pour charger les nouveaux scripts du panneau (`?v=0.0.3`).
+3. Lors d'une nouvelle installation, ajoutez **Daze OCPP Studio** dans **Paramètres → Appareils et services** et complétez les 2 étapes de l’assistant.
 
 ## Documentation complète
 
-Consultez **[DOCUMENTATION.md](./DOCUMENTATION.md)** pour l'**Architecture OCPP**, la **configuration de la borne Daze Home**, la référence exhaustive des entités/services, l'API WebSocket et le dépannage.
+Consultez **[DOCUMENTATION.md](./DOCUMENTATION.md)** pour l'**Architecture OCPP**, la **configuration de la borne Daze Home**, la référence des entités/services, l'API WebSocket et le dépannage.
 
 Journal des versions : **[CHANGELOG.md](./CHANGELOG.md)**.

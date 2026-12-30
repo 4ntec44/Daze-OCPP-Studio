@@ -1,4 +1,4 @@
-"""Entités horaires (plage HC principale et heure de départ véhicule)."""
+"""Entité horaire : heure de départ véhicule (les plages HC se règlent dans le Planificateur)."""
 from __future__ import annotations
 
 from datetime import time
@@ -21,8 +21,6 @@ async def async_setup_entry(
     coordinator: DazeHcCoordinator = hass.data[DOMAIN][entry.entry_id]
     async_add_entities(
         [
-            DazeTimeEntity(coordinator, entry, "hc_start_1", "Début Heures Creuses"),
-            DazeTimeEntity(coordinator, entry, "hc_end_1", "Fin Heures Creuses"),
             DazeTimeEntity(coordinator, entry, "departure_time", "Heure de départ véhicule"),
         ]
     )

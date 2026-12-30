@@ -1,4 +1,4 @@
-"""Point d'entrée de l'intégration Daze Heures Creuses."""
+"""Point d'entrée de l'intégration Daze OCPP Studio."""
 from __future__ import annotations
 
 import logging
@@ -23,7 +23,7 @@ _LOGGER = logging.getLogger(__name__)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Initialiser Daze Heures Creuses (pattern moderne entry.runtime_data)."""
+    """Initialiser Daze OCPP Studio (pattern moderne entry.runtime_data)."""
     await async_load_tempo_cache(hass)
 
     coordinator = DazeHcCoordinator(hass, entry)

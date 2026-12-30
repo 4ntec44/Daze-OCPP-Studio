@@ -70,7 +70,7 @@ export function generateIntegrationFiles(config: DazeIntegrationConfig): Generat
   const manifestJson = JSON.stringify(
     {
       domain,
-      name: config.integrationName || 'Daze Heures Creuses',
+      name: config.integrationName || 'Daze OCPP Studio',
       after_dependencies: ['ocpp', 'recorder'],
       codeowners: ['@utilisateur'],
       config_flow: true,
@@ -80,7 +80,7 @@ export function generateIntegrationFiles(config: DazeIntegrationConfig): Generat
       iot_class: 'local_push',
       issue_tracker: 'https://github.com/lbbrhzn/ocpp/issues',
       requirements: [],
-      version: '0.0.2',
+      version: '0.0.3',
     },
     null,
     2,
@@ -151,6 +151,14 @@ DEFAULT_PRICE_HC = ${config.priceHc}
 DEFAULT_PRICE_HP = ${config.priceHp}
 DEFAULT_TARGET_ENERGY_KWH = ${Number(((config.batteryCapacityKwh * Math.max(0, config.targetSoc - config.currentSoc)) / 100 / config.chargingEfficiency).toFixed(1))}
 DEFAULT_DEPARTURE_TIME = "${config.departureTime}"
+
+CONF_SCHEDULER_ENABLED = "scheduler_enabled"
+CONF_FORCE_BOOST = "force_boost"
+CONF_ALLOW_HP_FALLBACK = "allow_hp_fallback"
+
+DEFAULT_SCHEDULER_ENABLED = True
+DEFAULT_FORCE_BOOST = False
+DEFAULT_ALLOW_HP_FALLBACK = False
 
 # Stratégies de pilotage de lbbrhzn/ocpp
 STRATEGY_SMART_PROFILE = "smart_profile"
@@ -354,15 +362,18 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import (
     async_track_state_change_event,
     async_track_time_interval,
 )
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    CONF_ALLOW_HP_FALLBACK,
     CONF_AVAILABILITY_FALLBACK,
     CONF_CLEAR_PROFILE_ON_STOP,
     CONF_CONNECTOR_ID,
@@ -370,6 +381,7 @@ from .const import (
     CONF_CPID,
     CONF_DEPARTURE_TIME,
     CONF_EXTERNAL_TARIFF_ENTITY,
+    CONF_FORCE_BOOST,
     CONF_HC_AMPS,
     CONF_HC_END_1,
     CONF_HC_END_2,
@@ -381,9 +393,11 @@ from .const import (
     CONF_PHASES,
     CONF_PRICE_HC,
     CONF_PRICE_HP,
+    CONF_SCHEDULER_ENABLED,
     CONF_TARGET_ENERGY_KWH,
     CONF_USE_TX_DEFAULT_PROFILE,
     CONF_VOLTAGE,
+    DEFAULT_ALLOW_HP_FALLBACK,
     DEFAULT_AVAILABILITY_FALLBACK,
     DEFAULT_CLEAR_PROFILE_ON_STOP,
     DEFAULT_CONNECTOR_ID,
@@ -391,6 +405,7 @@ from .const import (
     DEFAULT_CPID,
     DEFAULT_DEPARTURE_TIME,
     DEFAULT_EXTERNAL_TARIFF_ENTITY,
+    DEFAULT_FORCE_BOOST,
     DEFAULT_HC_AMPS,
     DEFAULT_HC_END_1,
     DEFAULT_HC_END_2,
@@ -402,6 +417,7 @@ from .const import (
     DEFAULT_PHASES,
     DEFAULT_PRICE_HC,
     DEFAULT_PRICE_HP,
+    DEFAULT_SCHEDULER_ENABLED,
     DEFAULT_TARGET_ENERGY_KWH,
     DEFAULT_USE_TX_DEFAULT_PROFILE,
     DEFAULT_VOLTAGE,
@@ -482,11 +498,17 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.price_hc: float = float(cfg.get(CONF_PRICE_HC, DEFAULT_PRICE_HC))
         self.price_hp: float = float(cfg.get(CONF_PRICE_HP, DEFAULT_PRICE_HP))
 
-        # État dynamique pilotable depuis le tableau de bord Home Assistant
-        self.enabled: bool = True
-        self.force_boost: bool = False
-        self.allow_hp_fallback: bool = True
+        # État dynamique pilotable depuis le tableau de bord Home Assistant (persisté en .storage)
+        self.enabled: bool = bool(cfg.get(CONF_SCHEDULER_ENABLED, DEFAULT_SCHEDULER_ENABLED))
+        self.force_boost: bool = bool(cfg.get(CONF_FORCE_BOOST, DEFAULT_FORCE_BOOST))
+        self.allow_hp_fallback: bool = bool(
+            cfg.get(CONF_ALLOW_HP_FALLBACK, DEFAULT_ALLOW_HP_FALLBACK)
+        )
         self.mode: str = "${config.defaultMode}"
+        self._state_store: Store[dict[str, Any]] = Store(
+            hass, 1, f"{DOMAIN}.{entry.entry_id}.state"
+        )
+        self.persisted_keys: set[str] = set()
         self.hc_amps: float = float(cfg.get(CONF_HC_AMPS, DEFAULT_HC_AMPS))
         self.hp_fallback_amps: float = float(
             cfg.get(CONF_HP_FALLBACK_AMPS, DEFAULT_HP_FALLBACK_AMPS)
@@ -541,8 +563,38 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         }
         _LOGGER.debug("Entités OCPP associées à %s : %s", self.cpid, self.entities)
 
+    async def async_load_state(self) -> None:
+        """Restaure les états persistés (interrupteurs et mode) lors d'un reboot ou mise à jour."""
+        saved = await self._state_store.async_load()
+        if not isinstance(saved, dict):
+            return
+        if "enabled" in saved:
+            self.enabled = bool(saved["enabled"])
+            self.persisted_keys.add("enabled")
+        if "force_boost" in saved:
+            self.force_boost = bool(saved["force_boost"])
+            self.persisted_keys.add("force_boost")
+        if "allow_hp_fallback" in saved:
+            self.allow_hp_fallback = bool(saved["allow_hp_fallback"])
+            self.persisted_keys.add("allow_hp_fallback")
+        if saved.get("mode") in (MODE_HC_ONLY, MODE_HC_DEADLINE, MODE_IMMEDIATE, MODE_PAUSED):
+            self.mode = str(saved["mode"])
+            self.persisted_keys.add("mode")
+
+    async def async_save_state(self) -> None:
+        """Sauvegarde les interrupteurs et le mode sans recharger l'intégration."""
+        payload = {
+            "enabled": bool(self.enabled),
+            "force_boost": bool(self.force_boost),
+            "allow_hp_fallback": bool(self.allow_hp_fallback),
+            "mode": str(self.mode),
+        }
+        self.persisted_keys.update(payload.keys())
+        await self._state_store.async_save(payload)
+
     async def async_setup(self) -> None:
         """S'abonner aux changements d'état de la borne et au capteur HP/HC éventuel."""
+        await self.async_load_state()
         self.discover_ocpp_entities()
         watched = [eid for eid in (
             self.entities.get("status"),
@@ -754,9 +806,29 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.async_set_updated_data(data)
 
         now_dt = dt_util.now()
-        should_charge: bool = data["should_charge"]
+        plugged: bool = bool(data["plugged"])
+        charging: bool = bool(data["charging"])
+        should_charge: bool = bool(data["should_charge"])
         target_amps: float = data["target_amps"]
         tx_id: str | None = data["transaction_id"]
+
+        # Ne pas envoyer de profil OCPP si aucun véhicule n'est branché
+        if not plugged:
+            charge_switch = self.entities.get("charge_control")
+            sw_state = self.hass.states.get(charge_switch) if charge_switch else None
+            if (self._last_sent_enabled is True) or (sw_state and sw_state.state == "on"):
+                if sw_state and sw_state.state == "on":
+                    try:
+                        await self.hass.services.async_call(
+                            "switch", "turn_off", {"entity_id": charge_switch}, blocking=True
+                        )
+                    except HomeAssistantError as err:
+                        _LOGGER.warning("Impossible d'arrêter %s : %s", charge_switch, err)
+                if self.clear_profile_on_stop:
+                    await self.async_clear_ocpp_profiles()
+            self._last_sent_enabled = False
+            self._last_sent_amps = 0.0
+            return
 
         # Garde-fou anti-flood (sauf force=True ou transition on/off)
         transition = self._last_sent_enabled != should_charge
@@ -768,13 +840,20 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 if elapsed < MIN_COMMAND_INTERVAL_SECONDS:
                     return
 
-        await self._async_apply_ocpp_command(should_charge, target_amps, tx_id)
+        try:
+            await self._async_apply_ocpp_command(should_charge, target_amps, tx_id, charging)
+        except HomeAssistantError as err:
+            _LOGGER.warning("Échec commande OCPP pour %s : %s", self.cpid, err)
         self._last_sent_enabled = should_charge
         self._last_sent_amps = target_amps
         self._last_command_ts = now_dt
 
     async def _async_apply_ocpp_command(
-        self, should_charge: bool, target_amps: float, tx_id: str | None
+        self,
+        should_charge: bool,
+        target_amps: float,
+        tx_id: str | None,
+        charging: bool = False,
     ) -> None:
         """Traduit la décision en appels de services compatibles lbbrhzn/ocpp."""
         charge_switch = self.entities.get("charge_control")
@@ -782,16 +861,19 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         # Stratégie 1 : Pilotage direct via switch.<cpid>_charge_control
         if self.control_strategy == STRATEGY_CHARGE_CONTROL:
+            target_entity = None
             if charge_switch and self.hass.states.get(charge_switch):
-                service = "turn_on" if should_charge else "turn_off"
-                await self.hass.services.async_call(
-                    "switch", service, {"entity_id": charge_switch}, blocking=True
-                )
+                target_entity = charge_switch
             elif self.availability_fallback and availability_switch:
+                target_entity = availability_switch
+            if target_entity:
                 service = "turn_on" if should_charge else "turn_off"
-                await self.hass.services.async_call(
-                    "switch", service, {"entity_id": availability_switch}, blocking=True
-                )
+                try:
+                    await self.hass.services.async_call(
+                        "switch", service, {"entity_id": target_entity}, blocking=True
+                    )
+                except HomeAssistantError as err:
+                    _LOGGER.warning("Commande switch.%s refusée par %s : %s", service, target_entity, err)
             return
 
         # Stratégie 2 & 3 : Smart Charging via ocpp.set_charge_rate (évite d'user la flash)
@@ -799,72 +881,142 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if self.control_strategy == STRATEGY_HYBRID and charge_switch:
                 sw_state = self.hass.states.get(charge_switch)
                 if sw_state and sw_state.state != "on":
-                    await self.hass.services.async_call(
-                        "switch", "turn_on", {"entity_id": charge_switch}, blocking=True
-                    )
-            await self._async_send_limit_amps(target_amps, tx_id)
-        else:
-            if self.control_strategy == STRATEGY_SMART_PROFILE:
-                await self._async_send_limit_amps(0, tx_id)
-            else:
-                # Hybride : pause profil à 0 A, et purge optionnelle ou arrêt transaction
-                if self.hass.services.has_service(OCPP_DOMAIN, "set_charge_rate"):
-                    await self._async_send_limit_amps(0, tx_id)
-                if charge_switch and self.hass.states.get(charge_switch):
+                    try:
+                        await self.hass.services.async_call(
+                            "switch", "turn_on", {"entity_id": charge_switch}, blocking=True
+                        )
+                    except HomeAssistantError as err:
+                        _LOGGER.warning("Démarrage switch %s refusé : %s", charge_switch, err)
+            await self._async_send_limit_amps(target_amps, tx_id, charging=charging)
+            return
+
+        # Mise en pause / arrêt (should_charge=False)
+        has_active_tx = bool(charging and tx_id and tx_id.isdigit() and int(tx_id) > 0)
+        if self.control_strategy == STRATEGY_SMART_PROFILE:
+            if charging or has_active_tx or self._last_sent_enabled is True:
+                ok = await self._async_send_limit_amps(0, tx_id, charging=charging)
+                if not ok and charge_switch:
+                    sw_state = self.hass.states.get(charge_switch)
+                    if sw_state and sw_state.state == "on":
+                        try:
+                            await self.hass.services.async_call(
+                                "switch", "turn_off", {"entity_id": charge_switch}, blocking=True
+                            )
+                        except HomeAssistantError as err:
+                            _LOGGER.warning("Repli turn_off sur %s refusé : %s", charge_switch, err)
+            return
+
+        # Hybride : pause profil uniquement si session active, puis arrêt switch si allumé
+        if has_active_tx and self.hass.services.has_service(OCPP_DOMAIN, "set_charge_rate"):
+            await self._async_send_limit_amps(0, tx_id, charging=charging)
+        if charge_switch:
+            sw_state = self.hass.states.get(charge_switch)
+            if sw_state and sw_state.state == "on":
+                try:
                     await self.hass.services.async_call(
                         "switch", "turn_off", {"entity_id": charge_switch}, blocking=True
                     )
-                if self.clear_profile_on_stop:
-                    await self.async_clear_ocpp_profiles()
+                except HomeAssistantError as err:
+                    _LOGGER.warning("Arrêt switch %s refusé : %s", charge_switch, err)
+        if self.clear_profile_on_stop and (has_active_tx or self._last_sent_enabled is True):
+            await self.async_clear_ocpp_profiles()
 
-    async def _async_send_limit_amps(self, amps: float, tx_id: str | None) -> None:
-        """Appelle ocpp.set_charge_rate (TXProfile ou limit_amps simple)."""
+    async def _async_send_limit_amps(
+        self, amps: float, tx_id: str | None, *, charging: bool = False
+    ) -> bool:
+        """Appelle ocpp.set_charge_rate avec repli conn_id=0 et entité maximum_current."""
         if not self.hass.services.has_service(OCPP_DOMAIN, "set_charge_rate"):
             _LOGGER.warning(
                 "Service ocpp.set_charge_rate introuvable. Activez 'Force Smart Charging feature profile' dans lbbrhzn/ocpp."
             )
-            return
+            return False
 
-        payload: dict[str, Any] = {
-            "devid": self.cpid,
-            "conn_id": 0 if self.use_tx_default_profile else self.connector_id,
-        }
+        conn_id = 0 if self.use_tx_default_profile else self.connector_id
+        has_valid_tx = bool(charging and tx_id and tx_id.isdigit() and int(tx_id) > 0)
 
-        if tx_id and tx_id.isdigit() and not self.use_tx_default_profile:
-            payload["custom_profile"] = {
-                "transactionId": int(tx_id),
-                "chargingProfileId": 2,
-                "stackLevel": 2,
-                "chargingProfilePurpose": "TxProfile",
-                "chargingProfileKind": "Relative",
-                "chargingSchedule": {
-                    "chargingRateUnit": "A",
-                    "minChargingRate": self.min_amps if amps > 0 else 0,
-                    "chargingSchedulePeriod": [
-                        {
-                            "startPeriod": 0,
-                            "limit": round(amps, 1),
-                            "numberPhases": self.phases,
-                        }
-                    ],
+        if has_valid_tx and not self.use_tx_default_profile:
+            custom_payload: dict[str, Any] = {
+                "devid": self.cpid,
+                "conn_id": conn_id,
+                "custom_profile": {
+                    "transactionId": int(tx_id),  # type: ignore[arg-type]
+                    "chargingProfileId": 2,
+                    "stackLevel": 2,
+                    "chargingProfilePurpose": "TxProfile",
+                    "chargingProfileKind": "Relative",
+                    "chargingSchedule": {
+                        "chargingRateUnit": "A",
+                        "chargingSchedulePeriod": [
+                            {
+                                "startPeriod": 0,
+                                "limit": round(amps, 1),
+                                "numberPhases": self.phases,
+                            }
+                        ],
+                    },
                 },
             }
-        else:
-            payload["limit_amps"] = round(amps, 1)
+            try:
+                await self.hass.services.async_call(
+                    OCPP_DOMAIN, "set_charge_rate", custom_payload, blocking=True
+                )
+                return True
+            except HomeAssistantError as err:
+                _LOGGER.warning(
+                    "TxProfile (%s A) rejeté par %s, repli vers limit_amps : %s",
+                    round(amps, 1),
+                    self.cpid,
+                    err,
+                )
 
-        await self.hass.services.async_call(
-            OCPP_DOMAIN, "set_charge_rate", payload, blocking=True
-        )
+        for target_conn in (conn_id, 0) if conn_id != 0 else (0,):
+            simple_payload: dict[str, Any] = {
+                "devid": self.cpid,
+                "conn_id": target_conn,
+                "limit_amps": round(amps, 1),
+            }
+            try:
+                await self.hass.services.async_call(
+                    OCPP_DOMAIN, "set_charge_rate", simple_payload, blocking=True
+                )
+                return True
+            except HomeAssistantError as err:
+                _LOGGER.warning(
+                    "Consigne OCPP %s A (conn_id=%s) rejetée par %s : %s",
+                    round(amps, 1),
+                    target_conn,
+                    self.cpid,
+                    err,
+                )
+
+        max_current_eid = self.entities.get("maximum_current")
+        if amps > 0 and max_current_eid:
+            mc_state = self.hass.states.get(max_current_eid)
+            if mc_state is not None and mc_state.state not in ("unknown", "unavailable"):
+                try:
+                    await self.hass.services.async_call(
+                        "number",
+                        "set_value",
+                        {"entity_id": max_current_eid, "value": round(amps, 1)},
+                        blocking=True,
+                    )
+                    return True
+                except HomeAssistantError as err:
+                    _LOGGER.warning("Repli %s refusé : %s", max_current_eid, err)
+        return False
 
     async def async_clear_ocpp_profiles(self) -> None:
         """Purge les profils OCPP résiduels (utile si la borne reste figée à 0 A / 7 A)."""
         if not self.hass.services.has_service(OCPP_DOMAIN, "clear_profile"):
             _LOGGER.warning("Service ocpp.clear_profile indisponible dans lbbrhzn/ocpp.")
             return
-        await self.hass.services.async_call(
-            OCPP_DOMAIN, "clear_profile", {"devid": self.cpid}, blocking=True
-        )
-        self._last_sent_amps = None
+        try:
+            await self.hass.services.async_call(
+                OCPP_DOMAIN, "clear_profile", {"devid": self.cpid}, blocking=True
+            )
+            self._last_sent_amps = None
+        except HomeAssistantError as err:
+            _LOGGER.warning("Purge OCPP refusée par %s : %s", self.cpid, err)
 
     async def async_push_daily_tx_default_profile(self) -> None:
         """Envoie un profil récurrent quotidien TxDefaultProfile autonome à la borne Daze."""
@@ -889,28 +1041,31 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 )
                 prev_limit = limit
 
-        await self.hass.services.async_call(
-            OCPP_DOMAIN,
-            "set_charge_rate",
-            {
-                "devid": self.cpid,
-                "conn_id": 0,
-                "custom_profile": {
-                    "chargingProfileId": 1,
-                    "stackLevel": 1,
-                    "chargingProfilePurpose": "TxDefaultProfile",
-                    "chargingProfileKind": "Recurring",
-                    "recurrencyKind": "Daily",
-                    "chargingSchedule": {
-                        "duration": 86400,
-                        "chargingRateUnit": "A",
-                        "minChargingRate": self.min_amps,
-                        "chargingSchedulePeriod": periods,
+        try:
+            await self.hass.services.async_call(
+                OCPP_DOMAIN,
+                "set_charge_rate",
+                {
+                    "devid": self.cpid,
+                    "conn_id": 0,
+                    "custom_profile": {
+                        "chargingProfileId": 1,
+                        "stackLevel": 1,
+                        "chargingProfilePurpose": "TxDefaultProfile",
+                        "chargingProfileKind": "Recurring",
+                        "recurrencyKind": "Daily",
+                        "chargingSchedule": {
+                            "duration": 86400,
+                            "chargingRateUnit": "A",
+                            "minChargingRate": self.min_amps,
+                            "chargingSchedulePeriod": periods,
+                        },
                     },
                 },
-            },
-            blocking=True,
-        )
+                blocking=True,
+            )
+        except HomeAssistantError as err:
+            _LOGGER.warning("TxDefaultProfile 24h rejeté par %s : %s", self.cpid, err)
 `;
 
   const configFlowPy = `"""Assistant de configuration UI (ConfigFlow & OptionsFlow) pour ${config.integrationName}.
@@ -919,7 +1074,6 @@ Adapté à lbbrhzn/ocpp (OCPP 1.6 local) avec paramétrage complet du panneau la
 """
 from __future__ import annotations
 
-from datetime import time
 from typing import Any
 
 import voluptuous as vol
@@ -939,16 +1093,7 @@ from .const import (
     CONF_DASHBOARD_THEME,
     CONF_ENABLE_SIDEBAR_PANEL,
     CONF_EXTERNAL_TARIFF_ENTITY,
-    CONF_HC2_ENABLED,
     CONF_HC_AMPS,
-    CONF_HC_END_1,
-    CONF_HC_END_1_ENTITY,
-    CONF_HC_END_2,
-    CONF_HC_END_2_ENTITY,
-    CONF_HC_START_1,
-    CONF_HC_START_1_ENTITY,
-    CONF_HC_START_2,
-    CONF_HC_START_2_ENTITY,
     CONF_HP_FALLBACK_AMPS,
     CONF_MAX_AMPS,
     CONF_MIN_AMPS,
@@ -984,16 +1129,7 @@ from .const import (
     DEFAULT_DASHBOARD_THEME,
     DEFAULT_ENABLE_SIDEBAR_PANEL,
     DEFAULT_EXTERNAL_TARIFF_ENTITY,
-    DEFAULT_HC2_ENABLED,
     DEFAULT_HC_AMPS,
-    DEFAULT_HC_END_1_ENTITY,
-    DEFAULT_HC_END_1_MANUAL,
-    DEFAULT_HC_END_2_ENTITY,
-    DEFAULT_HC_END_2_MANUAL,
-    DEFAULT_HC_START_1_ENTITY,
-    DEFAULT_HC_START_1_MANUAL,
-    DEFAULT_HC_START_2_ENTITY,
-    DEFAULT_HC_START_2_MANUAL,
     DEFAULT_HP_FALLBACK_AMPS,
     DEFAULT_MAX_AMPS,
     DEFAULT_MIN_AMPS,
@@ -1024,7 +1160,6 @@ from .const import (
     STRATEGY_HYBRID,
     STRATEGY_SMART_PROFILE,
 )
-from .tariff import parse_entity_time, parse_hhmm_optional, resolve_configured_time
 
 PRICE_SELECTOR = selector.NumberSelector(
     selector.NumberSelectorConfig(
@@ -1035,8 +1170,6 @@ PRICE_SELECTOR = selector.NumberSelector(
         mode=selector.NumberSelectorMode.BOX,
     )
 )
-
-TIME_SELECTOR = selector.TimeSelector()
 
 CURRENCY_SELECTOR = selector.SelectSelector(
     selector.SelectSelectorConfig(
@@ -1064,10 +1197,6 @@ TEMPO_COLOR_SELECTOR = selector.SelectSelector(
 
 TEMPO_ENTITY_SELECTOR = selector.EntitySelector(
     selector.EntitySelectorConfig(domain=["sensor", "input_select"])
-)
-
-TIME_ENTITY_SELECTOR = selector.EntitySelector(
-    selector.EntitySelectorConfig(domain=["input_datetime", "time", "sensor"])
 )
 
 EXTERNAL_TARIFF_ENTITY_SELECTOR = selector.EntitySelector(
@@ -1228,86 +1357,6 @@ class DazeHcOptionsFlow(config_entries.OptionsFlow):
             normalized[key] = raw.strip() if isinstance(raw, str) and raw.strip() else ""
         return normalized
 
-    @staticmethod
-    def _ensure_hhmmss(raw: Any, fallback: str) -> str:
-        val = str(raw or "").strip()
-        if not val:
-            return fallback
-        parts = val.split(":")
-        if len(parts) == 2:
-            return f"{parts[0].zfill(2)}:{parts[1].zfill(2)}:00"
-        if len(parts) == 3:
-            return f"{parts[0].zfill(2)}:{parts[1].zfill(2)}:{parts[2].zfill(2)}"
-        return fallback
-
-    def _hc_window_valid(
-        self,
-        opts: dict[str, Any],
-        *,
-        start_key: str,
-        end_key: str,
-        start_entity_key: str,
-        end_entity_key: str,
-        fallback_start: time,
-        fallback_end: time,
-    ) -> bool:
-        start_ent = str(opts.get(start_entity_key) or "").strip()
-        end_ent = str(opts.get(end_entity_key) or "").strip()
-        if start_ent and end_ent and start_ent == end_ent:
-            return False
-
-        eff_start = resolve_configured_time(
-            self.hass,
-            opts,
-            time_key=start_key,
-            entity_key=start_entity_key,
-            fallback=fallback_start,
-        )
-        eff_end = resolve_configured_time(
-            self.hass,
-            opts,
-            time_key=end_key,
-            entity_key=end_entity_key,
-            fallback=fallback_end,
-        )
-        if eff_start == eff_end:
-            return False
-
-        raw_start = parse_entity_time(self.hass, start_ent) or parse_hhmm_optional(opts.get(start_key))
-        raw_end = parse_entity_time(self.hass, end_ent) or parse_hhmm_optional(opts.get(end_key))
-        return not (raw_start is not None and raw_end is not None and raw_start == raw_end)
-
-    def _hc_windows_schema_fields(
-        self,
-        opts: dict[str, Any],
-        *,
-        default_start_1: str,
-        default_end_1: str,
-    ) -> dict[Any, Any]:
-        start_1_val = self._ensure_hhmmss(opts.get(CONF_HC_START_1), default_start_1)
-        end_1_val = self._ensure_hhmmss(opts.get(CONF_HC_END_1), default_end_1)
-        start_2_val = self._ensure_hhmmss(opts.get(CONF_HC_START_2), DEFAULT_HC_START_2_MANUAL)
-        end_2_val = self._ensure_hhmmss(opts.get(CONF_HC_END_2), DEFAULT_HC_END_2_MANUAL)
-        return {
-            vol.Required(CONF_HC_START_1, default=start_1_val): TIME_SELECTOR,
-            self._optional_entity_field(
-                CONF_HC_START_1_ENTITY, opts.get(CONF_HC_START_1_ENTITY, DEFAULT_HC_START_1_ENTITY)
-            ): TIME_ENTITY_SELECTOR,
-            vol.Required(CONF_HC_END_1, default=end_1_val): TIME_SELECTOR,
-            self._optional_entity_field(
-                CONF_HC_END_1_ENTITY, opts.get(CONF_HC_END_1_ENTITY, DEFAULT_HC_END_1_ENTITY)
-            ): TIME_ENTITY_SELECTOR,
-            vol.Optional(CONF_HC2_ENABLED, default=bool(opts.get(CONF_HC2_ENABLED, DEFAULT_HC2_ENABLED))): bool,
-            vol.Optional(CONF_HC_START_2, default=start_2_val): TIME_SELECTOR,
-            self._optional_entity_field(
-                CONF_HC_START_2_ENTITY, opts.get(CONF_HC_START_2_ENTITY, DEFAULT_HC_START_2_ENTITY)
-            ): TIME_ENTITY_SELECTOR,
-            vol.Optional(CONF_HC_END_2, default=end_2_val): TIME_SELECTOR,
-            self._optional_entity_field(
-                CONF_HC_END_2_ENTITY, opts.get(CONF_HC_END_2_ENTITY, DEFAULT_HC_END_2_ENTITY)
-            ): TIME_ENTITY_SELECTOR,
-        }
-
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
@@ -1426,45 +1475,12 @@ class DazeHcOptionsFlow(config_entries.OptionsFlow):
     async def async_step_tariff_tou(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
-        """Étape 2B : Heures Pleines / Heures Creuses (HP / HC) avec 2e plage optionnelle."""
-        errors: dict[str, str] = {}
+        """Étape 2B : Tarifs Heures Pleines / Heures Creuses (plages réglées dans le Planificateur)."""
         cur = self._merged_options()
 
         if user_input is not None:
-            normalized = self._normalize_optional_entities(
-                user_input,
-                (
-                    CONF_HC_START_1_ENTITY,
-                    CONF_HC_END_1_ENTITY,
-                    CONF_HC_START_2_ENTITY,
-                    CONF_HC_END_2_ENTITY,
-                ),
-            )
-            merged = {**cur, **normalized}
-            if not self._hc_window_valid(
-                merged,
-                start_key=CONF_HC_START_1,
-                end_key=CONF_HC_END_1,
-                start_entity_key=CONF_HC_START_1_ENTITY,
-                end_entity_key=CONF_HC_END_1_ENTITY,
-                fallback_start=time(22, 30),
-                fallback_end=time(6, 30),
-            ) or (
-                merged.get(CONF_HC2_ENABLED)
-                and not self._hc_window_valid(
-                    merged,
-                    start_key=CONF_HC_START_2,
-                    end_key=CONF_HC_END_2,
-                    start_entity_key=CONF_HC_START_2_ENTITY,
-                    end_entity_key=CONF_HC_END_2_ENTITY,
-                    fallback_start=time(12, 30),
-                    fallback_end=time(14, 30),
-                )
-            ):
-                errors["base"] = "invalid_time_range"
-            else:
-                return self.async_create_entry(title="", data=merged)
-            cur = merged
+            merged = {**cur, **user_input}
+            return self.async_create_entry(title="", data=merged)
 
         fields: dict[Any, Any] = {
             vol.Required(
@@ -1477,62 +1493,24 @@ class DazeHcOptionsFlow(config_entries.OptionsFlow):
                 CONF_PRICE_HC, default=float(cur.get(CONF_PRICE_HC, DEFAULT_PRICE_HC))
             ): PRICE_SELECTOR,
         }
-        fields.update(
-            self._hc_windows_schema_fields(
-                cur,
-                default_start_1=DEFAULT_HC_START_1_MANUAL,
-                default_end_1=DEFAULT_HC_END_1_MANUAL,
-            )
-        )
         return self.async_show_form(
             step_id="tariff_tou",
             data_schema=vol.Schema(fields),
-            errors=errors,
         )
 
     async def async_step_tariff_tempo(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
-        """Étape 2C : EDF Tempo (Bleu / Blanc / Rouge × HP/HC) + fenêtres HC."""
-        errors: dict[str, str] = {}
+        """Étape 2C : Tarifs EDF Tempo (plages HC réglées dans le Planificateur)."""
         cur = self._merged_options()
 
         if user_input is not None:
             normalized = self._normalize_optional_entities(
                 user_input,
-                (
-                    CONF_TEMPO_COLOR_ENTITY,
-                    CONF_HC_START_1_ENTITY,
-                    CONF_HC_END_1_ENTITY,
-                    CONF_HC_START_2_ENTITY,
-                    CONF_HC_END_2_ENTITY,
-                ),
+                (CONF_TEMPO_COLOR_ENTITY,),
             )
             merged = {**cur, **normalized}
-            if not self._hc_window_valid(
-                merged,
-                start_key=CONF_HC_START_1,
-                end_key=CONF_HC_END_1,
-                start_entity_key=CONF_HC_START_1_ENTITY,
-                end_entity_key=CONF_HC_END_1_ENTITY,
-                fallback_start=time(22, 0),
-                fallback_end=time(6, 0),
-            ) or (
-                merged.get(CONF_HC2_ENABLED)
-                and not self._hc_window_valid(
-                    merged,
-                    start_key=CONF_HC_START_2,
-                    end_key=CONF_HC_END_2,
-                    start_entity_key=CONF_HC_START_2_ENTITY,
-                    end_entity_key=CONF_HC_END_2_ENTITY,
-                    fallback_start=time(12, 30),
-                    fallback_end=time(14, 30),
-                )
-            ):
-                errors["base"] = "invalid_time_range"
-            else:
-                return self.async_create_entry(title="", data=merged)
-            cur = merged
+            return self.async_create_entry(title="", data=merged)
 
         fields: dict[Any, Any] = {
             vol.Required(
@@ -1564,17 +1542,9 @@ class DazeHcOptionsFlow(config_entries.OptionsFlow):
                 CONF_TEMPO_RED_HC, default=float(cur.get(CONF_TEMPO_RED_HC, DEFAULT_TEMPO_RED_HC))
             ): PRICE_SELECTOR,
         }
-        fields.update(
-            self._hc_windows_schema_fields(
-                cur,
-                default_start_1="22:00:00",
-                default_end_1="06:00:00",
-            )
-        )
         return self.async_show_form(
             step_id="tariff_tempo",
             data_schema=vol.Schema(fields),
-            errors=errors,
         )
 
     async def async_step_tariff_external(
@@ -1618,6 +1588,7 @@ from homeassistant.components.switch import SwitchEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.restore_entity import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
@@ -1639,8 +1610,9 @@ async def async_setup_entry(
     )
 
 
-class _BaseDazeSwitch(CoordinatorEntity[DazeHcCoordinator], SwitchEntity):
+class _BaseDazeSwitch(CoordinatorEntity[DazeHcCoordinator], SwitchEntity, RestoreEntity):
     _attr_has_entity_name = True
+    _coord_attr: str = ""
 
     def __init__(self, coordinator: DazeHcCoordinator, entry: ConfigEntry, key: str, name: str) -> None:
         super().__init__(coordinator)
@@ -1653,62 +1625,57 @@ class _BaseDazeSwitch(CoordinatorEntity[DazeHcCoordinator], SwitchEntity):
             "model": "Dazebox Home (OCPP 1.6)",
         }
 
+    async def async_added_to_hass(self) -> None:
+        """Restaure l'état précédent (on/off) lors d'une mise à jour ou redémarrage."""
+        await super().async_added_to_hass()
+        if not self._coord_attr or self._coord_attr in self.coordinator.persisted_keys:
+            return
+        last_state = await self.async_get_last_state()
+        if last_state is not None and last_state.state in ("on", "off"):
+            setattr(self.coordinator, self._coord_attr, last_state.state == "on")
+            await self.coordinator.async_save_state()
+            self.async_write_ha_state()
+
+    @property
+    def is_on(self) -> bool:
+        return bool(getattr(self.coordinator, self._coord_attr))
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        setattr(self.coordinator, self._coord_attr, True)
+        await self.coordinator.async_save_state()
+        await self.coordinator.async_evaluate_and_apply(force=True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        setattr(self.coordinator, self._coord_attr, False)
+        await self.coordinator.async_save_state()
+        await self.coordinator.async_evaluate_and_apply(force=True)
+
 
 class DazeSchedulerEnabledSwitch(_BaseDazeSwitch):
     """Active ou met en pause la planification automatique Heures Creuses."""
 
+    _coord_attr = "enabled"
+
     def __init__(self, coordinator: DazeHcCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator, entry, "scheduler_enabled", "Planificateur Heures Creuses")
 
-    @property
-    def is_on(self) -> bool:
-        return self.coordinator.enabled
-
-    async def async_turn_on(self, **kwargs: Any) -> None:
-        self.coordinator.enabled = True
-        await self.coordinator.async_evaluate_and_apply(force=True)
-
-    async def async_turn_off(self, **kwargs: Any) -> None:
-        self.coordinator.enabled = False
-        await self.coordinator.async_evaluate_and_apply(force=True)
-
 
 class DazeBoostSwitch(_BaseDazeSwitch):
-    """Force une charge immédiate sans attendre les Heures Creuses."""
+    """Force une charge immédiate sans attendre les Heures Creuses (off par défaut)."""
+
+    _coord_attr = "force_boost"
 
     def __init__(self, coordinator: DazeHcCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator, entry, "force_boost", "Charge forcée immédiate")
 
-    @property
-    def is_on(self) -> bool:
-        return self.coordinator.force_boost
-
-    async def async_turn_on(self, **kwargs: Any) -> None:
-        self.coordinator.force_boost = True
-        await self.coordinator.async_evaluate_and_apply(force=True)
-
-    async def async_turn_off(self, **kwargs: Any) -> None:
-        self.coordinator.force_boost = False
-        await self.coordinator.async_evaluate_and_apply(force=True)
-
 
 class DazeHpFallbackSwitch(_BaseDazeSwitch):
-    """Autorise le complément en Heures Pleines si l'heure de départ approche."""
+    """Autorise le complément en Heures Pleines si l'heure de départ approche (off par défaut)."""
+
+    _coord_attr = "allow_hp_fallback"
 
     def __init__(self, coordinator: DazeHcCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator, entry, "allow_hp_fallback", "Autoriser complément HP")
-
-    @property
-    def is_on(self) -> bool:
-        return self.coordinator.allow_hp_fallback
-
-    async def async_turn_on(self, **kwargs: Any) -> None:
-        self.coordinator.allow_hp_fallback = True
-        await self.coordinator.async_evaluate_and_apply(force=True)
-
-    async def async_turn_off(self, **kwargs: Any) -> None:
-        self.coordinator.allow_hp_fallback = False
-        await self.coordinator.async_evaluate_and_apply(force=True)
 `;
 
   const numberPy = `"""Entités numériques réglables (ampérages HC/HP et cible énergie kWh)."""
@@ -1849,6 +1816,7 @@ class DazeChargeModeSelect(CoordinatorEntity[DazeHcCoordinator], SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         self.coordinator.mode = option
+        await self.coordinator.async_save_state()
         await self.coordinator.async_evaluate_and_apply(force=True)
 `;
 
@@ -1958,7 +1926,7 @@ class DazeSimpleSensor(CoordinatorEntity[DazeHcCoordinator], SensorEntity):
         }
 `;
 
-  const timePy = `"""Entités horaires (plage HC principale et heure de départ véhicule)."""
+  const timePy = `"""Entité horaire : heure de départ véhicule (les plages HC se règlent dans le Planificateur)."""
 from __future__ import annotations
 
 from datetime import time
@@ -1981,8 +1949,6 @@ async def async_setup_entry(
     coordinator: DazeHcCoordinator = hass.data[DOMAIN][entry.entry_id]
     async_add_entities(
         [
-            DazeTimeEntity(coordinator, entry, "hc_start_1", "Début Heures Creuses"),
-            DazeTimeEntity(coordinator, entry, "hc_end_1", "Fin Heures Creuses"),
             DazeTimeEntity(coordinator, entry, "departure_time", "Heure de départ véhicule"),
         ]
     )
@@ -2092,9 +2058,9 @@ apply_daily_schedule:
   <img src="./images/logo.png" alt="${config.integrationName}" width="100%" />
 </p>
 
-# ${config.integrationName} (\`${domain}\`) — v0.0.2
+# ${config.integrationName} (\`${domain}\`) — v0.0.3
 
-Intégration personnalisée Home Assistant pour piloter une borne **Daze Home (OCPP 1.6)** en local via **[` + '`lbbrhzn/ocpp`' + `](https://github.com/lbbrhzn/ocpp)** et planifier la recharge selon les **Heures Creuses**, les tarifs **EDF Tempo** ou un **capteur externe**.
+Intégration personnalisée Home Assistant pour piloter une borne **Daze Home (OCPP 1.6)** en local via **[` + '`lbbrhzn/ocpp`' + `](https://github.com/lbbrhzn/ocpp)** avec tableau de bord complet à **4 onglets**, suivi tarifaire multi-modes (**HP/HC**, **EDF Tempo**, fixe, externe) et planificateur interactif 24h.
 
 <p align="center">
   <img src="./images/banner.png" alt="Borne murale style Daze Home" width="100%" />
@@ -2103,25 +2069,30 @@ Intégration personnalisée Home Assistant pour piloter une borne **Daze Home (O
 ## Fonctionnalités principales
 
 - **Pilotage local OCPP 1.6 sans cloud** : communication découplée par le bus Home Assistant (\`after_dependencies: ["ocpp", "recorder"]\`).
-- **Protection de la mémoire flash** : privilégie \`ocpp.set_charge_rate\` (\`TxProfile\` / \`TxDefaultProfile\`) avec cooldown de \`60 s\` et hystérésis ≥ \`1 A\`.
-- **Planification Heures Creuses** : 4 modes (*HC uniquement*, *HC + départ assuré*, *Immédiate*, *Arrêt*), double plage HC manuelle ou liée à des entités HA.
-- **Moteur tarifaire multi-modes (\`tariff.py\`)** : HP/HC, **EDF Tempo** (6 tarifs, journée \`06:00 → 06:00\`, persistance \`.storage\`), tarif fixe ou capteur externe.
-- **Configuration dès l’installation (\`ConfigFlow\` 2 étapes)** :
-  1. Paramètres OCPP et caractéristiques de la borne (les horaires Heures Creuses se configurent dans l'onglet Planificateur du tableau de bord).
+- **Protection OCPP & mémoire flash** : envoi de \`TxProfile\` uniquement en charge active avec repli automatique (\`limit_amps\` → \`conn_id=0\` → \`maximum_current\`), sans envoi superflu véhicule débranché et avec capture sûre des rejets (\`Rejected\`), cooldown \`60 s\` et hystérésis ≥ \`1 A\`.
+- **Tableau de bord latéral à 4 onglets (\`/${panelUrlPath}\`)** :
+  - **Aperçu** : jauge de puissance en direct, KPI session/consigne/prochaine HC, commandes rapides, courbe 30 min et détail L1/L2/L3.
+  - **Historiques** : sessions réelles issues de l'enregistreur Home Assistant (\`recorder\`) sur **7 / 30 / 90 jours** avec recherche et totaux kWh / coûts.
+  - **Planificateur** : frise interactive 48 créneaux (24h), plages Heures Creuses 1 & 2, heure de départ, ampérages HC/HP, énergie cible, sauvegarde directe dans Home Assistant et envoi \`TxDefaultProfile\` 24h.
+  - **Diagnostiques** : récapitulatif de configuration, états en direct des entités \`lbbrhzn/ocpp\` et actions de purge/réévaluation.
+- **Configuration épurée (\`ConfigFlow\` 2 étapes & Options)** :
+  1. Paramètres OCPP et caractéristiques électriques de la borne (aucune plage horaire HC dans l'installation ni dans les options : tout se règle dans l'onglet **Planificateur**).
   2. **Options du panneau latéral généré & carte Lovelace** (titre, thème, langue, mode compact, courbe 30 min, phases L1/L2/L3, historique, statistiques, diagnostics).
-- **Tableau de bord à 4 onglets & carte Lovelace recto-verso** : panneau latéral (\`/${panelUrlPath}\`) et carte \`custom:${cardTag}\` auto-enregistrée.
+- **Interrupteurs persistants** : *Autoriser complément HP* et *Charge forcée immédiate* démarrent sur \`off\` par défaut à l'installation et conservent leur état (\`on\`/\`off\`) lors des mises à jour ou redémarrages.
+- **Moteur tarifaire multi-modes (\`tariff.py\`)** : HP/HC, **EDF Tempo** (6 tarifs, journée \`06:00 → 06:00\`, persistance \`.storage\`), tarif fixe ou capteur externe.
+- **Carte Lovelace recto-verso** : \`custom:${cardTag}\` auto-enregistrée avec retour d'état et puissance en temps réel.
 - **Multilingue & multi-devises** : 7 langues (\`fr\`, \`en\`, \`es\`, \`it\`, \`ja\`, \`zh-Hans\`, \`pt\`) et 7 devises (\`EUR €\`, \`GBP £\`, \`USD $\`, \`JPY ¥\`, \`CNY ¥\`, \`BRL R$\`, \`CHF\`).
-- **Identité visuelle incluse** : icônes et bannières inspirées de Daze dans \`images/\` et \`${basePath}/brand/\`.
+- **Identité visuelle incluse** : icônes RGBA transparentes et bannières inspirées de Daze dans \`images/\` et \`${basePath}/brand/\`.
 
-## Installation rapide
+## Installation & mise à jour
 
-1. Copiez \`${basePath}/\` dans \`/config/custom_components/\` (ou installez via HACS comme dépôt personnalisé).
-2. Redémarrez Home Assistant.
-3. Ajoutez **${config.integrationName}** dans **Paramètres → Appareils et services** et complétez les 2 étapes de l’assistant.
+1. Copiez \`${basePath}/\` dans \`/config/custom_components/\` (ou mettez à jour via HACS en tant que dépôt personnalisé).
+2. Redémarrez Home Assistant, puis faites un rafraîchissement forcé (\`Ctrl+F5\`) dans votre navigateur pour charger les nouveaux scripts du panneau (\`?v=0.0.3\`).
+3. Lors d'une nouvelle installation, ajoutez **${config.integrationName}** dans **Paramètres → Appareils et services** et complétez les 2 étapes de l’assistant.
 
 ## Documentation complète
 
-Consultez **[DOCUMENTATION.md](./DOCUMENTATION.md)** pour l'**Architecture OCPP**, la **configuration de la borne Daze Home**, la référence exhaustive des entités/services, l'API WebSocket et le dépannage.
+Consultez **[DOCUMENTATION.md](./DOCUMENTATION.md)** pour l'**Architecture OCPP**, la **configuration de la borne Daze Home**, la référence des entités/services, l'API WebSocket et le dépannage.
 
 Journal des versions : **[CHANGELOG.md](./CHANGELOG.md)**.
 `;
@@ -2130,9 +2101,9 @@ Journal des versions : **[CHANGELOG.md](./CHANGELOG.md)**.
   <img src="./images/icon.png" alt="Icône ${config.integrationName}" width="88" />
 </p>
 
-# Documentation complète — ${config.integrationName} (\`${domain}\`) — v0.0.2
+# Documentation complète — ${config.integrationName} (\`${domain}\`) — v0.0.3
 
-Référence exhaustive de l'intégration Home Assistant **\`${domain}\`** : **Architecture OCPP**, **configuration de la borne Daze Home**, assistant d'installation en 2 étapes, moteur tarifaire, entités, tableau de bord embarqué et dépannage.
+Référence exhaustive de l'intégration Home Assistant **\`${domain}\`** (**${config.integrationName}**) : **Architecture OCPP**, **configuration de la borne Daze Home**, assistant d'installation en 2 étapes, moteur tarifaire, entités persistantes, tableau de bord à 4 onglets et dépannage.
 
 ## 1. Architecture OCPP et dialogue avec \`lbbrhzn/ocpp\`
 
@@ -2145,9 +2116,9 @@ Intégration ${domain} (after_dependencies: ["ocpp", "recorder"])
 \`\`\`
 
 - **Stratégie active** : \`${config.controlStrategy}\` (\`hybrid\` recommandé, \`smart_profile\` ou \`charge_control\`).
-- **Entités observées** : \`sensor.${config.cpid}_status_connector\`, \`sensor.${config.cpid}_transaction_id\`, \`sensor.${config.cpid}_power_active_import\`, \`sensor.${config.cpid}_energy_active_import_register\`, \`switch.${config.cpid}_charge_control\`.
-- **Services invoqués** : \`ocpp.set_charge_rate\` (profils \`TxProfile\` / \`TxDefaultProfile\`), \`ocpp.clear_profile\`, et \`switch.turn_on\` / \`switch.turn_off\`.
-- **Sécurité matérielle** : cooldown \`60 s\`, hystérésis \`1 A\`, pas de modulation répétée sur \`number.${config.cpid}_maximum_current\`.
+- **Entités observées** : \`sensor.${config.cpid}_status_connector\`, \`sensor.${config.cpid}_transaction_id\`, \`sensor.${config.cpid}_power_active_import\`, \`sensor.${config.cpid}_energy_active_import_register\`, \`switch.${config.cpid}_charge_control\`, \`number.${config.cpid}_maximum_current\`.
+- **Services invoqués** : \`ocpp.set_charge_rate\` (\`TxProfile\` uniquement en charge active avec repli automatique vers \`limit_amps\` sur \`conn_id\`, puis \`conn_id=0\`, puis \`number.${config.cpid}_maximum_current\`), \`ocpp.clear_profile\`, et \`switch.turn_on\` / \`switch.turn_off\`.
+- **Sécurité matérielle & tolérance aux rejets** : aucune commande OCPP n'est envoyée véhicule débranché, les exceptions \`HomeAssistantError\` sont interceptées sans bloquer les tâches ni les contrôles UI, cooldown \`60 s\` et hystérésis \`1 A\`.
 
 ## 2. Configuration de la borne Daze Home
 
@@ -2162,25 +2133,33 @@ Intégration ${domain} (after_dependencies: ["ocpp", "recorder"])
 4. **Réseau** : liaison **Ethernet RJ45** fortement recommandée pour éviter les coupures WebSocket nocturnes.
 5. **Activation** : enregistrer puis **redémarrer physiquement la Dazebox** pour déclencher le \`BootNotification\`.
 
-## 3. Moteur tarifaire et créneaux configurés
+## 3. Tarification, Planificateur et persistance d'état
 
-- **Mode actif** : \`${config.tariffMode}\` (${config.currency})
-- **Créneau HC principal** : \`${firstWindow.start}\` → \`${firstWindow.end}\`${secondWindow ? `\n- **Créneau HC secondaire** : \`${secondWindow.start}\` → \`${secondWindow.end}\`` : ''}
-- **Tarifs HC / HP** : \`${config.priceHc}\` / \`${config.priceHp}\` ${config.currency}/kWh
+- **Mode actif par défaut** : \`${config.tariffMode}\` (${config.currency}) — tarifs configurables dans **Options** (*Tarif fixe*, *HP / HC*, *EDF Tempo*, *Capteur externe*).
+- **Tarifs de référence** : \`${config.priceHc}\` (HC) / \`${config.priceHp}\` (HP) ${config.currency}/kWh.
 - **EDF Tempo** : 6 tarifs Bleu/Blanc/Rouge × HC/HP, journée tarifaire **06:00 → 06:00**, persistance dans \`.storage/${domain}.tempo_colors\`.
-- **Entités horaires optionnelles** : \`input_datetime\`, \`time\` ou \`sensor\` configurables dans le menu **Options → Tarification**.
+- **Plages Heures Creuses** : configurées **exclusivement dans l'onglet Planificateur du tableau de bord** (frise interactive 48 pas de 30 min, 1re et 2e plages, heure de départ et consignes sauvegardées dans Home Assistant).
+- **Interrupteurs persistants** : *Autoriser complément HP* et *Charge forcée immédiate* sont initialisés sur \`off\` lors de l'installation et conservent leur état (\`on\`/\`off\`, ainsi que le mode de charge) via \`.storage\` et \`RestoreEntity\` lors des mises à jour et redémarrages.
 
 ## 4. Entités et services exposés
 
 - **Capteurs (\`sensor.py\`)** : *Statut planificateur*, *Prochaine fenêtre HC*, *Consigne courant OCPP*, *Énergie session*, *Énergie restante cible*, *Économie estimée session*.
 - **Capteurs binaires (\`binary_sensor.py\`)** : *Charge en cours*, *Charge en pause*, *Heures Creuses actives*, *Complément HP imminent*, *Problème OCPP détecté*, *Borne connectée*.
-- **Commandes** : interrupteurs (\`switch.py\`), curseurs ampères/énergie (\`number.py\`), mode (\`select.py\`), horaires (\`time.py\`).
+- **Commandes** :
+  - \`switch.py\` : *Planificateur Heures Creuses*, *Charge forcée immédiate* (\`off\` par défaut), *Autoriser complément HP* (\`off\` par défaut).
+  - \`number.py\` : *Courant charge HC*, *Courant secours HP*, *Énergie cible session*.
+  - \`select.py\` : *Mode de charge* (\`hc_only\`, \`hc_deadline\`, \`immediate\`, \`paused\`).
+  - \`time.py\` : *Heure de départ véhicule*.
 - **Services** : \`${domain}.refresh_plan\`, \`${domain}.clear_ocpp_profile\`, \`${domain}.apply_daily_schedule\`.
 
-## 5. Tableau de bord embarqué et carte Lovelace
+## 5. Tableau de bord embarqué (4 onglets) et carte Lovelace
 
-- **Panneau latéral** : \`/${panelUrlPath}\` (activé : ${config.enableSidebarPanel ? 'oui' : 'non'}).
-- **WebSocket** : \`${domain}/get_state\` et \`${domain}/action\` (protégé par \`POLICY_CONTROL\`).
+- **Panneau latéral** : \`/${panelUrlPath}\` (activé : ${config.enableSidebarPanel ? 'oui' : 'non'}), avec onglets **Aperçu**, **Historiques** (7/30/90 j depuis \`recorder\`), **Planificateur** et **Diagnostiques**, 7 langues et thème clair/sombre/auto.
+- **API WebSocket** :
+  - \`${domain}/get_state\` : état temps réel de la borne, puissances normalisées W/kW, paramètres du planificateur et options UI.
+  - \`${domain}/get_history\` : extraction asynchrone des sessions réelles (\`7\`, \`30\` ou \`90\` jours) et de la courbe 30 min depuis \`recorder\`.
+  - \`${domain}/action\` (protégé \`POLICY_CONTROL\`) : \`start\`, \`resume\`, \`pause\`, \`stop\`, \`clear_profile\`, \`refresh_plan\`, \`apply_daily_schedule\`.
+  - \`${domain}/update_planner\` (protégé \`POLICY_CONTROL\`) : sauvegarde persistante des plages HC, du mode, des ampérages et de la cible kWh.
 - **Carte Lovelace recto-verso** :
 
 \`\`\`yaml
@@ -2196,9 +2175,10 @@ show_history: ${config.showDashboardHistory}
 
 ## 6. Dépannage Daze Home
 
+- **Erreur \`Failed to set charging current limit: custom profile: Rejected\`** : vérifiez la mise à jour en **v0.0.3** (repli automatique \`TxProfile\` → \`limit_amps\` → \`conn_id=0\` → \`maximum_current\`, aucun envoi véhicule débranché) et activez **Force Smart Charging feature profile** dans \`lbbrhzn/ocpp\`.
+- **Ancien tableau de bord affiché après mise à jour** : videz le cache navigateur (\`Ctrl+F5\` ou rafraîchissement de l'application Companion) afin de charger \`?v=0.0.3\`.
 - **Reconnexion après reboot HA** (\`Unknown feature profile detected ignoring [Core\`, \`lbbrhzn/ocpp\` #2089) : désactiver puis réactiver le commutateur OCPP dans l'application mobile Daze.
 - **Borne bloquée à 0 A / 7 A** : appeler \`${domain}.clear_ocpp_profile\` (ou \`ocpp.clear_profile\` avec \`devid: ${config.cpid}\`).
-- **Service \`ocpp.set_charge_rate\` absent** : vérifier que **Force Smart Charging feature profile** est coché dans \`lbbrhzn/ocpp\`.
 `;
 
   return [
@@ -2279,7 +2259,7 @@ show_history: ${config.showDashboardHistory}
       filename: 'time.py',
       language: 'python',
       category: 'platforms',
-      description: 'Horaires éditables Début HC, Fin HC et Heure de départ',
+      description: 'Horaire éditable Heure de départ véhicule',
       content: timePy,
     },
     ...generateTranslationFiles(config, basePath),

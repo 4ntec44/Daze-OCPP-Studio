@@ -7,15 +7,18 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import (
     async_track_state_change_event,
     async_track_time_interval,
 )
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    CONF_ALLOW_HP_FALLBACK,
     CONF_AVAILABILITY_FALLBACK,
     CONF_CLEAR_PROFILE_ON_STOP,
     CONF_CONNECTOR_ID,
@@ -23,6 +26,7 @@ from .const import (
     CONF_CPID,
     CONF_DEPARTURE_TIME,
     CONF_EXTERNAL_TARIFF_ENTITY,
+    CONF_FORCE_BOOST,
     CONF_HC_AMPS,
     CONF_HC_END_1,
     CONF_HC_END_2,
@@ -34,9 +38,11 @@ from .const import (
     CONF_PHASES,
     CONF_PRICE_HC,
     CONF_PRICE_HP,
+    CONF_SCHEDULER_ENABLED,
     CONF_TARGET_ENERGY_KWH,
     CONF_USE_TX_DEFAULT_PROFILE,
     CONF_VOLTAGE,
+    DEFAULT_ALLOW_HP_FALLBACK,
     DEFAULT_AVAILABILITY_FALLBACK,
     DEFAULT_CLEAR_PROFILE_ON_STOP,
     DEFAULT_CONNECTOR_ID,
@@ -44,6 +50,7 @@ from .const import (
     DEFAULT_CPID,
     DEFAULT_DEPARTURE_TIME,
     DEFAULT_EXTERNAL_TARIFF_ENTITY,
+    DEFAULT_FORCE_BOOST,
     DEFAULT_HC_AMPS,
     DEFAULT_HC_END_1,
     DEFAULT_HC_END_2,
@@ -55,6 +62,7 @@ from .const import (
     DEFAULT_PHASES,
     DEFAULT_PRICE_HC,
     DEFAULT_PRICE_HP,
+    DEFAULT_SCHEDULER_ENABLED,
     DEFAULT_TARGET_ENERGY_KWH,
     DEFAULT_USE_TX_DEFAULT_PROFILE,
     DEFAULT_VOLTAGE,
@@ -135,11 +143,17 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.price_hc: float = float(cfg.get(CONF_PRICE_HC, DEFAULT_PRICE_HC))
         self.price_hp: float = float(cfg.get(CONF_PRICE_HP, DEFAULT_PRICE_HP))
 
-        # État dynamique pilotable depuis le tableau de bord Home Assistant
-        self.enabled: bool = True
-        self.force_boost: bool = False
-        self.allow_hp_fallback: bool = True
+        # État dynamique pilotable depuis le tableau de bord Home Assistant (persisté en .storage)
+        self.enabled: bool = bool(cfg.get(CONF_SCHEDULER_ENABLED, DEFAULT_SCHEDULER_ENABLED))
+        self.force_boost: bool = bool(cfg.get(CONF_FORCE_BOOST, DEFAULT_FORCE_BOOST))
+        self.allow_hp_fallback: bool = bool(
+            cfg.get(CONF_ALLOW_HP_FALLBACK, DEFAULT_ALLOW_HP_FALLBACK)
+        )
         self.mode: str = "hc_deadline"
+        self._state_store: Store[dict[str, Any]] = Store(
+            hass, 1, f"{DOMAIN}.{entry.entry_id}.state"
+        )
+        self.persisted_keys: set[str] = set()
         self.hc_amps: float = float(cfg.get(CONF_HC_AMPS, DEFAULT_HC_AMPS))
         self.hp_fallback_amps: float = float(
             cfg.get(CONF_HP_FALLBACK_AMPS, DEFAULT_HP_FALLBACK_AMPS)
@@ -194,8 +208,38 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         }
         _LOGGER.debug("Entités OCPP associées à %s : %s", self.cpid, self.entities)
 
+    async def async_load_state(self) -> None:
+        """Restaure les états persistés (interrupteurs et mode) lors d'un reboot ou mise à jour."""
+        saved = await self._state_store.async_load()
+        if not isinstance(saved, dict):
+            return
+        if "enabled" in saved:
+            self.enabled = bool(saved["enabled"])
+            self.persisted_keys.add("enabled")
+        if "force_boost" in saved:
+            self.force_boost = bool(saved["force_boost"])
+            self.persisted_keys.add("force_boost")
+        if "allow_hp_fallback" in saved:
+            self.allow_hp_fallback = bool(saved["allow_hp_fallback"])
+            self.persisted_keys.add("allow_hp_fallback")
+        if saved.get("mode") in (MODE_HC_ONLY, MODE_HC_DEADLINE, MODE_IMMEDIATE, MODE_PAUSED):
+            self.mode = str(saved["mode"])
+            self.persisted_keys.add("mode")
+
+    async def async_save_state(self) -> None:
+        """Sauvegarde les interrupteurs et le mode sans recharger l'intégration."""
+        payload = {
+            "enabled": bool(self.enabled),
+            "force_boost": bool(self.force_boost),
+            "allow_hp_fallback": bool(self.allow_hp_fallback),
+            "mode": str(self.mode),
+        }
+        self.persisted_keys.update(payload.keys())
+        await self._state_store.async_save(payload)
+
     async def async_setup(self) -> None:
         """S'abonner aux changements d'état de la borne et au capteur HP/HC éventuel."""
+        await self.async_load_state()
         self.discover_ocpp_entities()
         watched = [eid for eid in (
             self.entities.get("status"),
@@ -407,9 +451,29 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.async_set_updated_data(data)
 
         now_dt = dt_util.now()
-        should_charge: bool = data["should_charge"]
+        plugged: bool = bool(data["plugged"])
+        charging: bool = bool(data["charging"])
+        should_charge: bool = bool(data["should_charge"])
         target_amps: float = data["target_amps"]
         tx_id: str | None = data["transaction_id"]
+
+        # Ne pas envoyer de profil OCPP si aucun véhicule n'est branché
+        if not plugged:
+            charge_switch = self.entities.get("charge_control")
+            sw_state = self.hass.states.get(charge_switch) if charge_switch else None
+            if (self._last_sent_enabled is True) or (sw_state and sw_state.state == "on"):
+                if sw_state and sw_state.state == "on":
+                    try:
+                        await self.hass.services.async_call(
+                            "switch", "turn_off", {"entity_id": charge_switch}, blocking=True
+                        )
+                    except HomeAssistantError as err:
+                        _LOGGER.warning("Impossible d'arrêter %s : %s", charge_switch, err)
+                if self.clear_profile_on_stop:
+                    await self.async_clear_ocpp_profiles()
+            self._last_sent_enabled = False
+            self._last_sent_amps = 0.0
+            return
 
         # Garde-fou anti-flood (sauf force=True ou transition on/off)
         transition = self._last_sent_enabled != should_charge
@@ -421,13 +485,20 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 if elapsed < MIN_COMMAND_INTERVAL_SECONDS:
                     return
 
-        await self._async_apply_ocpp_command(should_charge, target_amps, tx_id)
+        try:
+            await self._async_apply_ocpp_command(should_charge, target_amps, tx_id, charging)
+        except HomeAssistantError as err:
+            _LOGGER.warning("Échec commande OCPP pour %s : %s", self.cpid, err)
         self._last_sent_enabled = should_charge
         self._last_sent_amps = target_amps
         self._last_command_ts = now_dt
 
     async def _async_apply_ocpp_command(
-        self, should_charge: bool, target_amps: float, tx_id: str | None
+        self,
+        should_charge: bool,
+        target_amps: float,
+        tx_id: str | None,
+        charging: bool = False,
     ) -> None:
         """Traduit la décision en appels de services compatibles lbbrhzn/ocpp."""
         charge_switch = self.entities.get("charge_control")
@@ -435,16 +506,19 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         # Stratégie 1 : Pilotage direct via switch.<cpid>_charge_control
         if self.control_strategy == STRATEGY_CHARGE_CONTROL:
+            target_entity = None
             if charge_switch and self.hass.states.get(charge_switch):
-                service = "turn_on" if should_charge else "turn_off"
-                await self.hass.services.async_call(
-                    "switch", service, {"entity_id": charge_switch}, blocking=True
-                )
+                target_entity = charge_switch
             elif self.availability_fallback and availability_switch:
+                target_entity = availability_switch
+            if target_entity:
                 service = "turn_on" if should_charge else "turn_off"
-                await self.hass.services.async_call(
-                    "switch", service, {"entity_id": availability_switch}, blocking=True
-                )
+                try:
+                    await self.hass.services.async_call(
+                        "switch", service, {"entity_id": target_entity}, blocking=True
+                    )
+                except HomeAssistantError as err:
+                    _LOGGER.warning("Commande switch.%s refusée par %s : %s", service, target_entity, err)
             return
 
         # Stratégie 2 & 3 : Smart Charging via ocpp.set_charge_rate (évite d'user la flash)
@@ -452,72 +526,142 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if self.control_strategy == STRATEGY_HYBRID and charge_switch:
                 sw_state = self.hass.states.get(charge_switch)
                 if sw_state and sw_state.state != "on":
-                    await self.hass.services.async_call(
-                        "switch", "turn_on", {"entity_id": charge_switch}, blocking=True
-                    )
-            await self._async_send_limit_amps(target_amps, tx_id)
-        else:
-            if self.control_strategy == STRATEGY_SMART_PROFILE:
-                await self._async_send_limit_amps(0, tx_id)
-            else:
-                # Hybride : pause profil à 0 A, et purge optionnelle ou arrêt transaction
-                if self.hass.services.has_service(OCPP_DOMAIN, "set_charge_rate"):
-                    await self._async_send_limit_amps(0, tx_id)
-                if charge_switch and self.hass.states.get(charge_switch):
+                    try:
+                        await self.hass.services.async_call(
+                            "switch", "turn_on", {"entity_id": charge_switch}, blocking=True
+                        )
+                    except HomeAssistantError as err:
+                        _LOGGER.warning("Démarrage switch %s refusé : %s", charge_switch, err)
+            await self._async_send_limit_amps(target_amps, tx_id, charging=charging)
+            return
+
+        # Mise en pause / arrêt (should_charge=False)
+        has_active_tx = bool(charging and tx_id and tx_id.isdigit() and int(tx_id) > 0)
+        if self.control_strategy == STRATEGY_SMART_PROFILE:
+            if charging or has_active_tx or self._last_sent_enabled is True:
+                ok = await self._async_send_limit_amps(0, tx_id, charging=charging)
+                if not ok and charge_switch:
+                    sw_state = self.hass.states.get(charge_switch)
+                    if sw_state and sw_state.state == "on":
+                        try:
+                            await self.hass.services.async_call(
+                                "switch", "turn_off", {"entity_id": charge_switch}, blocking=True
+                            )
+                        except HomeAssistantError as err:
+                            _LOGGER.warning("Repli turn_off sur %s refusé : %s", charge_switch, err)
+            return
+
+        # Hybride : pause profil uniquement si session active, puis arrêt switch si allumé
+        if has_active_tx and self.hass.services.has_service(OCPP_DOMAIN, "set_charge_rate"):
+            await self._async_send_limit_amps(0, tx_id, charging=charging)
+        if charge_switch:
+            sw_state = self.hass.states.get(charge_switch)
+            if sw_state and sw_state.state == "on":
+                try:
                     await self.hass.services.async_call(
                         "switch", "turn_off", {"entity_id": charge_switch}, blocking=True
                     )
-                if self.clear_profile_on_stop:
-                    await self.async_clear_ocpp_profiles()
+                except HomeAssistantError as err:
+                    _LOGGER.warning("Arrêt switch %s refusé : %s", charge_switch, err)
+        if self.clear_profile_on_stop and (has_active_tx or self._last_sent_enabled is True):
+            await self.async_clear_ocpp_profiles()
 
-    async def _async_send_limit_amps(self, amps: float, tx_id: str | None) -> None:
-        """Appelle ocpp.set_charge_rate (TXProfile ou limit_amps simple)."""
+    async def _async_send_limit_amps(
+        self, amps: float, tx_id: str | None, *, charging: bool = False
+    ) -> bool:
+        """Appelle ocpp.set_charge_rate avec repli conn_id=0 et entité maximum_current."""
         if not self.hass.services.has_service(OCPP_DOMAIN, "set_charge_rate"):
             _LOGGER.warning(
                 "Service ocpp.set_charge_rate introuvable. Activez 'Force Smart Charging feature profile' dans lbbrhzn/ocpp."
             )
-            return
+            return False
 
-        payload: dict[str, Any] = {
-            "devid": self.cpid,
-            "conn_id": 0 if self.use_tx_default_profile else self.connector_id,
-        }
+        conn_id = 0 if self.use_tx_default_profile else self.connector_id
+        has_valid_tx = bool(charging and tx_id and tx_id.isdigit() and int(tx_id) > 0)
 
-        if tx_id and tx_id.isdigit() and not self.use_tx_default_profile:
-            payload["custom_profile"] = {
-                "transactionId": int(tx_id),
-                "chargingProfileId": 2,
-                "stackLevel": 2,
-                "chargingProfilePurpose": "TxProfile",
-                "chargingProfileKind": "Relative",
-                "chargingSchedule": {
-                    "chargingRateUnit": "A",
-                    "minChargingRate": self.min_amps if amps > 0 else 0,
-                    "chargingSchedulePeriod": [
-                        {
-                            "startPeriod": 0,
-                            "limit": round(amps, 1),
-                            "numberPhases": self.phases,
-                        }
-                    ],
+        if has_valid_tx and not self.use_tx_default_profile:
+            custom_payload: dict[str, Any] = {
+                "devid": self.cpid,
+                "conn_id": conn_id,
+                "custom_profile": {
+                    "transactionId": int(tx_id),  # type: ignore[arg-type]
+                    "chargingProfileId": 2,
+                    "stackLevel": 2,
+                    "chargingProfilePurpose": "TxProfile",
+                    "chargingProfileKind": "Relative",
+                    "chargingSchedule": {
+                        "chargingRateUnit": "A",
+                        "chargingSchedulePeriod": [
+                            {
+                                "startPeriod": 0,
+                                "limit": round(amps, 1),
+                                "numberPhases": self.phases,
+                            }
+                        ],
+                    },
                 },
             }
-        else:
-            payload["limit_amps"] = round(amps, 1)
+            try:
+                await self.hass.services.async_call(
+                    OCPP_DOMAIN, "set_charge_rate", custom_payload, blocking=True
+                )
+                return True
+            except HomeAssistantError as err:
+                _LOGGER.warning(
+                    "TxProfile (%s A) rejeté par %s, repli vers limit_amps : %s",
+                    round(amps, 1),
+                    self.cpid,
+                    err,
+                )
 
-        await self.hass.services.async_call(
-            OCPP_DOMAIN, "set_charge_rate", payload, blocking=True
-        )
+        for target_conn in (conn_id, 0) if conn_id != 0 else (0,):
+            simple_payload: dict[str, Any] = {
+                "devid": self.cpid,
+                "conn_id": target_conn,
+                "limit_amps": round(amps, 1),
+            }
+            try:
+                await self.hass.services.async_call(
+                    OCPP_DOMAIN, "set_charge_rate", simple_payload, blocking=True
+                )
+                return True
+            except HomeAssistantError as err:
+                _LOGGER.warning(
+                    "Consigne OCPP %s A (conn_id=%s) rejetée par %s : %s",
+                    round(amps, 1),
+                    target_conn,
+                    self.cpid,
+                    err,
+                )
+
+        max_current_eid = self.entities.get("maximum_current")
+        if amps > 0 and max_current_eid:
+            mc_state = self.hass.states.get(max_current_eid)
+            if mc_state is not None and mc_state.state not in ("unknown", "unavailable"):
+                try:
+                    await self.hass.services.async_call(
+                        "number",
+                        "set_value",
+                        {"entity_id": max_current_eid, "value": round(amps, 1)},
+                        blocking=True,
+                    )
+                    return True
+                except HomeAssistantError as err:
+                    _LOGGER.warning("Repli %s refusé : %s", max_current_eid, err)
+        return False
 
     async def async_clear_ocpp_profiles(self) -> None:
         """Purge les profils OCPP résiduels (utile si la borne reste figée à 0 A / 7 A)."""
         if not self.hass.services.has_service(OCPP_DOMAIN, "clear_profile"):
             _LOGGER.warning("Service ocpp.clear_profile indisponible dans lbbrhzn/ocpp.")
             return
-        await self.hass.services.async_call(
-            OCPP_DOMAIN, "clear_profile", {"devid": self.cpid}, blocking=True
-        )
-        self._last_sent_amps = None
+        try:
+            await self.hass.services.async_call(
+                OCPP_DOMAIN, "clear_profile", {"devid": self.cpid}, blocking=True
+            )
+            self._last_sent_amps = None
+        except HomeAssistantError as err:
+            _LOGGER.warning("Purge OCPP refusée par %s : %s", self.cpid, err)
 
     async def async_push_daily_tx_default_profile(self) -> None:
         """Envoie un profil récurrent quotidien TxDefaultProfile autonome à la borne Daze."""
@@ -542,25 +686,28 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 )
                 prev_limit = limit
 
-        await self.hass.services.async_call(
-            OCPP_DOMAIN,
-            "set_charge_rate",
-            {
-                "devid": self.cpid,
-                "conn_id": 0,
-                "custom_profile": {
-                    "chargingProfileId": 1,
-                    "stackLevel": 1,
-                    "chargingProfilePurpose": "TxDefaultProfile",
-                    "chargingProfileKind": "Recurring",
-                    "recurrencyKind": "Daily",
-                    "chargingSchedule": {
-                        "duration": 86400,
-                        "chargingRateUnit": "A",
-                        "minChargingRate": self.min_amps,
-                        "chargingSchedulePeriod": periods,
+        try:
+            await self.hass.services.async_call(
+                OCPP_DOMAIN,
+                "set_charge_rate",
+                {
+                    "devid": self.cpid,
+                    "conn_id": 0,
+                    "custom_profile": {
+                        "chargingProfileId": 1,
+                        "stackLevel": 1,
+                        "chargingProfilePurpose": "TxDefaultProfile",
+                        "chargingProfileKind": "Recurring",
+                        "recurrencyKind": "Daily",
+                        "chargingSchedule": {
+                            "duration": 86400,
+                            "chargingRateUnit": "A",
+                            "minChargingRate": self.min_amps,
+                            "chargingSchedulePeriod": periods,
+                        },
                     },
                 },
-            },
-            blocking=True,
-        )
+                blocking=True,
+            )
+        except HomeAssistantError as err:
+            _LOGGER.warning("TxDefaultProfile 24h rejeté par %s : %s", self.cpid, err)

@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "Configurar Daze Heures Creuses",
+        "title": "Configurar Daze OCPP Studio",
         "description": "Asocie este planificador a su cargador Daze Home conectado mediante la integración lbbrhzn/ocpp.",
         "data": {
           "cpid": "Identificador ChargePointID (cpid en lbbrhzn/ocpp)",
@@ -115,30 +115,12 @@
         "data": {
           "currency": "Moneda",
           "price_hp": "Precio hora punta (HP)",
-          "price_hc": "Precio hora valle (HC)",
-          "hc_start_1": "Inicio hora valle (manual)",
-          "hc_start_1_entity": "Entidad HA inicio hora valle (opcional)",
-          "hc_end_1": "Fin hora valle (manual)",
-          "hc_end_1_entity": "Entidad HA fin hora valle (opcional)",
-          "hc2_enabled": "Añadir una 2.ª franja valle",
-          "hc_start_2": "Inicio 2.ª franja valle (manual)",
-          "hc_start_2_entity": "Entidad HA inicio 2.ª franja (opcional)",
-          "hc_end_2": "Fin 2.ª franja valle (manual)",
-          "hc_end_2_entity": "Entidad HA fin 2.ª franja (opcional)"
+          "price_hc": "Precio hora valle (HC)"
         },
         "data_description": {
           "currency": "Moneda aplicada al sensor de tarifa y costes estimados (€ EUR).",
           "price_hp": "Precio por kWh fuera de las franjas valle.",
-          "price_hc": "Precio reducido por kWh durante las franjas valle.",
-          "hc_start_1": "Ejemplo: 22:00 (usado si no hay entidad HA o no está disponible).",
-          "hc_start_1_entity": "Ej. input_datetime.valle_inicio. Sustituye el horario manual.",
-          "hc_end_1": "Ejemplo: 06:00 del día siguiente (respaldo si no hay entidad).",
-          "hc_end_1_entity": "Ej. input_datetime.valle_fin. Sustituye el horario manual.",
-          "hc2_enabled": "Active si su contrato incluye una segunda franja reducida.",
-          "hc_start_2": "Hora de inicio de la 2.ª franja (ej. 12:30).",
-          "hc_start_2_entity": "Entidad opcional (input_datetime, time, sensor) para el inicio.",
-          "hc_end_2": "Hora de fin de la 2.ª franja (ej. 14:30).",
-          "hc_end_2_entity": "Entidad opcional (input_datetime, time, sensor) para el fin."
+          "price_hc": "Precio reducido por kWh durante las franjas valle."
         }
       },
       "tariff_tempo": {
@@ -153,30 +135,12 @@
           "tempo_white_hp": "Blanco Punta",
           "tempo_white_hc": "Blanco Valle",
           "tempo_red_hp": "Rojo Punta",
-          "tempo_red_hc": "Rojo Valle",
-          "hc_start_1": "Inicio hora valle (manual)",
-          "hc_start_1_entity": "Entidad HA inicio hora valle (opcional)",
-          "hc_end_1": "Fin hora valle (manual)",
-          "hc_end_1_entity": "Entidad HA fin hora valle (opcional)",
-          "hc2_enabled": "Añadir una 2.ª franja valle",
-          "hc_start_2": "Inicio 2.ª franja valle (manual)",
-          "hc_start_2_entity": "Entidad HA inicio 2.ª franja (opcional)",
-          "hc_end_2": "Fin 2.ª franja valle (manual)",
-          "hc_end_2_entity": "Entidad HA fin 2.ª franja (opcional)"
+          "tempo_red_hc": "Rojo Valle"
         },
         "data_description": {
           "currency": "Moneda aplicada al sensor de tarifa y costes estimados (€ EUR).",
           "tempo_color_entity": "Ej. sensor.rte_tempo_couleur_actuelle.",
-          "tempo_default_color": "Usado si no hay entidad Tempo disponible.",
-          "hc_start_1": "Ejemplo: 22:00 (usado si no hay entidad HA o no está disponible).",
-          "hc_start_1_entity": "Ej. input_datetime.valle_inicio. Sustituye el horario manual.",
-          "hc_end_1": "Ejemplo: 06:00 del día siguiente (respaldo si no hay entidad).",
-          "hc_end_1_entity": "Ej. input_datetime.valle_fin. Sustituye el horario manual.",
-          "hc2_enabled": "Active si su contrato incluye una segunda franja reducida.",
-          "hc_start_2": "Hora de inicio de la 2.ª franja (ej. 12:30).",
-          "hc_start_2_entity": "Entidad opcional (input_datetime, time, sensor) para el inicio.",
-          "hc_end_2": "Hora de fin de la 2.ª franja (ej. 14:30).",
-          "hc_end_2_entity": "Entidad opcional (input_datetime, time, sensor) para el fin."
+          "tempo_default_color": "Usado si no hay entidad Tempo disponible."
         }
       },
       "tariff_external": {

@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "Configurar Daze Heures Creuses",
+        "title": "Configurar Daze OCPP Studio",
         "description": "Associe este agendador ao seu carregador Daze Home conectado via integração lbbrhzn/ocpp.",
         "data": {
           "cpid": "Identificador ChargePointID (cpid em lbbrhzn/ocpp)",
@@ -115,30 +115,12 @@
         "data": {
           "currency": "Moeda",
           "price_hp": "Preço de ponta (HP)",
-          "price_hc": "Preço fora de ponta (HC)",
-          "hc_start_1": "Início fora de ponta (manual)",
-          "hc_start_1_entity": "Entidade HA início fora de ponta (opcional)",
-          "hc_end_1": "Fim fora de ponta (manual)",
-          "hc_end_1_entity": "Entidade HA fim fora de ponta (opcional)",
-          "hc2_enabled": "Adicionar 2ª janela econômica",
-          "hc_start_2": "Início da 2ª janela (manual)",
-          "hc_start_2_entity": "Entidade HA início 2ª janela (opcional)",
-          "hc_end_2": "Fim da 2ª janela (manual)",
-          "hc_end_2_entity": "Entidade HA fim 2ª janela (opcional)"
+          "price_hc": "Preço fora de ponta (HC)"
         },
         "data_description": {
           "currency": "Moeda aplicada ao sensor de tarifa e custos (€ EUR ou R$ BRL real brasileiro).",
           "price_hp": "Preço por kWh fora dos horários econômicos.",
-          "price_hc": "Preço reduzido por kWh durante os horários econômicos.",
-          "hc_start_1": "Exemplo: 22:00 (usado se nenhuma entidade HA estiver selecionada).",
-          "hc_start_1_entity": "Ex. input_datetime.hc_inicio. Substitui o horário manual.",
-          "hc_end_1": "Exemplo: 06:00 da manhã seguinte (alternativa).",
-          "hc_end_1_entity": "Ex. input_datetime.hc_fim. Substitui o horário manual.",
-          "hc2_enabled": "Ative se sua tarifa possui um segundo período reduzido.",
-          "hc_start_2": "Hora de início da 2ª janela (ex. 12:30).",
-          "hc_start_2_entity": "Entidade opcional (input_datetime, time, sensor).",
-          "hc_end_2": "Hora de fim da 2ª janela (ex. 14:30).",
-          "hc_end_2_entity": "Entidade opcional (input_datetime, time, sensor)."
+          "price_hc": "Preço reduzido por kWh durante os horários econômicos."
         }
       },
       "tariff_tempo": {
@@ -153,30 +135,12 @@
           "tempo_white_hp": "Branco Ponta",
           "tempo_white_hc": "Branco Fora de Ponta",
           "tempo_red_hp": "Vermelho Ponta",
-          "tempo_red_hc": "Vermelho Fora de Ponta",
-          "hc_start_1": "Início fora de ponta (manual)",
-          "hc_start_1_entity": "Entidade HA início fora de ponta (opcional)",
-          "hc_end_1": "Fim fora de ponta (manual)",
-          "hc_end_1_entity": "Entidade HA fim fora de ponta (opcional)",
-          "hc2_enabled": "Adicionar 2ª janela econômica",
-          "hc_start_2": "Início da 2ª janela (manual)",
-          "hc_start_2_entity": "Entidade HA início 2ª janela (opcional)",
-          "hc_end_2": "Fim da 2ª janela (manual)",
-          "hc_end_2_entity": "Entidade HA fim 2ª janela (opcional)"
+          "tempo_red_hc": "Vermelho Fora de Ponta"
         },
         "data_description": {
           "currency": "Moeda aplicada ao sensor de tarifa e custos (€ EUR ou R$ BRL real brasileiro).",
           "tempo_color_entity": "Ex. sensor.rte_tempo_couleur_actuelle.",
-          "tempo_default_color": "Usada se nenhuma entidade Tempo estiver disponível.",
-          "hc_start_1": "Exemplo: 22:00 (usado se nenhuma entidade HA estiver selecionada).",
-          "hc_start_1_entity": "Ex. input_datetime.hc_inicio. Substitui o horário manual.",
-          "hc_end_1": "Exemplo: 06:00 da manhã seguinte (alternativa).",
-          "hc_end_1_entity": "Ex. input_datetime.hc_fim. Substitui o horário manual.",
-          "hc2_enabled": "Ative se sua tarifa possui um segundo período reduzido.",
-          "hc_start_2": "Hora de início da 2ª janela (ex. 12:30).",
-          "hc_start_2_entity": "Entidade opcional (input_datetime, time, sensor).",
-          "hc_end_2": "Hora de fim da 2ª janela (ex. 14:30).",
-          "hc_end_2_entity": "Entidade opcional (input_datetime, time, sensor)."
+          "tempo_default_color": "Usada se nenhuma entidade Tempo estiver disponível."
         }
       },
       "tariff_external": {

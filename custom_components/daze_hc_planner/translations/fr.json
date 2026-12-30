@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "Configurer Daze Heures Creuses",
+        "title": "Configurer Daze OCPP Studio",
         "description": "Associez ce planificateur à votre borne Daze Home connectée via l’intégration lbbrhzn/ocpp.",
         "data": {
           "cpid": "Identifiant ChargePointID (cpid dans lbbrhzn/ocpp)",
@@ -115,30 +115,12 @@
         "data": {
           "currency": "Devise",
           "price_hp": "Prix Heures Pleines (HP)",
-          "price_hc": "Prix Heures Creuses (HC)",
-          "hc_start_1": "Début des Heures Creuses (manuel)",
-          "hc_start_1_entity": "Entité HA début des Heures Creuses (optionnel)",
-          "hc_end_1": "Fin des Heures Creuses (manuel)",
-          "hc_end_1_entity": "Entité HA fin des Heures Creuses (optionnel)",
-          "hc2_enabled": "Ajouter une 2e plage d’Heures Creuses",
-          "hc_start_2": "Début de la 2e plage HC (manuel)",
-          "hc_start_2_entity": "Entité HA début 2e plage HC (optionnel)",
-          "hc_end_2": "Fin de la 2e plage HC (manuel)",
-          "hc_end_2_entity": "Entité HA fin 2e plage HC (optionnel)"
+          "price_hc": "Prix Heures Creuses (HC)"
         },
         "data_description": {
           "currency": "Devise appliquée au capteur tarif et aux coûts estimés.",
           "price_hp": "Prix par kWh appliqué en dehors des plages d’Heures Creuses.",
-          "price_hc": "Prix réduit par kWh appliqué pendant les plages d’Heures Creuses.",
-          "hc_start_1": "Exemple : 22:00 (utilisé si aucune entité HA n’est sélectionnée ou si elle est indisponible).",
-          "hc_start_1_entity": "Ex. input_datetime.hc_debut. Remplace l’horaire manuel ci-dessus pour centraliser vos plages.",
-          "hc_end_1": "Exemple : 06:00 le lendemain matin (repli si aucune entité n’est définie).",
-          "hc_end_1_entity": "Ex. input_datetime.hc_fin. Remplace l’horaire manuel ci-dessus.",
-          "hc2_enabled": "Activez si votre contrat dispose d’une seconde plage HC (ex. méridienne).",
-          "hc_start_2": "Heure de début de la 2e plage HC (ex. 12:30), si activée.",
-          "hc_start_2_entity": "Entrée Home Assistant optionnelle (input_datetime, time, sensor) pour le début de la 2e plage.",
-          "hc_end_2": "Heure de fin de la 2e plage HC (ex. 14:30), si activée.",
-          "hc_end_2_entity": "Entrée Home Assistant optionnelle (input_datetime, time, sensor) pour la fin de la 2e plage."
+          "price_hc": "Prix réduit par kWh appliqué pendant les plages d’Heures Creuses."
         }
       },
       "tariff_tempo": {
@@ -153,30 +135,12 @@
           "tempo_white_hp": "Blanc HP",
           "tempo_white_hc": "Blanc HC",
           "tempo_red_hp": "Rouge HP",
-          "tempo_red_hc": "Rouge HC",
-          "hc_start_1": "Début des Heures Creuses (manuel)",
-          "hc_start_1_entity": "Entité HA début des Heures Creuses (optionnel)",
-          "hc_end_1": "Fin des Heures Creuses (manuel)",
-          "hc_end_1_entity": "Entité HA fin des Heures Creuses (optionnel)",
-          "hc2_enabled": "Ajouter une 2e plage d’Heures Creuses",
-          "hc_start_2": "Début de la 2e plage HC (manuel)",
-          "hc_start_2_entity": "Entité HA début 2e plage HC (optionnel)",
-          "hc_end_2": "Fin de la 2e plage HC (manuel)",
-          "hc_end_2_entity": "Entité HA fin 2e plage HC (optionnel)"
+          "tempo_red_hc": "Rouge HC"
         },
         "data_description": {
           "currency": "Devise appliquée au capteur tarif et aux coûts estimés.",
           "tempo_color_entity": "Ex. sensor.rte_tempo_couleur_actuelle (bleu, blanc, rouge).",
-          "tempo_default_color": "Utilisée si aucune entité Tempo n’est renseignée ou disponible.",
-          "hc_start_1": "Exemple : 22:00 (utilisé si aucune entité HA n’est sélectionnée ou si elle est indisponible).",
-          "hc_start_1_entity": "Ex. input_datetime.hc_debut. Remplace l’horaire manuel ci-dessus pour centraliser vos plages.",
-          "hc_end_1": "Exemple : 06:00 le lendemain matin (repli si aucune entité n’est définie).",
-          "hc_end_1_entity": "Ex. input_datetime.hc_fin. Remplace l’horaire manuel ci-dessus.",
-          "hc2_enabled": "Activez si votre contrat dispose d’une seconde plage HC (ex. méridienne).",
-          "hc_start_2": "Heure de début de la 2e plage HC (ex. 12:30), si activée.",
-          "hc_start_2_entity": "Entrée Home Assistant optionnelle (input_datetime, time, sensor) pour le début de la 2e plage.",
-          "hc_end_2": "Heure de fin de la 2e plage HC (ex. 14:30), si activée.",
-          "hc_end_2_entity": "Entrée Home Assistant optionnelle (input_datetime, time, sensor) pour la fin de la 2e plage."
+          "tempo_default_color": "Utilisée si aucune entité Tempo n’est renseignée ou disponible."
         }
       },
       "tariff_external": {

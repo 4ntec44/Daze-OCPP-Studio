@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "配置 Daze Heures Creuses",
+        "title": "配置 Daze OCPP Studio",
         "description": "将此计划程序关联到通过 lbbrhzn/ocpp 集成连接的 Daze Home 充电桩。",
         "data": {
           "cpid": "ChargePointID 标识符（lbbrhzn/ocpp 中的 cpid）",
@@ -115,30 +115,12 @@
         "data": {
           "currency": "货币",
           "price_hp": "峰电单价 (HP)",
-          "price_hc": "谷电单价 (HC)",
-          "hc_start_1": "谷电开始时间（手动）",
-          "hc_start_1_entity": "谷电开始 HA 实体（可选）",
-          "hc_end_1": "谷电结束时间（手动）",
-          "hc_end_1_entity": "谷电结束 HA 实体（可选）",
-          "hc2_enabled": "添加第 2 个谷电时段",
-          "hc_start_2": "第 2 时段开始（手动）",
-          "hc_start_2_entity": "第 2 时段开始 HA 实体（可选）",
-          "hc_end_2": "第 2 时段结束（手动）",
-          "hc_end_2_entity": "第 2 时段结束 HA 实体（可选）"
+          "price_hc": "谷电单价 (HC)"
         },
         "data_description": {
           "currency": "用于电价传感器与预计费用的货币（CNY ¥ 人民币元）。",
           "price_hp": "非谷电时段的每千瓦时电价。",
-          "price_hc": "谷电时段的每千瓦时优惠电价。",
-          "hc_start_1": "示例：22:00（未选择 HA 实体或不可用时生效）。",
-          "hc_start_1_entity": "例：input_datetime.hc_start，将覆盖上方手动时间。",
-          "hc_end_1": "示例：06:00（次日早晨，回退默认值）。",
-          "hc_end_1_entity": "例：input_datetime.hc_end，将覆盖上方手动时间。",
-          "hc2_enabled": "如电价套餐包含第二个优惠时段（如午间），请启用。",
-          "hc_start_2": "第 2 谷电时段开始时间（例：12:30）。",
-          "hc_start_2_entity": "可选 Home Assistant 实体（input_datetime、time、sensor）。",
-          "hc_end_2": "第 2 谷电时段结束时间（例：14:30）。",
-          "hc_end_2_entity": "可选 Home Assistant 实体（input_datetime、time、sensor）。"
+          "price_hc": "谷电时段的每千瓦时优惠电价。"
         }
       },
       "tariff_tempo": {
@@ -153,30 +135,12 @@
           "tempo_white_hp": "白·峰电",
           "tempo_white_hc": "白·谷电",
           "tempo_red_hp": "红·峰电",
-          "tempo_red_hc": "红·谷电",
-          "hc_start_1": "谷电开始时间（手动）",
-          "hc_start_1_entity": "谷电开始 HA 实体（可选）",
-          "hc_end_1": "谷电结束时间（手动）",
-          "hc_end_1_entity": "谷电结束 HA 实体（可选）",
-          "hc2_enabled": "添加第 2 个谷电时段",
-          "hc_start_2": "第 2 时段开始（手动）",
-          "hc_start_2_entity": "第 2 时段开始 HA 实体（可选）",
-          "hc_end_2": "第 2 时段结束（手动）",
-          "hc_end_2_entity": "第 2 时段结束 HA 实体（可选）"
+          "tempo_red_hc": "红·谷电"
         },
         "data_description": {
           "currency": "用于电价传感器与预计费用的货币（CNY ¥ 人民币元）。",
           "tempo_color_entity": "例：sensor.rte_tempo_couleur_actuelle。",
-          "tempo_default_color": "未设置或实体不可用时使用。",
-          "hc_start_1": "示例：22:00（未选择 HA 实体或不可用时生效）。",
-          "hc_start_1_entity": "例：input_datetime.hc_start，将覆盖上方手动时间。",
-          "hc_end_1": "示例：06:00（次日早晨，回退默认值）。",
-          "hc_end_1_entity": "例：input_datetime.hc_end，将覆盖上方手动时间。",
-          "hc2_enabled": "如电价套餐包含第二个优惠时段（如午间），请启用。",
-          "hc_start_2": "第 2 谷电时段开始时间（例：12:30）。",
-          "hc_start_2_entity": "可选 Home Assistant 实体（input_datetime、time、sensor）。",
-          "hc_end_2": "第 2 谷电时段结束时间（例：14:30）。",
-          "hc_end_2_entity": "可选 Home Assistant 实体（input_datetime、time、sensor）。"
+          "tempo_default_color": "未设置或实体不可用时使用。"
         }
       },
       "tariff_external": {

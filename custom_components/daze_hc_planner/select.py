@@ -1,4 +1,4 @@
-"""Sélecteur de mode de charge pour Daze Heures Creuses."""
+"""Sélecteur de mode de charge pour Daze OCPP Studio."""
 from __future__ import annotations
 
 from homeassistant.components.select import SelectEntity
@@ -44,4 +44,5 @@ class DazeChargeModeSelect(CoordinatorEntity[DazeHcCoordinator], SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         self.coordinator.mode = option
+        await self.coordinator.async_save_state()
         await self.coordinator.async_evaluate_and_apply(force=True)

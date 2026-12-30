@@ -1,4 +1,4 @@
-"""Constantes pour l'intégration Daze Heures Creuses (Daze Home OCPP 1.6)."""
+"""Constantes pour l'intégration Daze OCPP Studio (Daze Home OCPP 1.6)."""
 from __future__ import annotations
 
 DOMAIN = "daze_hc_planner"
@@ -63,6 +63,14 @@ DEFAULT_PRICE_HC = 0.1696
 DEFAULT_PRICE_HP = 0.2146
 DEFAULT_TARGET_ENERGY_KWH = 36.7
 DEFAULT_DEPARTURE_TIME = "07:30"
+
+CONF_SCHEDULER_ENABLED = "scheduler_enabled"
+CONF_FORCE_BOOST = "force_boost"
+CONF_ALLOW_HP_FALLBACK = "allow_hp_fallback"
+
+DEFAULT_SCHEDULER_ENABLED = True
+DEFAULT_FORCE_BOOST = False
+DEFAULT_ALLOW_HP_FALLBACK = False
 
 # Stratégies de pilotage de lbbrhzn/ocpp
 STRATEGY_SMART_PROFILE = "smart_profile"

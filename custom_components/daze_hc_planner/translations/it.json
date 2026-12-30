@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "Configura Daze Heures Creuses",
+        "title": "Configura Daze OCPP Studio",
         "description": "Collega questo pianificatore alla tua wallbox Daze Home tramite l’integrazione lbbrhzn/ocpp.",
         "data": {
           "cpid": "Identificativo ChargePointID (cpid in lbbrhzn/ocpp)",
@@ -115,30 +115,12 @@
         "data": {
           "currency": "Valuta",
           "price_hp": "Prezzo fascia piena (HP)",
-          "price_hc": "Prezzo fascia ridotta (HC)",
-          "hc_start_1": "Inizio fascia ridotta (manuale)",
-          "hc_start_1_entity": "Entità HA inizio fascia ridotta (opzionale)",
-          "hc_end_1": "Fine fascia ridotta (manuale)",
-          "hc_end_1_entity": "Entità HA fine fascia ridotta (opzionale)",
-          "hc2_enabled": "Aggiungi una 2ª fascia ridotta",
-          "hc_start_2": "Inizio 2ª fascia (manuale)",
-          "hc_start_2_entity": "Entità HA inizio 2ª fascia (opzionale)",
-          "hc_end_2": "Fine 2ª fascia (manuale)",
-          "hc_end_2_entity": "Entità HA fine 2ª fascia (opzionale)"
+          "price_hc": "Prezzo fascia ridotta (HC)"
         },
         "data_description": {
           "currency": "Valuta applicata al sensore tariffa e ai costi stimati (€ EUR).",
           "price_hp": "Prezzo al kWh fuori dalle fasce economiche.",
-          "price_hc": "Prezzo ridotto al kWh nelle fasce economiche.",
-          "hc_start_1": "Esempio: 22:00 (usato se nessuna entità HA è selezionata).",
-          "hc_start_1_entity": "Es. input_datetime.hc_inizio. Sostituisce l’orario manuale.",
-          "hc_end_1": "Esempio: 06:00 del mattino seguente (fallback).",
-          "hc_end_1_entity": "Es. input_datetime.hc_fine. Sostituisce l’orario manuale.",
-          "hc2_enabled": "Attiva se il contratto include una seconda fascia economica.",
-          "hc_start_2": "Orario di inizio della 2ª fascia (es. 12:30).",
-          "hc_start_2_entity": "Entità opzionale (input_datetime, time, sensor).",
-          "hc_end_2": "Orario di fine della 2ª fascia (es. 14:30).",
-          "hc_end_2_entity": "Entità opzionale (input_datetime, time, sensor)."
+          "price_hc": "Prezzo ridotto al kWh nelle fasce economiche."
         }
       },
       "tariff_tempo": {
@@ -153,30 +135,12 @@
           "tempo_white_hp": "Bianco Piena",
           "tempo_white_hc": "Bianco Ridotta",
           "tempo_red_hp": "Rosso Piena",
-          "tempo_red_hc": "Rosso Ridotta",
-          "hc_start_1": "Inizio fascia ridotta (manuale)",
-          "hc_start_1_entity": "Entità HA inizio fascia ridotta (opzionale)",
-          "hc_end_1": "Fine fascia ridotta (manuale)",
-          "hc_end_1_entity": "Entità HA fine fascia ridotta (opzionale)",
-          "hc2_enabled": "Aggiungi una 2ª fascia ridotta",
-          "hc_start_2": "Inizio 2ª fascia (manuale)",
-          "hc_start_2_entity": "Entità HA inizio 2ª fascia (opzionale)",
-          "hc_end_2": "Fine 2ª fascia (manuale)",
-          "hc_end_2_entity": "Entità HA fine 2ª fascia (opzionale)"
+          "tempo_red_hc": "Rosso Ridotta"
         },
         "data_description": {
           "currency": "Valuta applicata al sensore tariffa e ai costi stimati (€ EUR).",
           "tempo_color_entity": "Es. sensor.rte_tempo_couleur_actuelle.",
-          "tempo_default_color": "Usato se nessuna entità Tempo è disponibile.",
-          "hc_start_1": "Esempio: 22:00 (usato se nessuna entità HA è selezionata).",
-          "hc_start_1_entity": "Es. input_datetime.hc_inizio. Sostituisce l’orario manuale.",
-          "hc_end_1": "Esempio: 06:00 del mattino seguente (fallback).",
-          "hc_end_1_entity": "Es. input_datetime.hc_fine. Sostituisce l’orario manuale.",
-          "hc2_enabled": "Attiva se il contratto include una seconda fascia economica.",
-          "hc_start_2": "Orario di inizio della 2ª fascia (es. 12:30).",
-          "hc_start_2_entity": "Entità opzionale (input_datetime, time, sensor).",
-          "hc_end_2": "Orario di fine della 2ª fascia (es. 14:30).",
-          "hc_end_2_entity": "Entità opzionale (input_datetime, time, sensor)."
+          "tempo_default_color": "Usato se nessuna entità Tempo è disponibile."
         }
       },
       "tariff_external": {

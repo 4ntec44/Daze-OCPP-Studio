@@ -1,6 +1,17 @@
 # Changelog
 
-Toutes les modifications notables de **Daze Heures Creuses** (`daze_hc_planner`) sont documentées dans ce fichier.
+Toutes les modifications notables de **Daze OCPP Studio** (`daze_hc_planner`) sont documentées dans ce fichier.
+
+## [0.0.3] - 2026-12-30
+
+### Ajouts & améliorations
+- **Identité & nommage** : intégration renommée **`Daze OCPP Studio`** (domaine `daze_hc_planner` conservé pour la compatibilité des entités et icônes).
+- **Tableau de bord latéral complet (4 onglets)** : refonte de `panel.py`, `daze_hc_planner-panel.js` et `daze_hc_planner-card.js` avec onglets **Aperçu**, **Historiques** (sessions réelles 7/30/90 j depuis `recorder`), **Planificateur** interactif 24h avec sauvegarde HA, et **Diagnostiques** (cache-busting `?v=0.0.3`).
+- **Persistance d'état** : interrupteurs *Autoriser complément HP* et *Charge forcée immédiate* sur `off` par défaut à l'installation et préservés (`on`/`off`, ainsi que le mode de charge) via `.storage` + `RestoreEntity` lors des mises à jour.
+
+### Corrections
+- **Configuration épurée** : suppression des réglages horaires HC de `OptionsFlow` (`tariff_tou`, `tariff_tempo`) et des entités `time.py` associées — les plages HC se règlent exclusivement dans l'onglet **Planificateur**.
+- **Fiabilité OCPP (`lbbrhzn/ocpp`)** : suppression de l'erreur `Failed to set charging current limit: custom profile: Rejected` / `Task exception was never retrieved` (aucun envoi véhicule débranché, `TxProfile` limité aux sessions actives, repli automatique `limit_amps` → `conn_id=0` → `maximum_current` et capture sûre des exceptions `HomeAssistantError`).
 
 ## [0.0.2] - 2026-12-30
 

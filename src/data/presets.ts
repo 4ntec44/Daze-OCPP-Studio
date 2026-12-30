@@ -81,7 +81,7 @@ export const DEFAULT_CONFIG: DazeIntegrationConfig = {
   cpid: 'daze_home',
   connectorId: 1,
   integrationDomain: 'daze_hc_planner',
-  integrationName: 'Daze Heures Creuses',
+  integrationName: 'Daze OCPP Studio',
 
   phases: 'mono',
   voltage: 230,
@@ -294,7 +294,7 @@ export const SETUP_CHECKLIST: ChecklistItem[] = [
     id: 'val-install-custom',
     phase: 'validation',
     title: 'Copier custom_components/daze_hc_planner/ et redémarrer HA',
-    detail: 'Ajouter ensuite l\'intégration « Daze Heures Creuses » depuis Appareils et services et sélectionner votre borne.',
+    detail: 'Ajouter ensuite l\'intégration « Daze OCPP Studio » depuis Appareils et services et sélectionner votre borne.',
   },
 ];
 

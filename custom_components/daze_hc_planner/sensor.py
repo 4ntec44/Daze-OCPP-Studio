@@ -1,4 +1,4 @@
-"""Capteurs d'état et de suivi économique pour Daze Heures Creuses."""
+"""Capteurs d'état et de suivi économique pour Daze OCPP Studio."""
 from __future__ import annotations
 
 from typing import Any

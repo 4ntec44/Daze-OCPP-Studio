@@ -1,6 +1,6 @@
 {
   "domain": "daze_hc_planner",
-  "name": "Daze Heures Creuses",
+  "name": "Daze OCPP Studio",
   "after_dependencies": [
     "ocpp",
     "recorder"
@@ -19,5 +19,5 @@
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/lbbrhzn/ocpp/issues",
   "requirements": [],
-  "version": "0.0.2"
+  "version": "0.0.3"
 }

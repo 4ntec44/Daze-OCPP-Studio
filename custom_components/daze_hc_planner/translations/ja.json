@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "Daze Heures Creuses の設定",
+        "title": "Daze OCPP Studio の設定",
         "description": "lbbrhzn/ocpp インテグレーション経由で接続された Daze Home 充電器にこのスケジューラーを連携します。",
         "data": {
           "cpid": "ChargePointID（lbbrhzn/ocpp の cpid）",
@@ -115,30 +115,12 @@
         "data": {
           "currency": "通貨",
           "price_hp": "通常時間帯単価 (HP)",
-          "price_hc": "割引時間帯単価 (HC)",
-          "hc_start_1": "割引開始時刻（手動）",
-          "hc_start_1_entity": "割引開始HAエンティティ（任意）",
-          "hc_end_1": "割引終了時刻（手動）",
-          "hc_end_1_entity": "割引終了HAエンティティ（任意）",
-          "hc2_enabled": "第2割引時間帯を追加",
-          "hc_start_2": "第2時間帯 開始（手動）",
-          "hc_start_2_entity": "第2時間帯 開始エンティティ（任意）",
-          "hc_end_2": "第2時間帯 終了（手動）",
-          "hc_end_2_entity": "第2時間帯 終了エンティティ（任意）"
+          "price_hc": "割引時間帯単価 (HC)"
         },
         "data_description": {
           "currency": "料金センサーと推定コストに使用する通貨（JPY ¥ 円）。",
           "price_hp": "割引時間帯以外の1 kWhあたり単価です。",
-          "price_hc": "割引時間帯の1 kWhあたり単価です。",
-          "hc_start_1": "例：22:00（HAエンティティ未設定時に使用）。",
-          "hc_start_1_entity": "例：input_datetime.hc_start。上の手動設定より優先されます。",
-          "hc_end_1": "例：06:00（HAエンティティ未設定時に使用）。",
-          "hc_end_1_entity": "例：input_datetime.hc_end。上の手動設定より優先されます。",
-          "hc2_enabled": "昼間など2つ目の割引時間帯がある場合に有効化します。",
-          "hc_start_2": "第2割引時間帯の開始時刻（例：12:30）。",
-          "hc_start_2_entity": "input_datetime / time / sensor を指定できます。",
-          "hc_end_2": "第2割引時間帯の終了時刻（例：14:30）。",
-          "hc_end_2_entity": "input_datetime / time / sensor を指定できます。"
+          "price_hc": "割引時間帯の1 kWhあたり単価です。"
         }
       },
       "tariff_tempo": {
@@ -153,30 +135,12 @@
           "tempo_white_hp": "白・通常",
           "tempo_white_hc": "白・割引",
           "tempo_red_hp": "赤・通常",
-          "tempo_red_hc": "赤・割引",
-          "hc_start_1": "割引開始時刻（手動）",
-          "hc_start_1_entity": "割引開始HAエンティティ（任意）",
-          "hc_end_1": "割引終了時刻（手動）",
-          "hc_end_1_entity": "割引終了HAエンティティ（任意）",
-          "hc2_enabled": "第2割引時間帯を追加",
-          "hc_start_2": "第2時間帯 開始（手動）",
-          "hc_start_2_entity": "第2時間帯 開始エンティティ（任意）",
-          "hc_end_2": "第2時間帯 終了（手動）",
-          "hc_end_2_entity": "第2時間帯 終了エンティティ（任意）"
+          "tempo_red_hc": "赤・割引"
         },
         "data_description": {
           "currency": "料金センサーと推定コストに使用する通貨（JPY ¥ 円）。",
           "tempo_color_entity": "例：sensor.rte_tempo_couleur_actuelle。",
-          "tempo_default_color": "エンティティ未設定または取得不可時に使用されます。",
-          "hc_start_1": "例：22:00（HAエンティティ未設定時に使用）。",
-          "hc_start_1_entity": "例：input_datetime.hc_start。上の手動設定より優先されます。",
-          "hc_end_1": "例：06:00（HAエンティティ未設定時に使用）。",
-          "hc_end_1_entity": "例：input_datetime.hc_end。上の手動設定より優先されます。",
-          "hc2_enabled": "昼間など2つ目の割引時間帯がある場合に有効化します。",
-          "hc_start_2": "第2割引時間帯の開始時刻（例：12:30）。",
-          "hc_start_2_entity": "input_datetime / time / sensor を指定できます。",
-          "hc_end_2": "第2割引時間帯の終了時刻（例：14:30）。",
-          "hc_end_2_entity": "input_datetime / time / sensor を指定できます。"
+          "tempo_default_color": "エンティティ未設定または取得不可時に使用されます。"
         }
       },
       "tariff_external": {

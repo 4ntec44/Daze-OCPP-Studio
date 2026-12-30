@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "Configure Daze Heures Creuses",
+        "title": "Configure Daze OCPP Studio",
         "description": "Link this scheduler to your Daze Home charger connected via the lbbrhzn/ocpp integration.",
         "data": {
           "cpid": "ChargePointID (cpid in lbbrhzn/ocpp)",
@@ -115,30 +115,12 @@
         "data": {
           "currency": "Currency",
           "price_hp": "Peak price",
-          "price_hc": "Off-peak price",
-          "hc_start_1": "Off-peak start (manual)",
-          "hc_start_1_entity": "HA off-peak start entity (optional)",
-          "hc_end_1": "Off-peak end (manual)",
-          "hc_end_1_entity": "HA off-peak end entity (optional)",
-          "hc2_enabled": "Add a 2nd off-peak window",
-          "hc_start_2": "2nd off-peak start (manual)",
-          "hc_start_2_entity": "HA 2nd off-peak start entity (optional)",
-          "hc_end_2": "2nd off-peak end (manual)",
-          "hc_end_2_entity": "HA 2nd off-peak end entity (optional)"
+          "price_hc": "Off-peak price"
         },
         "data_description": {
           "currency": "Currency applied to the tariff sensor and estimated costs (e.g. £ GBP or $ USD).",
           "price_hp": "Price per kWh applied outside off-peak windows.",
-          "price_hc": "Reduced price per kWh applied during off-peak windows.",
-          "hc_start_1": "Example: 22:00 (used if no HA entity is selected or if unavailable).",
-          "hc_start_1_entity": "E.g. input_datetime.offpeak_start. Overrides the manual time above.",
-          "hc_end_1": "Example: 06:00 next morning (fallback if no entity is set).",
-          "hc_end_1_entity": "E.g. input_datetime.offpeak_end. Overrides the manual time above.",
-          "hc2_enabled": "Enable if your tariff has a second off-peak period (e.g. midday).",
-          "hc_start_2": "Start time for the 2nd off-peak window (e.g. 12:30), if enabled.",
-          "hc_start_2_entity": "Optional Home Assistant entity (input_datetime, time, sensor) for the 2nd window start.",
-          "hc_end_2": "End time for the 2nd off-peak window (e.g. 14:30), if enabled.",
-          "hc_end_2_entity": "Optional Home Assistant entity (input_datetime, time, sensor) for the 2nd window end."
+          "price_hc": "Reduced price per kWh applied during off-peak windows."
         }
       },
       "tariff_tempo": {
@@ -153,30 +135,12 @@
           "tempo_white_hp": "White Peak",
           "tempo_white_hc": "White Off-Peak",
           "tempo_red_hp": "Red Peak",
-          "tempo_red_hc": "Red Off-Peak",
-          "hc_start_1": "Off-peak start (manual)",
-          "hc_start_1_entity": "HA off-peak start entity (optional)",
-          "hc_end_1": "Off-peak end (manual)",
-          "hc_end_1_entity": "HA off-peak end entity (optional)",
-          "hc2_enabled": "Add a 2nd off-peak window",
-          "hc_start_2": "2nd off-peak start (manual)",
-          "hc_start_2_entity": "HA 2nd off-peak start entity (optional)",
-          "hc_end_2": "2nd off-peak end (manual)",
-          "hc_end_2_entity": "HA 2nd off-peak end entity (optional)"
+          "tempo_red_hc": "Red Off-Peak"
         },
         "data_description": {
           "currency": "Currency applied to the tariff sensor and estimated costs (e.g. £ GBP or $ USD).",
           "tempo_color_entity": "E.g. sensor.rte_tempo_couleur_actuelle (blue, white, red).",
-          "tempo_default_color": "Used if no Tempo entity is configured or available.",
-          "hc_start_1": "Example: 22:00 (used if no HA entity is selected or if unavailable).",
-          "hc_start_1_entity": "E.g. input_datetime.offpeak_start. Overrides the manual time above.",
-          "hc_end_1": "Example: 06:00 next morning (fallback if no entity is set).",
-          "hc_end_1_entity": "E.g. input_datetime.offpeak_end. Overrides the manual time above.",
-          "hc2_enabled": "Enable if your tariff has a second off-peak period (e.g. midday).",
-          "hc_start_2": "Start time for the 2nd off-peak window (e.g. 12:30), if enabled.",
-          "hc_start_2_entity": "Optional Home Assistant entity (input_datetime, time, sensor) for the 2nd window start.",
-          "hc_end_2": "End time for the 2nd off-peak window (e.g. 14:30), if enabled.",
-          "hc_end_2_entity": "Optional Home Assistant entity (input_datetime, time, sensor) for the 2nd window end."
+          "tempo_default_color": "Used if no Tempo entity is configured or available."
         }
       },
       "tariff_external": {

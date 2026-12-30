@@ -1,10 +1,9 @@
-"""Assistant de configuration UI (ConfigFlow & OptionsFlow) pour Daze Heures Creuses.
+"""Assistant de configuration UI (ConfigFlow & OptionsFlow) pour Daze OCPP Studio.
 
 Adapté à lbbrhzn/ocpp (OCPP 1.6 local) avec paramétrage complet du panneau latéral dès l'installation.
 """
 from __future__ import annotations
 
-from datetime import time
 from typing import Any
 
 import voluptuous as vol
@@ -24,16 +23,7 @@ from .const import (
     CONF_DASHBOARD_THEME,
     CONF_ENABLE_SIDEBAR_PANEL,
     CONF_EXTERNAL_TARIFF_ENTITY,
-    CONF_HC2_ENABLED,
     CONF_HC_AMPS,
-    CONF_HC_END_1,
-    CONF_HC_END_1_ENTITY,
-    CONF_HC_END_2,
-    CONF_HC_END_2_ENTITY,
-    CONF_HC_START_1,
-    CONF_HC_START_1_ENTITY,
-    CONF_HC_START_2,
-    CONF_HC_START_2_ENTITY,
     CONF_HP_FALLBACK_AMPS,
     CONF_MAX_AMPS,
     CONF_MIN_AMPS,
@@ -69,16 +59,7 @@ from .const import (
     DEFAULT_DASHBOARD_THEME,
     DEFAULT_ENABLE_SIDEBAR_PANEL,
     DEFAULT_EXTERNAL_TARIFF_ENTITY,
-    DEFAULT_HC2_ENABLED,
     DEFAULT_HC_AMPS,
-    DEFAULT_HC_END_1_ENTITY,
-    DEFAULT_HC_END_1_MANUAL,
-    DEFAULT_HC_END_2_ENTITY,
-    DEFAULT_HC_END_2_MANUAL,
-    DEFAULT_HC_START_1_ENTITY,
-    DEFAULT_HC_START_1_MANUAL,
-    DEFAULT_HC_START_2_ENTITY,
-    DEFAULT_HC_START_2_MANUAL,
     DEFAULT_HP_FALLBACK_AMPS,
     DEFAULT_MAX_AMPS,
     DEFAULT_MIN_AMPS,
@@ -109,7 +90,6 @@ from .const import (
     STRATEGY_HYBRID,
     STRATEGY_SMART_PROFILE,
 )
-from .tariff import parse_entity_time, parse_hhmm_optional, resolve_configured_time
 
 PRICE_SELECTOR = selector.NumberSelector(
     selector.NumberSelectorConfig(
@@ -120,8 +100,6 @@ PRICE_SELECTOR = selector.NumberSelector(
         mode=selector.NumberSelectorMode.BOX,
     )
 )
-
-TIME_SELECTOR = selector.TimeSelector()
 
 CURRENCY_SELECTOR = selector.SelectSelector(
     selector.SelectSelectorConfig(
@@ -149,10 +127,6 @@ TEMPO_COLOR_SELECTOR = selector.SelectSelector(
 
 TEMPO_ENTITY_SELECTOR = selector.EntitySelector(
     selector.EntitySelectorConfig(domain=["sensor", "input_select"])
-)
-
-TIME_ENTITY_SELECTOR = selector.EntitySelector(
-    selector.EntitySelectorConfig(domain=["input_datetime", "time", "sensor"])
 )
 
 EXTERNAL_TARIFF_ENTITY_SELECTOR = selector.EntitySelector(
@@ -313,86 +287,6 @@ class DazeHcOptionsFlow(config_entries.OptionsFlow):
             normalized[key] = raw.strip() if isinstance(raw, str) and raw.strip() else ""
         return normalized
 
-    @staticmethod
-    def _ensure_hhmmss(raw: Any, fallback: str) -> str:
-        val = str(raw or "").strip()
-        if not val:
-            return fallback
-        parts = val.split(":")
-        if len(parts) == 2:
-            return f"{parts[0].zfill(2)}:{parts[1].zfill(2)}:00"
-        if len(parts) == 3:
-            return f"{parts[0].zfill(2)}:{parts[1].zfill(2)}:{parts[2].zfill(2)}"
-        return fallback
-
-    def _hc_window_valid(
-        self,
-        opts: dict[str, Any],
-        *,
-        start_key: str,
-        end_key: str,
-        start_entity_key: str,
-        end_entity_key: str,
-        fallback_start: time,
-        fallback_end: time,
-    ) -> bool:
-        start_ent = str(opts.get(start_entity_key) or "").strip()
-        end_ent = str(opts.get(end_entity_key) or "").strip()
-        if start_ent and end_ent and start_ent == end_ent:
-            return False
-
-        eff_start = resolve_configured_time(
-            self.hass,
-            opts,
-            time_key=start_key,
-            entity_key=start_entity_key,
-            fallback=fallback_start,
-        )
-        eff_end = resolve_configured_time(
-            self.hass,
-            opts,
-            time_key=end_key,
-            entity_key=end_entity_key,
-            fallback=fallback_end,
-        )
-        if eff_start == eff_end:
-            return False
-
-        raw_start = parse_entity_time(self.hass, start_ent) or parse_hhmm_optional(opts.get(start_key))
-        raw_end = parse_entity_time(self.hass, end_ent) or parse_hhmm_optional(opts.get(end_key))
-        return not (raw_start is not None and raw_end is not None and raw_start == raw_end)
-
-    def _hc_windows_schema_fields(
-        self,
-        opts: dict[str, Any],
-        *,
-        default_start_1: str,
-        default_end_1: str,
-    ) -> dict[Any, Any]:
-        start_1_val = self._ensure_hhmmss(opts.get(CONF_HC_START_1), default_start_1)
-        end_1_val = self._ensure_hhmmss(opts.get(CONF_HC_END_1), default_end_1)
-        start_2_val = self._ensure_hhmmss(opts.get(CONF_HC_START_2), DEFAULT_HC_START_2_MANUAL)
-        end_2_val = self._ensure_hhmmss(opts.get(CONF_HC_END_2), DEFAULT_HC_END_2_MANUAL)
-        return {
-            vol.Required(CONF_HC_START_1, default=start_1_val): TIME_SELECTOR,
-            self._optional_entity_field(
-                CONF_HC_START_1_ENTITY, opts.get(CONF_HC_START_1_ENTITY, DEFAULT_HC_START_1_ENTITY)
-            ): TIME_ENTITY_SELECTOR,
-            vol.Required(CONF_HC_END_1, default=end_1_val): TIME_SELECTOR,
-            self._optional_entity_field(
-                CONF_HC_END_1_ENTITY, opts.get(CONF_HC_END_1_ENTITY, DEFAULT_HC_END_1_ENTITY)
-            ): TIME_ENTITY_SELECTOR,
-            vol.Optional(CONF_HC2_ENABLED, default=bool(opts.get(CONF_HC2_ENABLED, DEFAULT_HC2_ENABLED))): bool,
-            vol.Optional(CONF_HC_START_2, default=start_2_val): TIME_SELECTOR,
-            self._optional_entity_field(
-                CONF_HC_START_2_ENTITY, opts.get(CONF_HC_START_2_ENTITY, DEFAULT_HC_START_2_ENTITY)
-            ): TIME_ENTITY_SELECTOR,
-            vol.Optional(CONF_HC_END_2, default=end_2_val): TIME_SELECTOR,
-            self._optional_entity_field(
-                CONF_HC_END_2_ENTITY, opts.get(CONF_HC_END_2_ENTITY, DEFAULT_HC_END_2_ENTITY)
-            ): TIME_ENTITY_SELECTOR,
-        }
-
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
@@ -511,45 +405,12 @@ class DazeHcOptionsFlow(config_entries.OptionsFlow):
     async def async_step_tariff_tou(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
-        """Étape 2B : Heures Pleines / Heures Creuses (HP / HC) avec 2e plage optionnelle."""
-        errors: dict[str, str] = {}
+        """Étape 2B : Tarifs Heures Pleines / Heures Creuses (plages réglées dans le Planificateur)."""
         cur = self._merged_options()
 
         if user_input is not None:
-            normalized = self._normalize_optional_entities(
-                user_input,
-                (
-                    CONF_HC_START_1_ENTITY,
-                    CONF_HC_END_1_ENTITY,
-                    CONF_HC_START_2_ENTITY,
-                    CONF_HC_END_2_ENTITY,
-                ),
-            )
-            merged = {**cur, **normalized}
-            if not self._hc_window_valid(
-                merged,
-                start_key=CONF_HC_START_1,
-                end_key=CONF_HC_END_1,
-                start_entity_key=CONF_HC_START_1_ENTITY,
-                end_entity_key=CONF_HC_END_1_ENTITY,
-                fallback_start=time(22, 30),
-                fallback_end=time(6, 30),
-            ) or (
-                merged.get(CONF_HC2_ENABLED)
-                and not self._hc_window_valid(
-                    merged,
-                    start_key=CONF_HC_START_2,
-                    end_key=CONF_HC_END_2,
-                    start_entity_key=CONF_HC_START_2_ENTITY,
-                    end_entity_key=CONF_HC_END_2_ENTITY,
-                    fallback_start=time(12, 30),
-                    fallback_end=time(14, 30),
-                )
-            ):
-                errors["base"] = "invalid_time_range"
-            else:
-                return self.async_create_entry(title="", data=merged)
-            cur = merged
+            merged = {**cur, **user_input}
+            return self.async_create_entry(title="", data=merged)
 
         fields: dict[Any, Any] = {
             vol.Required(
@@ -562,62 +423,24 @@ class DazeHcOptionsFlow(config_entries.OptionsFlow):
                 CONF_PRICE_HC, default=float(cur.get(CONF_PRICE_HC, DEFAULT_PRICE_HC))
             ): PRICE_SELECTOR,
         }
-        fields.update(
-            self._hc_windows_schema_fields(
-                cur,
-                default_start_1=DEFAULT_HC_START_1_MANUAL,
-                default_end_1=DEFAULT_HC_END_1_MANUAL,
-            )
-        )
         return self.async_show_form(
             step_id="tariff_tou",
             data_schema=vol.Schema(fields),
-            errors=errors,
         )
 
     async def async_step_tariff_tempo(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
-        """Étape 2C : EDF Tempo (Bleu / Blanc / Rouge × HP/HC) + fenêtres HC."""
-        errors: dict[str, str] = {}
+        """Étape 2C : Tarifs EDF Tempo (plages HC réglées dans le Planificateur)."""
         cur = self._merged_options()
 
         if user_input is not None:
             normalized = self._normalize_optional_entities(
                 user_input,
-                (
-                    CONF_TEMPO_COLOR_ENTITY,
-                    CONF_HC_START_1_ENTITY,
-                    CONF_HC_END_1_ENTITY,
-                    CONF_HC_START_2_ENTITY,
-                    CONF_HC_END_2_ENTITY,
-                ),
+                (CONF_TEMPO_COLOR_ENTITY,),
             )
             merged = {**cur, **normalized}
-            if not self._hc_window_valid(
-                merged,
-                start_key=CONF_HC_START_1,
-                end_key=CONF_HC_END_1,
-                start_entity_key=CONF_HC_START_1_ENTITY,
-                end_entity_key=CONF_HC_END_1_ENTITY,
-                fallback_start=time(22, 0),
-                fallback_end=time(6, 0),
-            ) or (
-                merged.get(CONF_HC2_ENABLED)
-                and not self._hc_window_valid(
-                    merged,
-                    start_key=CONF_HC_START_2,
-                    end_key=CONF_HC_END_2,
-                    start_entity_key=CONF_HC_START_2_ENTITY,
-                    end_entity_key=CONF_HC_END_2_ENTITY,
-                    fallback_start=time(12, 30),
-                    fallback_end=time(14, 30),
-                )
-            ):
-                errors["base"] = "invalid_time_range"
-            else:
-                return self.async_create_entry(title="", data=merged)
-            cur = merged
+            return self.async_create_entry(title="", data=merged)
 
         fields: dict[Any, Any] = {
             vol.Required(
@@ -649,17 +472,9 @@ class DazeHcOptionsFlow(config_entries.OptionsFlow):
                 CONF_TEMPO_RED_HC, default=float(cur.get(CONF_TEMPO_RED_HC, DEFAULT_TEMPO_RED_HC))
             ): PRICE_SELECTOR,
         }
-        fields.update(
-            self._hc_windows_schema_fields(
-                cur,
-                default_start_1="22:00:00",
-                default_end_1="06:00:00",
-            )
-        )
         return self.async_show_form(
             step_id="tariff_tempo",
             data_schema=vol.Schema(fields),
-            errors=errors,
         )
 
     async def async_step_tariff_external(
