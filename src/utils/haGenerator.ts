@@ -226,7 +226,7 @@ CONF_DASHBOARD_THEME = "dashboard_theme"
 CONF_DASHBOARD_LANGUAGE = "dashboard_language"
 
 DEFAULT_TARIFF_MODE = "${config.tariffMode}"
-DEFAULT_CURRENCY = "${config.currency}"
+DEFAULT_CURRENCY = "${config.currency.toLowerCase()}"
 DEFAULT_PRICE_FIXED = ${config.priceFixed}
 DEFAULT_TEMPO_BLUE_HC = ${config.tempoBlueHc}
 DEFAULT_TEMPO_BLUE_HP = ${config.tempoBlueHp}
@@ -1046,7 +1046,7 @@ TIME_SELECTOR = selector.TimeSelector()
 
 CURRENCY_SELECTOR = selector.SelectSelector(
     selector.SelectSelectorConfig(
-        options=["EUR", "GBP", "USD", "JPY", "CNY", "BRL", "CHF"],
+        options=["eur", "gbp", "usd", "jpy", "cny", "brl", "chf"],
         translation_key="currency",
         mode=selector.SelectSelectorMode.DROPDOWN,
     )
@@ -1427,7 +1427,7 @@ class DazeHcOptionsFlow(config_entries.OptionsFlow):
         schema = vol.Schema(
             {
                 vol.Required(
-                    CONF_CURRENCY, default=cur.get(CONF_CURRENCY, DEFAULT_CURRENCY)
+                    CONF_CURRENCY, default=str(cur.get(CONF_CURRENCY, DEFAULT_CURRENCY)).lower()
                 ): CURRENCY_SELECTOR,
                 vol.Required(
                     CONF_PRICE_FIXED, default=float(cur.get(CONF_PRICE_FIXED, DEFAULT_PRICE_FIXED))
@@ -1480,7 +1480,7 @@ class DazeHcOptionsFlow(config_entries.OptionsFlow):
 
         fields: dict[Any, Any] = {
             vol.Required(
-                CONF_CURRENCY, default=cur.get(CONF_CURRENCY, DEFAULT_CURRENCY)
+                CONF_CURRENCY, default=str(cur.get(CONF_CURRENCY, DEFAULT_CURRENCY)).lower()
             ): CURRENCY_SELECTOR,
             vol.Required(
                 CONF_PRICE_HP, default=float(cur.get(CONF_PRICE_HP, DEFAULT_PRICE_HP))
@@ -1547,7 +1547,7 @@ class DazeHcOptionsFlow(config_entries.OptionsFlow):
 
         fields: dict[Any, Any] = {
             vol.Required(
-                CONF_CURRENCY, default=cur.get(CONF_CURRENCY, DEFAULT_CURRENCY)
+                CONF_CURRENCY, default=str(cur.get(CONF_CURRENCY, DEFAULT_CURRENCY)).lower()
             ): CURRENCY_SELECTOR,
             self._optional_entity_field(
                 CONF_TEMPO_COLOR_ENTITY, cur.get(CONF_TEMPO_COLOR_ENTITY, DEFAULT_TEMPO_COLOR_ENTITY)
@@ -1603,7 +1603,7 @@ class DazeHcOptionsFlow(config_entries.OptionsFlow):
         schema = vol.Schema(
             {
                 vol.Required(
-                    CONF_CURRENCY, default=cur.get(CONF_CURRENCY, DEFAULT_CURRENCY)
+                    CONF_CURRENCY, default=str(cur.get(CONF_CURRENCY, DEFAULT_CURRENCY)).lower()
                 ): CURRENCY_SELECTOR,
                 self._optional_entity_field(
                     CONF_EXTERNAL_TARIFF_ENTITY,

@@ -416,7 +416,7 @@ function buildTranslationObject(config: DazeIntegrationConfig, meta: LocaleMeta)
   const s = UI_STRINGS[meta.code];
   const currencyOptions: Record<string, string> = {};
   for (const c of CURRENCY_LIST) {
-    currencyOptions[c.code] = c.label[meta.code];
+    currencyOptions[c.code.toLowerCase()] = c.label[meta.code];
   }
 
   return {

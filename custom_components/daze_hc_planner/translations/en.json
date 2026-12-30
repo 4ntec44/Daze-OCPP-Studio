@@ -208,13 +208,13 @@
   "selector": {
     "currency": {
       "options": {
-        "EUR": "EUR (€) — Euro",
-        "GBP": "GBP (£) — British Pound",
-        "USD": "USD ($) — US Dollar",
-        "JPY": "JPY (¥) — Japanese Yen",
-        "CNY": "CNY (¥) — Chinese Yuan",
-        "BRL": "BRL (R$) — Brazilian Real",
-        "CHF": "CHF — Swiss Franc"
+        "eur": "EUR (€) — Euro",
+        "gbp": "GBP (£) — British Pound",
+        "usd": "USD ($) — US Dollar",
+        "jpy": "JPY (¥) — Japanese Yen",
+        "cny": "CNY (¥) — Chinese Yuan",
+        "brl": "BRL (R$) — Brazilian Real",
+        "chf": "CHF — Swiss Franc"
       }
     },
     "tariff_mode": {

@@ -27,7 +27,7 @@ Ce dépôt est structuré pour passer automatiquement **Home Assistant `hassfest
 │       ├── time.py
 │       ├── services.yaml
 │       ├── icons.json
-│       ├── brand/                # icon.png, icon@2x.png, dark_icon.png, logo.png
+│       ├── brand/                # icon(.png/@2x), dark_icon(.png/@2x), logo(.png/@2x), dark_logo(.png/@2x)
 │       ├── strings.json
 │       ├── translations/         # fr, en, es, it, ja, zh-Hans, pt
 │       └── frontend/             # carte Lovelace & panneau JS
@@ -56,5 +56,5 @@ pytest -v tests
 ## Notes `hassfest` & HACS
 
 - Dans `manifest.json`, seules les clés reconnues par Home Assistant sont autorisées, triées par ordre alphabétique après `domain` et `name`.
-- Toutes les clés présentes dans `translations/*.json` doivent correspondre à `strings.json`.
-- Les icônes officielles (`brand/icon.png`, `brand/icon@2x.png`, `brand/logo.png`) peuvent aussi être soumises sur `home-assistant/brands` avec le domaine `daze_hc_planner`.
+- Toutes les clés de traduction (`strings.json` et `translations/*.json`) doivent respecter `^[a-z0-9][a-z0-9-_]*[a-z0-9]$|^[a-z0-9]$` (en minuscules uniquement) et être strictement alignées.
+- Depuis **Home Assistant 2026.3**, les icônes et logos locaux dans `custom_components/daze_hc_planner/brand/` (avec transparence PNG RGBA) sont servis automatiquement par Home Assistant une fois l'intégration installée (`/api/brands/integration/daze_hc_planner/icon.png`). Le dépôt central `home-assistant/brands` n'accepte plus les intégrations personnalisées.

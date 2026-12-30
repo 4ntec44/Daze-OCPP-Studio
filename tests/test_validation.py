@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -78,6 +79,11 @@ def test_translations_match_strings() -> None:
     strings_data = json.loads(strings_path.read_text(encoding="utf-8"))
     expected_keys = _collect_key_paths(strings_data)
 
+    key_pattern = re.compile(r"^[a-z0-9][a-z0-9-_]*[a-z0-9]$|^[a-z0-9]$")
+    for path in sorted(expected_keys):
+        leaf = path.split(".")[-1]
+        assert key_pattern.match(leaf), f"Clé de traduction invalide pour hassfest : {path}"
+
     translations_dir = COMPONENT_DIR / "translations"
     assert translations_dir.is_dir(), "Dossier translations/ manquant"
 
@@ -115,7 +121,11 @@ def test_brand_and_repo_images_present() -> None:
         COMPONENT_DIR / "brand" / "icon.png",
         COMPONENT_DIR / "brand" / "icon@2x.png",
         COMPONENT_DIR / "brand" / "dark_icon.png",
+        COMPONENT_DIR / "brand" / "dark_icon@2x.png",
         COMPONENT_DIR / "brand" / "logo.png",
+        COMPONENT_DIR / "brand" / "logo@2x.png",
+        COMPONENT_DIR / "brand" / "dark_logo.png",
+        COMPONENT_DIR / "brand" / "dark_logo@2x.png",
     ]
     for asset in expected_assets:
         assert asset.is_file() and asset.stat().st_size > 1000, f"Image manquante ou vide : {asset}"

@@ -17,7 +17,7 @@ from .const import DOMAIN
 
 TEMPO_STORE_KEY = f"{DOMAIN}.tempo_colors"
 TEMPO_STORE_VERSION = 1
-CURRENCY_SYMBOLS = {"EUR": "€", "CHF": "CHF", "GBP": "£", "USD": "$", "JPY": "¥", "CNY": "¥", "BRL": "R$"}
+CURRENCY_SYMBOLS = {"eur": "€", "chf": "CHF", "gbp": "£", "usd": "$", "jpy": "¥", "cny": "¥", "brl": "R$"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -153,8 +153,9 @@ def resolve_tariff(
     now_dt: datetime,
 ) -> TariffResolution:
     """Résout le tarif courant et l'état Heures Creuses."""
-    currency = str(cfg.get("currency", "EUR"))
-    symbol = CURRENCY_SYMBOLS.get(currency, currency)
+    currency_key = str(cfg.get("currency", "eur")).strip().lower()
+    currency = currency_key.upper()
+    symbol = CURRENCY_SYMBOLS.get(currency_key, currency)
     mode = str(cfg.get("tariff_mode", "tou"))
 
     if mode == "fixed":

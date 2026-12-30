@@ -202,7 +202,7 @@ Ce dépôt est structuré pour passer automatiquement **Home Assistant \`hassfes
 │       ├── time.py
 │       ├── services.yaml
 │       ├── icons.json
-│       ├── brand/                # icon.png, icon@2x.png, dark_icon.png, logo.png
+│       ├── brand/                # icon(.png/@2x), dark_icon(.png/@2x), logo(.png/@2x), dark_logo(.png/@2x)
 │       ├── strings.json
 │       ├── translations/         # fr, en, es, it, ja, zh-Hans, pt
 │       └── frontend/             # carte Lovelace & panneau JS
@@ -231,14 +231,15 @@ pytest -v tests
 ## Notes \`hassfest\` & HACS
 
 - Dans \`manifest.json\`, seules les clés reconnues par Home Assistant sont autorisées, triées par ordre alphabétique après \`domain\` et \`name\`.
-- Toutes les clés présentes dans \`translations/*.json\` doivent correspondre à \`strings.json\`.
-- Les icônes officielles (\`brand/icon.png\`, \`brand/icon@2x.png\`, \`brand/logo.png\`) peuvent aussi être soumises sur \`home-assistant/brands\` avec le domaine \`${domain}\`.
+- Toutes les clés de traduction (\`strings.json\` et \`translations/*.json\`) doivent respecter \`^[a-z0-9][a-z0-9-_]*[a-z0-9]$|^[a-z0-9]$\` (en minuscules uniquement) et être strictement alignées.
+- Depuis **Home Assistant 2026.3**, les icônes et logos locaux dans \`${basePath}/brand/\` (avec transparence PNG RGBA) sont servis automatiquement par Home Assistant une fois l'intégration installée (\`/api/brands/integration/${domain}/icon.png\`). Le dépôt central \`home-assistant/brands\` n'accepte plus les intégrations personnalisées.
 `;
 
   const testValidationPy = `"""Tests de conformité structurelle pour hassfest et HACS (${domain})."""
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -315,6 +316,11 @@ def test_translations_match_strings() -> None:
     strings_data = json.loads(strings_path.read_text(encoding="utf-8"))
     expected_keys = _collect_key_paths(strings_data)
 
+    key_pattern = re.compile(r"^[a-z0-9][a-z0-9-_]*[a-z0-9]$|^[a-z0-9]$")
+    for path in sorted(expected_keys):
+        leaf = path.split(".")[-1]
+        assert key_pattern.match(leaf), f"Clé de traduction invalide pour hassfest : {path}"
+
     translations_dir = COMPONENT_DIR / "translations"
     assert translations_dir.is_dir(), "Dossier translations/ manquant"
 
@@ -352,7 +358,11 @@ def test_brand_and_repo_images_present() -> None:
         COMPONENT_DIR / "brand" / "icon.png",
         COMPONENT_DIR / "brand" / "icon@2x.png",
         COMPONENT_DIR / "brand" / "dark_icon.png",
+        COMPONENT_DIR / "brand" / "dark_icon@2x.png",
         COMPONENT_DIR / "brand" / "logo.png",
+        COMPONENT_DIR / "brand" / "logo@2x.png",
+        COMPONENT_DIR / "brand" / "dark_logo.png",
+        COMPONENT_DIR / "brand" / "dark_logo@2x.png",
     ]
     for asset in expected_assets:
         assert asset.is_file() and asset.stat().st_size > 1000, f"Image manquante ou vide : {asset}"
@@ -533,6 +543,15 @@ Toutes les modifications notables de **${integrationName}** (\`${domain}\`) sont
       assetUrl: '/repo-assets/brand_logo.png',
     },
     {
+      path: `${basePath}/brand/logo@2x.png`,
+      filename: 'logo@2x.png',
+      language: 'image',
+      category: 'assets',
+      description: 'Logo Home Assistant Brands Retina (1024×512 PNG)',
+      content: 'Fichier binaire PNG (inclus dans le ZIP et sur GitHub).',
+      assetUrl: '/repo-assets/brand_logo@2x.png',
+    },
+    {
       path: `${basePath}/brand/dark_logo.png`,
       filename: 'dark_logo.png',
       language: 'image',
@@ -540,6 +559,15 @@ Toutes les modifications notables de **${integrationName}** (\`${domain}\`) sont
       description: 'Logo sombre Home Assistant Brands (512×256 PNG)',
       content: 'Fichier binaire PNG (inclus dans le ZIP et sur GitHub).',
       assetUrl: '/repo-assets/brand_dark_logo.png',
+    },
+    {
+      path: `${basePath}/brand/dark_logo@2x.png`,
+      filename: 'dark_logo@2x.png',
+      language: 'image',
+      category: 'assets',
+      description: 'Logo sombre Home Assistant Brands Retina (1024×512 PNG)',
+      content: 'Fichier binaire PNG (inclus dans le ZIP et sur GitHub).',
+      assetUrl: '/repo-assets/brand_dark_logo@2x.png',
     },
     {
       path: `tests/__init__.py`,
