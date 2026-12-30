@@ -219,9 +219,7 @@ def _fetch_recorder_history(
             try:
                 val = float(st.state)
                 unit = str(st.attributes.get("unit_of_measurement", "")).lower()
-                if unit == "w":
-                    val /= 1000.0
-                elif unit != "kw" and val > 50:
+                if unit == "w" or (unit != "kw" and val > 50):
                     val /= 1000.0
                 power_points.append(round(max(0.0, val), 2))
             except (ValueError, AttributeError):
