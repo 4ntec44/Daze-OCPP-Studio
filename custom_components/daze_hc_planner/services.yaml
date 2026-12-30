@@ -1,11 +1,32 @@
 refresh_plan:
   name: Forcer la réévaluation du plan
-  description: Recalcule immédiatement le créneau HC/HP et transmet la consigne à la borne Daze via lbbrhzn/ocpp.
+  description: Recalcule immédiatement le créneau HC/HP et transmet la consigne à la ou les bornes Daze via lbbrhzn/ocpp.
+  fields:
+    cpid:
+      name: ChargePointID (optionnel)
+      description: Cible une borne précise (laisser vide pour appliquer à toutes les bornes configurées).
+      example: daze_home
+      selector:
+        text:
 
 clear_ocpp_profile:
   name: Purger les profils OCPP
   description: Appelle ocpp.clear_profile pour débloquer une borne Daze figée à 0 A ou 7 A.
+  fields:
+    cpid:
+      name: ChargePointID (optionnel)
+      description: Cible une borne précise (laisser vide pour appliquer à toutes les bornes configurées).
+      example: daze_home
+      selector:
+        text:
 
 apply_daily_schedule:
   name: Envoyer le planning quotidien autonome
   description: Pousse un TxDefaultProfile OCPP 1.6 récurrent (24h) directement dans la borne Daze.
+  fields:
+    cpid:
+      name: ChargePointID (optionnel)
+      description: Cible une borne précise (laisser vide pour appliquer à toutes les bornes configurées).
+      example: daze_home
+      selector:
+        text:

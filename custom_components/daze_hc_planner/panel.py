@@ -16,7 +16,10 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     CHARGE_MODES,
+    CONF_BATTERY_CAPACITY_KWH,
     CONF_CARD_COMPACT,
+    CONF_CHARGING_EFFICIENCY,
+    CONF_CURRENT_SOC,
     CONF_DASHBOARD_LANGUAGE,
     CONF_DASHBOARD_THEME,
     CONF_DEPARTURE_TIME,
@@ -29,12 +32,16 @@ from .const import (
     CONF_HC_START_2,
     CONF_HP_FALLBACK_AMPS,
     CONF_PANEL_TITLE,
+    CONF_PLUG_IN_TIME,
+    CONF_PRICE_HC,
+    CONF_PRICE_HP,
     CONF_SHOW_CHART,
     CONF_SHOW_DIAGNOSTICS,
     CONF_SHOW_HISTORY,
     CONF_SHOW_PHASES,
     CONF_SHOW_SESSION_STATS,
     CONF_TARGET_ENERGY_KWH,
+    CONF_TARGET_SOC,
     DOMAIN,
     MODE_PAUSED,
     OCPP_STATUS_CHARGING,
@@ -44,7 +51,7 @@ STATIC_URL = f"/{DOMAIN}_static"
 PANEL_URL = f"{DOMAIN.replace('_', '-')}"
 PANEL_JS = "daze_hc_planner-panel.js"
 CARD_JS = "daze_hc_planner-card.js"
-ASSET_VERSION = "0.0.4"
+ASSET_VERSION = "0.0.5"
 
 
 def _parse_hhmm(raw: Any) -> time | None:
@@ -246,7 +253,9 @@ async def ws_get_state(
     """Retourne l'état agrégé complet de toutes les bornes Daze OCPP configurées."""
     chargers = []
     for entry in hass.config_entries.async_entries(DOMAIN):
-        coord = entry.runtime_data
+        coord = getattr(entry, "runtime_data", None)
+        if coord is None:
+            continue
         cfg = {**entry.data, **entry.options}
         data = dict(coord.data or {})
         power_eid = coord.entities.get("power")
@@ -261,6 +270,7 @@ async def ws_get_state(
         chargers.append(
             {
                 "entry_id": entry.entry_id,
+                "title": entry.title,
                 "cpid": coord.cpid,
                 "connector_id": coord.connector_id,
                 "control_strategy": coord.control_strategy,
@@ -273,6 +283,11 @@ async def ws_get_state(
                 "hc_amps": coord.hc_amps,
                 "hp_fallback_amps": coord.hp_fallback_amps,
                 "target_energy_kwh": coord.target_energy_kwh,
+                "battery_capacity_kwh": coord.battery_capacity_kwh,
+                "current_soc": coord.current_soc,
+                "target_soc": coord.target_soc,
+                "plug_in_time": coord.plug_in_time,
+                "charging_efficiency": coord.charging_efficiency,
                 "price_hc": coord.price_hc,
                 "price_hp": coord.price_hp,
                 "tariff_mode": str(cfg.get("tariff_mode", "tou")),
@@ -403,10 +418,17 @@ async def ws_send_action(
         vol.Optional("hc_start_2"): str,
         vol.Optional("hc_end_2"): str,
         vol.Optional("departure_time"): str,
+        vol.Optional("plug_in_time"): str,
         vol.Optional("mode"): vol.In(CHARGE_MODES),
         vol.Optional("hc_amps"): vol.Coerce(float),
         vol.Optional("hp_fallback_amps"): vol.Coerce(float),
         vol.Optional("target_energy_kwh"): vol.Coerce(float),
+        vol.Optional("battery_capacity_kwh"): vol.Coerce(float),
+        vol.Optional("current_soc"): vol.Coerce(int),
+        vol.Optional("target_soc"): vol.Coerce(int),
+        vol.Optional("charging_efficiency"): vol.Coerce(float),
+        vol.Optional("price_hc"): vol.Coerce(float),
+        vol.Optional("price_hp"): vol.Coerce(float),
         vol.Optional("enabled"): bool,
         vol.Optional("allow_hp_fallback"): bool,
     }
@@ -454,6 +476,12 @@ async def ws_update_planner(
         if parsed is not None:
             coord.departure_time = parsed
             new_options[CONF_DEPARTURE_TIME] = parsed.strftime("%H:%M")
+    if "plug_in_time" in msg:
+        parsed = _parse_hhmm(msg["plug_in_time"])
+        if parsed is not None:
+            plug_str = parsed.strftime("%H:%M")
+            coord.plug_in_time = plug_str
+            new_options[CONF_PLUG_IN_TIME] = plug_str
     if "mode" in msg:
         coord.mode = msg["mode"]
     if "hc_amps" in msg:
@@ -468,6 +496,28 @@ async def ws_update_planner(
         target = max(0.0, min(150.0, float(msg["target_energy_kwh"])))
         coord.target_energy_kwh = target
         new_options[CONF_TARGET_ENERGY_KWH] = round(target, 1)
+    if "battery_capacity_kwh" in msg:
+        cap = max(10.0, min(200.0, float(msg["battery_capacity_kwh"])))
+        coord.battery_capacity_kwh = round(cap, 1)
+        new_options[CONF_BATTERY_CAPACITY_KWH] = coord.battery_capacity_kwh
+    if "current_soc" in msg:
+        soc = max(0, min(99, int(msg["current_soc"])))
+        coord.current_soc = soc
+        new_options[CONF_CURRENT_SOC] = soc
+    if "target_soc" in msg:
+        tsoc = max(1, min(100, int(msg["target_soc"])))
+        coord.target_soc = tsoc
+        new_options[CONF_TARGET_SOC] = tsoc
+    if "charging_efficiency" in msg:
+        eff = max(0.5, min(1.0, float(msg["charging_efficiency"])))
+        coord.charging_efficiency = round(eff, 2)
+        new_options[CONF_CHARGING_EFFICIENCY] = coord.charging_efficiency
+    if "price_hc" in msg:
+        coord.price_hc = max(0.0, float(msg["price_hc"]))
+        new_options[CONF_PRICE_HC] = coord.price_hc
+    if "price_hp" in msg:
+        coord.price_hp = max(0.0, float(msg["price_hp"]))
+        new_options[CONF_PRICE_HP] = coord.price_hp
     if "enabled" in msg:
         coord.enabled = bool(msg["enabled"])
     if "allow_hp_fallback" in msg:

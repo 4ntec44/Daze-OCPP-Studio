@@ -80,7 +80,7 @@ export function generateIntegrationFiles(config: DazeIntegrationConfig): Generat
       iot_class: 'local_push',
       issue_tracker: 'https://github.com/lbbrhzn/ocpp/issues',
       requirements: [],
-      version: '0.0.4',
+      version: '0.0.5',
     },
     null,
     2,
@@ -254,6 +254,19 @@ DEFAULT_SHOW_DIAGNOSTICS = ${config.showDashboardDiagnostics ? 'True' : 'False'}
 DEFAULT_PANEL_TITLE = "${config.panelTitle}"
 DEFAULT_DASHBOARD_THEME = "${config.dashboardTheme}"
 DEFAULT_DASHBOARD_LANGUAGE = "${config.dashboardLanguage}"
+
+# Paramètres véhicule / simulateur du planificateur
+CONF_BATTERY_CAPACITY_KWH = "battery_capacity_kwh"
+CONF_CURRENT_SOC = "current_soc"
+CONF_TARGET_SOC = "target_soc"
+CONF_PLUG_IN_TIME = "plug_in_time"
+CONF_CHARGING_EFFICIENCY = "charging_efficiency"
+
+DEFAULT_BATTERY_CAPACITY_KWH = ${config.batteryCapacityKwh}
+DEFAULT_CURRENT_SOC = ${config.currentSoc}
+DEFAULT_TARGET_SOC = ${config.targetSoc}
+DEFAULT_PLUG_IN_TIME = "${config.plugInTime}"
+DEFAULT_CHARGING_EFFICIENCY = ${config.chargingEfficiency}
 `;
 
   const initPy = `"""Point d'entrée de l'intégration ${config.integrationName}."""
@@ -263,6 +276,7 @@ import logging
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.helpers import entity_registry as er
 
 from .const import (
     DEFAULT_ENABLE_SIDEBAR_PANEL,
@@ -283,6 +297,21 @@ _LOGGER = logging.getLogger(__name__)
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Initialiser ${config.integrationName} (pattern moderne entry.runtime_data)."""
     await async_load_tempo_cache(hass)
+
+    ent_reg = er.async_get(hass)
+    legacy_unique_ids = {
+        f"{entry.entry_id}_hc_start_1",
+        f"{entry.entry_id}_hc_end_1",
+        f"{entry.entry_id}_hc_start_2",
+        f"{entry.entry_id}_hc_end_2",
+    }
+    for reg_entry in er.async_entries_for_config_entry(ent_reg, entry.entry_id):
+        if (
+            reg_entry.platform == DOMAIN
+            and reg_entry.domain == "time"
+            and reg_entry.unique_id in legacy_unique_ids
+        ):
+            ent_reg.async_remove(reg_entry.entity_id)
 
     coordinator = DazeHcCoordinator(hass, entry)
     await coordinator.async_setup()
@@ -312,10 +341,13 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Décharger proprement l'intégration."""
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unload_ok:
-        coordinator: DazeHcCoordinator = hass.data[DOMAIN].pop(entry.entry_id)
-        await coordinator.async_shutdown()
+        coordinator = hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
+        if isinstance(coordinator, DazeHcCoordinator):
+            await coordinator.async_shutdown()
 
-    active_entries = [k for k in hass.data.get(DOMAIN, {}) if not k.startswith("_")]
+    active_entries = [
+        v for v in hass.data.get(DOMAIN, {}).values() if isinstance(v, DazeHcCoordinator)
+    ]
     if not active_entries:
         hass.services.async_remove(DOMAIN, SERVICE_REFRESH_PLAN)
         hass.services.async_remove(DOMAIN, SERVICE_CLEAR_OCPP_PROFILE)
@@ -329,21 +361,47 @@ async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> Non
     await hass.config_entries.async_reload(entry.entry_id)
 
 
+def _iter_coordinators(
+    hass: HomeAssistant,
+    target_cpid: str | None = None,
+    target_entry_id: str | None = None,
+) -> list[DazeHcCoordinator]:
+    """Retourne les coordinateurs actifs (filtrés optionnellement par cpid ou entry_id)."""
+    wanted_cpid = target_cpid.strip().lower() if isinstance(target_cpid, str) and target_cpid.strip() else None
+    wanted_entry = target_entry_id.strip() if isinstance(target_entry_id, str) and target_entry_id.strip() else None
+    coords: list[DazeHcCoordinator] = []
+    for value in hass.data.get(DOMAIN, {}).values():
+        if not isinstance(value, DazeHcCoordinator):
+            continue
+        if wanted_entry and value.entry.entry_id != wanted_entry:
+            continue
+        if wanted_cpid and value.cpid.strip().lower() != wanted_cpid:
+            continue
+        coords.append(value)
+    return coords
+
+
 def _async_register_services(hass: HomeAssistant) -> None:
-    """Enregistrer les services de diagnostic et de planification OCPP."""
+    """Enregistrer les services de diagnostic et de planification OCPP (multi-bornes)."""
     if hass.services.has_service(DOMAIN, SERVICE_REFRESH_PLAN):
         return
 
     async def handle_refresh_plan(call: ServiceCall) -> None:
-        for coordinator in hass.data.get(DOMAIN, {}).values():
+        for coordinator in _iter_coordinators(
+            hass, call.data.get("cpid"), call.data.get("entry_id")
+        ):
             await coordinator.async_evaluate_and_apply(force=True)
 
     async def handle_clear_profile(call: ServiceCall) -> None:
-        for coordinator in hass.data.get(DOMAIN, {}).values():
+        for coordinator in _iter_coordinators(
+            hass, call.data.get("cpid"), call.data.get("entry_id")
+        ):
             await coordinator.async_clear_ocpp_profiles()
 
     async def handle_apply_daily_schedule(call: ServiceCall) -> None:
-        for coordinator in hass.data.get(DOMAIN, {}).values():
+        for coordinator in _iter_coordinators(
+            hass, call.data.get("cpid"), call.data.get("entry_id")
+        ):
             await coordinator.async_push_daily_tx_default_profile()
 
     hass.services.async_register(DOMAIN, SERVICE_REFRESH_PLAN, handle_refresh_plan)
@@ -357,6 +415,7 @@ def _async_register_services(hass: HomeAssistant) -> None:
 from __future__ import annotations
 
 import logging
+import re
 from datetime import datetime, time, timedelta
 from typing import Any
 
@@ -375,10 +434,13 @@ from homeassistant.util import dt as dt_util
 from .const import (
     CONF_ALLOW_HP_FALLBACK,
     CONF_AVAILABILITY_FALLBACK,
+    CONF_BATTERY_CAPACITY_KWH,
+    CONF_CHARGING_EFFICIENCY,
     CONF_CLEAR_PROFILE_ON_STOP,
     CONF_CONNECTOR_ID,
     CONF_CONTROL_STRATEGY,
     CONF_CPID,
+    CONF_CURRENT_SOC,
     CONF_DEPARTURE_TIME,
     CONF_EXTERNAL_TARIFF_ENTITY,
     CONF_FORCE_BOOST,
@@ -391,18 +453,23 @@ from .const import (
     CONF_MAX_AMPS,
     CONF_MIN_AMPS,
     CONF_PHASES,
+    CONF_PLUG_IN_TIME,
     CONF_PRICE_HC,
     CONF_PRICE_HP,
     CONF_SCHEDULER_ENABLED,
     CONF_TARGET_ENERGY_KWH,
+    CONF_TARGET_SOC,
     CONF_USE_TX_DEFAULT_PROFILE,
     CONF_VOLTAGE,
     DEFAULT_ALLOW_HP_FALLBACK,
     DEFAULT_AVAILABILITY_FALLBACK,
+    DEFAULT_BATTERY_CAPACITY_KWH,
+    DEFAULT_CHARGING_EFFICIENCY,
     DEFAULT_CLEAR_PROFILE_ON_STOP,
     DEFAULT_CONNECTOR_ID,
     DEFAULT_CONTROL_STRATEGY,
     DEFAULT_CPID,
+    DEFAULT_CURRENT_SOC,
     DEFAULT_DEPARTURE_TIME,
     DEFAULT_EXTERNAL_TARIFF_ENTITY,
     DEFAULT_FORCE_BOOST,
@@ -415,10 +482,12 @@ from .const import (
     DEFAULT_MAX_AMPS,
     DEFAULT_MIN_AMPS,
     DEFAULT_PHASES,
+    DEFAULT_PLUG_IN_TIME,
     DEFAULT_PRICE_HC,
     DEFAULT_PRICE_HP,
     DEFAULT_SCHEDULER_ENABLED,
     DEFAULT_TARGET_ENERGY_KWH,
+    DEFAULT_TARGET_SOC,
     DEFAULT_USE_TX_DEFAULT_PROFILE,
     DEFAULT_VOLTAGE,
     DOMAIN,
@@ -523,6 +592,15 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.departure_time: time = (
             _parse_hhmm(cfg.get(CONF_DEPARTURE_TIME, DEFAULT_DEPARTURE_TIME)) or time(7, 30)
         )
+        self.battery_capacity_kwh: float = float(
+            cfg.get(CONF_BATTERY_CAPACITY_KWH, DEFAULT_BATTERY_CAPACITY_KWH)
+        )
+        self.current_soc: int = int(cfg.get(CONF_CURRENT_SOC, DEFAULT_CURRENT_SOC))
+        self.target_soc: int = int(cfg.get(CONF_TARGET_SOC, DEFAULT_TARGET_SOC))
+        self.plug_in_time: str = str(cfg.get(CONF_PLUG_IN_TIME, DEFAULT_PLUG_IN_TIME))
+        self.charging_efficiency: float = float(
+            cfg.get(CONF_CHARGING_EFFICIENCY, DEFAULT_CHARGING_EFFICIENCY)
+        )
 
         # Suivi de session et anti-spam OCPP
         self._session_start_kwh: float | None = None
@@ -535,20 +613,41 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.entities: dict[str, str | None] = {}
 
     def _resolve_ocpp_entity(self, domain: str, suffix: str) -> str | None:
-        """Retrouve dynamiquement l'entity_id lbbrhzn/ocpp correspondant au CPID."""
-        candidate = f"{domain}.{self.cpid.lower()}_{suffix}"
-        if self.hass.states.get(candidate) is not None:
-            return candidate
+        """Retrouve dynamiquement l'entity_id lbbrhzn/ocpp sans collision entre plusieurs bornes."""
+        cpid_clean = re.sub(r"[^a-z0-9]+", "_", self.cpid.lower()).strip("_")
+        conn_candidates = [
+            f"{domain}.{cpid_clean}_{suffix}",
+        ]
+        if self.connector_id > 1:
+            conn_candidates = [
+                f"{domain}.{cpid_clean}_{suffix}_{self.connector_id}",
+                f"{domain}.{cpid_clean}_connector_{self.connector_id}_{suffix}",
+                f"{domain}.{cpid_clean}_{self.connector_id}_{suffix}",
+                *conn_candidates,
+            ]
+        for candidate in conn_candidates:
+            if self.hass.states.get(candidate) is not None:
+                return candidate
 
         registry = er.async_get(self.hass)
-        cpid_lower = self.cpid.lower()
+        cpid_pattern = re.compile(rf"(?:^|[._]){re.escape(cpid_clean)}(?:_|$)")
+        suffix_pattern = re.compile(rf"_{re.escape(suffix)}(?:_|$)")
+        matches: list[str] = []
         for entry in registry.entities.values():
             if entry.platform != OCPP_DOMAIN or entry.domain != domain:
                 continue
             eid = entry.entity_id.lower()
-            if cpid_lower in eid and suffix in eid:
-                return entry.entity_id
-        return candidate
+            if cpid_pattern.search(eid) and suffix_pattern.search(eid):
+                matches.append(entry.entity_id)
+
+        if self.connector_id > 1 and matches:
+            conn_marker = f"_{self.connector_id}"
+            for eid in matches:
+                if eid.endswith(conn_marker) or f"connector_{self.connector_id}" in eid.lower():
+                    return eid
+        if matches:
+            return matches[0]
+        return conn_candidates[0]
 
     def discover_ocpp_entities(self) -> None:
         """Rafraîchir la cartographie des entités exposées par lbbrhzn/ocpp."""
@@ -1242,16 +1341,33 @@ class DazeHcConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
-        """Étape 1 : Connexion borne OCPP et caractéristiques (les horaires HC se règlent dans le planificateur)."""
+        """Étape 1 : Connexion borne OCPP et caractéristiques (multi-bornes supporté)."""
         if user_input is not None:
-            await self.async_set_unique_id(user_input[CONF_CPID])
+            cpid = str(user_input[CONF_CPID]).strip()
+            connector_id = int(user_input.get(CONF_CONNECTOR_ID, DEFAULT_CONNECTOR_ID))
+            unique_id = cpid if connector_id == 1 else f"{cpid}_{connector_id}"
+            await self.async_set_unique_id(unique_id)
             self._abort_if_unique_id_configured()
-            self._user_data = dict(user_input)
+            cleaned_input = dict(user_input)
+            cleaned_input[CONF_CPID] = cpid
+            cleaned_input[CONF_CONNECTOR_ID] = connector_id
+            self._user_data = cleaned_input
             return await self.async_step_dashboard()
+
+        existing_entries = self._async_current_entries()
+        existing_cpids = {
+            str(e.data.get(CONF_CPID, "")).strip().lower() for e in existing_entries
+        }
+        suggested_cpid = DEFAULT_CPID
+        if suggested_cpid.lower() in existing_cpids:
+            idx = len(existing_entries) + 1
+            while f"{DEFAULT_CPID}_{idx}".lower() in existing_cpids:
+                idx += 1
+            suggested_cpid = f"{DEFAULT_CPID}_{idx}"
 
         schema = vol.Schema(
             {
-                vol.Required(CONF_CPID, default=DEFAULT_CPID): selector.TextSelector(),
+                vol.Required(CONF_CPID, default=suggested_cpid): selector.TextSelector(),
                 vol.Required(CONF_CONNECTOR_ID, default=DEFAULT_CONNECTOR_ID): selector.NumberSelector(
                     selector.NumberSelectorConfig(min=1, max=4, step=1, mode=selector.NumberSelectorMode.BOX)
                 ),
@@ -1278,8 +1394,11 @@ class DazeHcConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         """Étape 2 : Options du panneau latéral généré et de la carte Lovelace."""
         if user_input is not None:
             combined = {**self._user_data, **user_input}
+            cpid = str(combined[CONF_CPID]).strip()
+            conn = int(combined.get(CONF_CONNECTOR_ID, DEFAULT_CONNECTOR_ID))
+            title = f"Daze Home ({cpid})" if conn == 1 else f"Daze Home ({cpid} #{conn})"
             return self.async_create_entry(
-                title=f"Daze Home ({combined[CONF_CPID]})",
+                title=title,
                 data=combined,
             )
 
@@ -1618,9 +1737,14 @@ class _BaseDazeSwitch(CoordinatorEntity[DazeHcCoordinator], SwitchEntity, Restor
         super().__init__(coordinator)
         self._attr_unique_id = f"{entry.entry_id}_{key}"
         self._attr_name = name
+        device_label = (
+            f"Daze HC ({coordinator.cpid})"
+            if coordinator.connector_id == 1
+            else f"Daze HC ({coordinator.cpid} #{coordinator.connector_id})"
+        )
         self._attr_device_info = {
             "identifiers": {(DOMAIN, entry.entry_id)},
-            "name": f"Daze HC ({coordinator.cpid})",
+            "name": device_label,
             "manufacturer": "Daze",
             "model": "Dazebox Home (OCPP 1.6)",
         }
@@ -1715,9 +1839,14 @@ class _BaseDazeNumber(CoordinatorEntity[DazeHcCoordinator], NumberEntity):
         super().__init__(coordinator)
         self._attr_unique_id = f"{entry.entry_id}_{key}"
         self._attr_name = name
+        device_label = (
+            f"Daze HC ({coordinator.cpid})"
+            if coordinator.connector_id == 1
+            else f"Daze HC ({coordinator.cpid} #{coordinator.connector_id})"
+        )
         self._attr_device_info = {
             "identifiers": {(DOMAIN, entry.entry_id)},
-            "name": f"Daze HC ({coordinator.cpid})",
+            "name": device_label,
             "manufacturer": "Daze",
             "model": "Dazebox Home (OCPP 1.6)",
         }
@@ -1803,9 +1932,14 @@ class DazeChargeModeSelect(CoordinatorEntity[DazeHcCoordinator], SelectEntity):
     def __init__(self, coordinator: DazeHcCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
         self._attr_unique_id = f"{entry.entry_id}_charge_mode"
+        device_label = (
+            f"Daze HC ({coordinator.cpid})"
+            if coordinator.connector_id == 1
+            else f"Daze HC ({coordinator.cpid} #{coordinator.connector_id})"
+        )
         self._attr_device_info = {
             "identifiers": {(DOMAIN, entry.entry_id)},
-            "name": f"Daze HC ({coordinator.cpid})",
+            "name": device_label,
             "manufacturer": "Daze",
             "model": "Dazebox Home (OCPP 1.6)",
         }
@@ -1900,9 +2034,14 @@ class DazeSimpleSensor(CoordinatorEntity[DazeHcCoordinator], SensorEntity):
         self._attr_native_unit_of_measurement = unit
         self._attr_device_class = device_class
         self._attr_state_class = state_class
+        device_label = (
+            f"Daze HC ({coordinator.cpid})"
+            if coordinator.connector_id == 1
+            else f"Daze HC ({coordinator.cpid} #{coordinator.connector_id})"
+        )
         self._attr_device_info = {
             "identifiers": {(DOMAIN, entry.entry_id)},
-            "name": f"Daze HC ({coordinator.cpid})",
+            "name": device_label,
             "manufacturer": "Daze",
             "model": "Dazebox Home (OCPP 1.6)",
         }
@@ -1968,9 +2107,14 @@ class DazeTimeEntity(CoordinatorEntity[DazeHcCoordinator], TimeEntity):
         self._attr_key = attr_name
         self._attr_unique_id = f"{entry.entry_id}_{attr_name}"
         self._attr_name = name
+        device_label = (
+            f"Daze HC ({coordinator.cpid})"
+            if coordinator.connector_id == 1
+            else f"Daze HC ({coordinator.cpid} #{coordinator.connector_id})"
+        )
         self._attr_device_info = {
             "identifiers": {(DOMAIN, entry.entry_id)},
-            "name": f"Daze HC ({coordinator.cpid})",
+            "name": device_label,
             "manufacturer": "Daze",
             "model": "Dazebox Home (OCPP 1.6)",
         }
@@ -1987,15 +2131,36 @@ class DazeTimeEntity(CoordinatorEntity[DazeHcCoordinator], TimeEntity):
 
   const servicesYaml = `refresh_plan:
   name: Forcer la réévaluation du plan
-  description: Recalcule immédiatement le créneau HC/HP et transmet la consigne à la borne Daze via lbbrhzn/ocpp.
+  description: Recalcule immédiatement le créneau HC/HP et transmet la consigne à la ou les bornes Daze via lbbrhzn/ocpp.
+  fields:
+    cpid:
+      name: ChargePointID (optionnel)
+      description: Cible une borne précise (laisser vide pour appliquer à toutes les bornes configurées).
+      example: daze_home
+      selector:
+        text:
 
 clear_ocpp_profile:
   name: Purger les profils OCPP
   description: Appelle ocpp.clear_profile pour débloquer une borne Daze figée à 0 A ou 7 A.
+  fields:
+    cpid:
+      name: ChargePointID (optionnel)
+      description: Cible une borne précise (laisser vide pour appliquer à toutes les bornes configurées).
+      example: daze_home
+      selector:
+        text:
 
 apply_daily_schedule:
   name: Envoyer le planning quotidien autonome
   description: Pousse un TxDefaultProfile OCPP 1.6 récurrent (24h) directement dans la borne Daze.
+  fields:
+    cpid:
+      name: ChargePointID (optionnel)
+      description: Cible une borne précise (laisser vide pour appliquer à toutes les bornes configurées).
+      example: daze_home
+      selector:
+        text:
 `;
 
   const exampleAutomationObj = {
@@ -2058,7 +2223,7 @@ apply_daily_schedule:
   <img src="./images/logo.png" alt="${config.integrationName}" width="100%" />
 </p>
 
-# ${config.integrationName} (\`${domain}\`) — v0.0.4
+# ${config.integrationName} (\`${domain}\`) — v0.0.5
 
 Intégration personnalisée Home Assistant pour piloter une borne **Daze Home (OCPP 1.6)** en local via **[` + '`lbbrhzn/ocpp`' + `](https://github.com/lbbrhzn/ocpp)** avec tableau de bord complet à **4 onglets**, suivi tarifaire multi-modes (**HP/HC**, **EDF Tempo**, fixe, externe) et planificateur interactif 24h.
 
@@ -2068,15 +2233,15 @@ Intégration personnalisée Home Assistant pour piloter une borne **Daze Home (O
 
 ## Fonctionnalités principales
 
-- **Pilotage local OCPP 1.6 sans cloud** : communication découplée par le bus Home Assistant (\`after_dependencies: ["ocpp", "recorder"]\`).
+- **Pilotage local OCPP 1.6 & multi-bornes sans cloud** : prise en charge native de plusieurs bornes Daze (ou multi-connecteurs) via le bus Home Assistant (\`after_dependencies: ["ocpp", "recorder"]\`), avec ciblage optionnel \`cpid\` sur les services.
 - **Protection OCPP & mémoire flash** : envoi de \`TxProfile\` uniquement en charge active avec repli automatique (\`limit_amps\` → \`conn_id=0\` → \`maximum_current\`), sans envoi superflu véhicule débranché et avec capture sûre des rejets (\`Rejected\`), cooldown \`60 s\` et hystérésis ≥ \`1 A\`.
-- **Tableau de bord latéral à 4 onglets (\`/${panelUrlPath}\`)** :
-  - **Aperçu** : jauge de puissance en direct, KPI session/consigne/prochaine HC, commandes rapides, courbe 30 min et détail L1/L2/L3.
+- **Tableau de bord latéral à 4 onglets (\`/${panelUrlPath}\`) avec barre multi-bornes** :
+  - **Aperçu** : sélecteur/flotte multi-bornes en direct, jauge de puissance, KPI session/consigne/prochaine HC, commandes rapides, courbe 30 min et détail L1/L2/L3.
   - **Historiques** : sessions réelles issues de l'enregistreur Home Assistant (\`recorder\`) sur **7 / 30 / 90 jours** avec recherche et totaux kWh / coûts.
-  - **Planificateur** : frise interactive 48 créneaux (24h), plages Heures Creuses 1 & 2, heure de départ, ampérages HC/HP, énergie cible, sauvegarde directe dans Home Assistant et envoi \`TxDefaultProfile\` 24h.
+  - **Planificateur** : simulateur complet fidèle à l'aperçu (KPI énergie/durée/coût/économie, frise 48 pas sur une ligne avec cliquer-glisser, simulation de charge HC/HP en temps réel, capacité batterie, SoC actuel/cible, forfaits tarifaires, aperçu JSON \`ocpp.set_charge_rate\`) avec sauvegarde directe dans Home Assistant.
   - **Diagnostiques** : récapitulatif de configuration, états en direct des entités \`lbbrhzn/ocpp\` et actions de purge/réévaluation.
 - **Configuration épurée (\`ConfigFlow\` 2 étapes & Options)** :
-  1. Paramètres OCPP et caractéristiques électriques de la borne (aucune plage horaire HC dans l'installation ni dans les options : tout se règle dans l'onglet **Planificateur**).
+  1. Paramètres OCPP et caractéristiques électriques de la borne (aucune plage horaire HC dans l'installation ni dans les options : tout se règle dans l'onglet **Planificateur**). Ajoutez autant de bornes que souhaité via **Ajouter une entrée**.
   2. **Options du panneau latéral généré & carte Lovelace** (titre, thème, langue, mode compact, courbe 30 min, phases L1/L2/L3, historique, statistiques, diagnostics).
 - **Interrupteurs persistants** : *Autoriser complément HP* et *Charge forcée immédiate* démarrent sur \`off\` par défaut à l'installation et conservent leur état (\`on\`/\`off\`) lors des mises à jour ou redémarrages.
 - **Moteur tarifaire multi-modes (\`tariff.py\`)** : HP/HC, **EDF Tempo** (6 tarifs, journée \`06:00 → 06:00\`, persistance \`.storage\`), tarif fixe ou capteur externe.
@@ -2087,7 +2252,7 @@ Intégration personnalisée Home Assistant pour piloter une borne **Daze Home (O
 ## Installation & mise à jour
 
 1. Copiez \`${basePath}/\` dans \`/config/custom_components/\` (ou mettez à jour via HACS en tant que dépôt personnalisé).
-2. Redémarrez Home Assistant, puis faites un rafraîchissement forcé (\`Ctrl+F5\`) dans votre navigateur pour charger les nouveaux scripts du panneau (\`?v=0.0.4\`).
+2. Redémarrez Home Assistant, puis faites un rafraîchissement forcé (\`Ctrl+F5\`) dans votre navigateur pour charger les nouveaux scripts du panneau (\`?v=0.0.5\`).
 3. Lors d'une nouvelle installation, ajoutez **${config.integrationName}** dans **Paramètres → Appareils et services** et complétez les 2 étapes de l’assistant.
 
 ## Documentation complète
@@ -2101,7 +2266,7 @@ Journal des versions : **[CHANGELOG.md](./CHANGELOG.md)**.
   <img src="./images/icon.png" alt="Icône ${config.integrationName}" width="88" />
 </p>
 
-# Documentation complète — ${config.integrationName} (\`${domain}\`) — v0.0.4
+# Documentation complète — ${config.integrationName} (\`${domain}\`) — v0.0.5
 
 Référence exhaustive de l'intégration Home Assistant **\`${domain}\`** (**${config.integrationName}**) : **Architecture OCPP**, **configuration de la borne Daze Home**, assistant d'installation en 2 étapes, moteur tarifaire, entités persistantes, tableau de bord à 4 onglets et dépannage.
 
@@ -2150,7 +2315,8 @@ Intégration ${domain} (after_dependencies: ["ocpp", "recorder"])
   - \`number.py\` : *Courant charge HC*, *Courant secours HP*, *Énergie cible session*.
   - \`select.py\` : *Mode de charge* (\`hc_only\`, \`hc_deadline\`, \`immediate\`, \`paused\`).
   - \`time.py\` : *Heure de départ véhicule*.
-- **Services** : \`${domain}.refresh_plan\`, \`${domain}.clear_ocpp_profile\`, \`${domain}.apply_daily_schedule\`.
+- **Services** : \`${domain}.refresh_plan\`, \`${domain}.clear_ocpp_profile\`, \`${domain}.apply_daily_schedule\` (acceptent \`cpid\` optionnel pour cibler une borne précise ou toutes les bornes).
+- **Multi-bornes** : chaque borne ajoutée dans **Paramètres → Appareils et services** crée son propre appareil (\`Daze HC (<cpid>)\`), ses entités dédiées et apparaît dans la barre de sélection multi-bornes du panneau latéral.
 
 ## 5. Tableau de bord embarqué (4 onglets) et carte Lovelace
 
@@ -2175,8 +2341,8 @@ show_history: ${config.showDashboardHistory}
 
 ## 6. Dépannage Daze Home
 
-- **Erreur \`Failed to set charging current limit: custom profile: Rejected\`** : vérifiez la mise à jour en **v0.0.4** (repli automatique \`TxProfile\` → \`limit_amps\` → \`conn_id=0\` → \`maximum_current\`, aucun envoi véhicule débranché) et activez **Force Smart Charging feature profile** dans \`lbbrhzn/ocpp\`.
-- **Ancien tableau de bord affiché après mise à jour** : videz le cache navigateur (\`Ctrl+F5\` ou rafraîchissement de l'application Companion) afin de charger \`?v=0.0.4\`.
+- **Erreur \`Failed to set charging current limit: custom profile: Rejected\`** : vérifiez la mise à jour en **v0.0.5** (repli automatique \`TxProfile\` → \`limit_amps\` → \`conn_id=0\` → \`maximum_current\`, aucun envoi véhicule débranché) et activez **Force Smart Charging feature profile** dans \`lbbrhzn/ocpp\`.
+- **Ancien tableau de bord affiché après mise à jour** : videz le cache navigateur (\`Ctrl+F5\` ou rafraîchissement de l'application Companion) afin de charger \`?v=0.0.5\`.
 - **Reconnexion après reboot HA** (\`Unknown feature profile detected ignoring [Core\`, \`lbbrhzn/ocpp\` #2089) : désactiver puis réactiver le commutateur OCPP dans l'application mobile Daze.
 - **Borne bloquée à 0 A / 7 A** : appeler \`${domain}.clear_ocpp_profile\` (ou \`ocpp.clear_profile\` avec \`devid: ${config.cpid}\`).
 `;

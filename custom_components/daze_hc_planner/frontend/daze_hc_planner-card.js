@@ -36,10 +36,17 @@ class DazeHcCard extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
-    if (!this._entryLoaded && hass) {
-      this._entryLoaded = true;
+    const now = Date.now();
+    if (hass && (!this._lastFetchTs || now - this._lastFetchTs > 15000)) {
+      this._lastFetchTs = now;
       hass.callWS({ type: "daze_hc_planner/get_state" }).then((res) => {
-        const match = (res?.chargers || []).find((c) => c.cpid === this._config.cpid) || res?.chargers?.[0];
+        const list = res?.chargers || [];
+        const match =
+          list.find((c) => {
+            if (c.cpid !== this._config.cpid) return false;
+            if (this._config.connector_id && Number(c.connector_id) !== Number(this._config.connector_id)) return false;
+            return true;
+          }) || list[0];
         if (match) {
           this._entryId = match.entry_id;
           this._charger = match;
@@ -66,13 +73,15 @@ class DazeHcCard extends HTMLElement {
   _render() {
     if (!this._hass) return;
     const t = DAZE_CARD_I18N[dazeCardLang(this._hass)];
-    const cpid = this._config.cpid || "daze_home";
-    const status = this._hass.states["sensor." + cpid + "_status_connector"]?.state ?? "—";
-    const pObj = this._hass.states["sensor." + cpid + "_power_active_import"];
+    const c = this._charger;
+    const cpid = c?.cpid || this._config.cpid || "daze_home";
+    const d = c?.data || {};
+    const status = d.ocpp_status || this._hass.states[c?.entities?.status?.entity_id || ("sensor." + cpid + "_status_connector")]?.state || "—";
+    const pEid = c?.entities?.power?.entity_id || ("sensor." + cpid + "_power_active_import");
+    const pObj = this._hass.states[pEid];
     const pRaw = Number(pObj?.state ?? 0);
     const pUnit = String(pObj?.attributes?.unit_of_measurement || "").toLowerCase();
-    const powerKw = Number.isFinite(pRaw) ? (pUnit === "w" ? pRaw / 1000 : pUnit === "kw" ? pRaw : pRaw > 50 ? pRaw / 1000 : pRaw) : 0;
-    const d = this._charger?.data || {};
+    const powerKw = d.power_kw !== undefined ? Number(d.power_kw) : (Number.isFinite(pRaw) ? (pUnit === "w" ? pRaw / 1000 : pUnit === "kw" ? pRaw : pRaw > 50 ? pRaw / 1000 : pRaw) : 0);
     const amps = d.live_amps ?? 0;
 
     this.shadowRoot.innerHTML = `

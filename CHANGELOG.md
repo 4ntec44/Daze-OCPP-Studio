@@ -2,6 +2,14 @@
 
 Toutes les modifications notables de **Daze OCPP Studio** (`daze_hc_planner`) sont documentées dans ce fichier.
 
+## [0.0.5] - 2026-12-30
+
+### Ajouts & améliorations
+- **Support multi-bornes & multi-connecteurs** : prise en charge native de plusieurs bornes Daze (identifiants uniques `<cpid>` / `<cpid>_<conn>`, résolution OCPP stricte par frontières, services `refresh_plan` / `clear_ocpp_profile` / `apply_daily_schedule` filtrables par `cpid`, et barre de flotte interactive dans le panneau).
+- **Planificateur aligné sur le studio** : KPIs énergie/durée/coût/économie, frise 48 créneaux sur une seule ligne + barre de charge simulée HC/HP, préréglages tarifaires, 4 modes détaillés, curseurs batterie/SoC/intensités et aperçu JSON OCPP 1.6 en direct.
+- **Nettoyage ciblé des anciennes entités HC de l'intégration** : suppression automatique dans le registre des anciens contrôles `time` créés par l'intégration sans jamais toucher aux Entrées globales Home Assistant (`input_datetime`).
+- **Cache panneau latéral** : incrément de `ASSET_VERSION` vers `0.0.5`.
+
 ## [0.0.4] - 2026-12-30
 
 ### Corrections

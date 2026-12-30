@@ -1,8 +1,21 @@
-node_modules/
-build/
-dist/
-coverage/
-.DS_Store
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# Home Assistant local test storage
+.storage/
 *.log
-.env*
-!.env.example
+*.db
+*.db-shm
+*.db-wal
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/

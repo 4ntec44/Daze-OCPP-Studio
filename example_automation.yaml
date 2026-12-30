@@ -1,0 +1,27 @@
+alias: "Daze Home — Secours Heures Creuses (daze_home)"
+description: "Automatisation autonome de secours si vous préférez piloter la borne sans installer le composant Python."
+mode: single
+trigger:
+  - platform: time
+    at: 22:00:00
+    id: hc_start
+  - platform: time
+    at: 06:00:00
+    id: hc_end
+action:
+  - choose:     - conditions:       - condition: trigger
+        id: hc_start
+      sequence:       - action: switch.turn_on
+        target:         entity_id: switch.daze_home_charge_control
+      - action: ocpp.set_charge_rate
+        data:         devid: daze_home
+        conn_id: 1
+        limit_amps: 32
+    - conditions:       - condition: trigger
+        id: hc_end
+      sequence:       - action: ocpp.set_charge_rate
+        data:         devid: daze_home
+        conn_id: 1
+        limit_amps: 0
+      - action: switch.turn_off
+        target:         entity_id: switch.daze_home_charge_control

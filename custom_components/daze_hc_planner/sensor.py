@@ -78,9 +78,14 @@ class DazeSimpleSensor(CoordinatorEntity[DazeHcCoordinator], SensorEntity):
         self._attr_native_unit_of_measurement = unit
         self._attr_device_class = device_class
         self._attr_state_class = state_class
+        device_label = (
+            f"Daze HC ({coordinator.cpid})"
+            if coordinator.connector_id == 1
+            else f"Daze HC ({coordinator.cpid} #{coordinator.connector_id})"
+        )
         self._attr_device_info = {
             "identifiers": {(DOMAIN, entry.entry_id)},
-            "name": f"Daze HC ({coordinator.cpid})",
+            "name": device_label,
             "manufacturer": "Daze",
             "model": "Dazebox Home (OCPP 1.6)",
         }

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from datetime import datetime, time, timedelta
 from typing import Any
 
@@ -20,10 +21,13 @@ from homeassistant.util import dt as dt_util
 from .const import (
     CONF_ALLOW_HP_FALLBACK,
     CONF_AVAILABILITY_FALLBACK,
+    CONF_BATTERY_CAPACITY_KWH,
+    CONF_CHARGING_EFFICIENCY,
     CONF_CLEAR_PROFILE_ON_STOP,
     CONF_CONNECTOR_ID,
     CONF_CONTROL_STRATEGY,
     CONF_CPID,
+    CONF_CURRENT_SOC,
     CONF_DEPARTURE_TIME,
     CONF_EXTERNAL_TARIFF_ENTITY,
     CONF_FORCE_BOOST,
@@ -36,18 +40,23 @@ from .const import (
     CONF_MAX_AMPS,
     CONF_MIN_AMPS,
     CONF_PHASES,
+    CONF_PLUG_IN_TIME,
     CONF_PRICE_HC,
     CONF_PRICE_HP,
     CONF_SCHEDULER_ENABLED,
     CONF_TARGET_ENERGY_KWH,
+    CONF_TARGET_SOC,
     CONF_USE_TX_DEFAULT_PROFILE,
     CONF_VOLTAGE,
     DEFAULT_ALLOW_HP_FALLBACK,
     DEFAULT_AVAILABILITY_FALLBACK,
+    DEFAULT_BATTERY_CAPACITY_KWH,
+    DEFAULT_CHARGING_EFFICIENCY,
     DEFAULT_CLEAR_PROFILE_ON_STOP,
     DEFAULT_CONNECTOR_ID,
     DEFAULT_CONTROL_STRATEGY,
     DEFAULT_CPID,
+    DEFAULT_CURRENT_SOC,
     DEFAULT_DEPARTURE_TIME,
     DEFAULT_EXTERNAL_TARIFF_ENTITY,
     DEFAULT_FORCE_BOOST,
@@ -60,10 +69,12 @@ from .const import (
     DEFAULT_MAX_AMPS,
     DEFAULT_MIN_AMPS,
     DEFAULT_PHASES,
+    DEFAULT_PLUG_IN_TIME,
     DEFAULT_PRICE_HC,
     DEFAULT_PRICE_HP,
     DEFAULT_SCHEDULER_ENABLED,
     DEFAULT_TARGET_ENERGY_KWH,
+    DEFAULT_TARGET_SOC,
     DEFAULT_USE_TX_DEFAULT_PROFILE,
     DEFAULT_VOLTAGE,
     DOMAIN,
@@ -168,6 +179,15 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.departure_time: time = (
             _parse_hhmm(cfg.get(CONF_DEPARTURE_TIME, DEFAULT_DEPARTURE_TIME)) or time(7, 30)
         )
+        self.battery_capacity_kwh: float = float(
+            cfg.get(CONF_BATTERY_CAPACITY_KWH, DEFAULT_BATTERY_CAPACITY_KWH)
+        )
+        self.current_soc: int = int(cfg.get(CONF_CURRENT_SOC, DEFAULT_CURRENT_SOC))
+        self.target_soc: int = int(cfg.get(CONF_TARGET_SOC, DEFAULT_TARGET_SOC))
+        self.plug_in_time: str = str(cfg.get(CONF_PLUG_IN_TIME, DEFAULT_PLUG_IN_TIME))
+        self.charging_efficiency: float = float(
+            cfg.get(CONF_CHARGING_EFFICIENCY, DEFAULT_CHARGING_EFFICIENCY)
+        )
 
         # Suivi de session et anti-spam OCPP
         self._session_start_kwh: float | None = None
@@ -180,20 +200,41 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.entities: dict[str, str | None] = {}
 
     def _resolve_ocpp_entity(self, domain: str, suffix: str) -> str | None:
-        """Retrouve dynamiquement l'entity_id lbbrhzn/ocpp correspondant au CPID."""
-        candidate = f"{domain}.{self.cpid.lower()}_{suffix}"
-        if self.hass.states.get(candidate) is not None:
-            return candidate
+        """Retrouve dynamiquement l'entity_id lbbrhzn/ocpp sans collision entre plusieurs bornes."""
+        cpid_clean = re.sub(r"[^a-z0-9]+", "_", self.cpid.lower()).strip("_")
+        conn_candidates = [
+            f"{domain}.{cpid_clean}_{suffix}",
+        ]
+        if self.connector_id > 1:
+            conn_candidates = [
+                f"{domain}.{cpid_clean}_{suffix}_{self.connector_id}",
+                f"{domain}.{cpid_clean}_connector_{self.connector_id}_{suffix}",
+                f"{domain}.{cpid_clean}_{self.connector_id}_{suffix}",
+                *conn_candidates,
+            ]
+        for candidate in conn_candidates:
+            if self.hass.states.get(candidate) is not None:
+                return candidate
 
         registry = er.async_get(self.hass)
-        cpid_lower = self.cpid.lower()
+        cpid_pattern = re.compile(rf"(?:^|[._]){re.escape(cpid_clean)}(?:_|$)")
+        suffix_pattern = re.compile(rf"_{re.escape(suffix)}(?:_|$)")
+        matches: list[str] = []
         for entry in registry.entities.values():
             if entry.platform != OCPP_DOMAIN or entry.domain != domain:
                 continue
             eid = entry.entity_id.lower()
-            if cpid_lower in eid and suffix in eid:
-                return entry.entity_id
-        return candidate
+            if cpid_pattern.search(eid) and suffix_pattern.search(eid):
+                matches.append(entry.entity_id)
+
+        if self.connector_id > 1 and matches:
+            conn_marker = f"_{self.connector_id}"
+            for eid in matches:
+                if eid.endswith(conn_marker) or f"connector_{self.connector_id}" in eid.lower():
+                    return eid
+        if matches:
+            return matches[0]
+        return conn_candidates[0]
 
     def discover_ocpp_entities(self) -> None:
         """Rafraîchir la cartographie des entités exposées par lbbrhzn/ocpp."""

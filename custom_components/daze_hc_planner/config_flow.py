@@ -172,16 +172,33 @@ class DazeHcConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
-        """Étape 1 : Connexion borne OCPP et caractéristiques (les horaires HC se règlent dans le planificateur)."""
+        """Étape 1 : Connexion borne OCPP et caractéristiques (multi-bornes supporté)."""
         if user_input is not None:
-            await self.async_set_unique_id(user_input[CONF_CPID])
+            cpid = str(user_input[CONF_CPID]).strip()
+            connector_id = int(user_input.get(CONF_CONNECTOR_ID, DEFAULT_CONNECTOR_ID))
+            unique_id = cpid if connector_id == 1 else f"{cpid}_{connector_id}"
+            await self.async_set_unique_id(unique_id)
             self._abort_if_unique_id_configured()
-            self._user_data = dict(user_input)
+            cleaned_input = dict(user_input)
+            cleaned_input[CONF_CPID] = cpid
+            cleaned_input[CONF_CONNECTOR_ID] = connector_id
+            self._user_data = cleaned_input
             return await self.async_step_dashboard()
+
+        existing_entries = self._async_current_entries()
+        existing_cpids = {
+            str(e.data.get(CONF_CPID, "")).strip().lower() for e in existing_entries
+        }
+        suggested_cpid = DEFAULT_CPID
+        if suggested_cpid.lower() in existing_cpids:
+            idx = len(existing_entries) + 1
+            while f"{DEFAULT_CPID}_{idx}".lower() in existing_cpids:
+                idx += 1
+            suggested_cpid = f"{DEFAULT_CPID}_{idx}"
 
         schema = vol.Schema(
             {
-                vol.Required(CONF_CPID, default=DEFAULT_CPID): selector.TextSelector(),
+                vol.Required(CONF_CPID, default=suggested_cpid): selector.TextSelector(),
                 vol.Required(CONF_CONNECTOR_ID, default=DEFAULT_CONNECTOR_ID): selector.NumberSelector(
                     selector.NumberSelectorConfig(min=1, max=4, step=1, mode=selector.NumberSelectorMode.BOX)
                 ),
@@ -208,8 +225,11 @@ class DazeHcConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         """Étape 2 : Options du panneau latéral généré et de la carte Lovelace."""
         if user_input is not None:
             combined = {**self._user_data, **user_input}
+            cpid = str(combined[CONF_CPID]).strip()
+            conn = int(combined.get(CONF_CONNECTOR_ID, DEFAULT_CONNECTOR_ID))
+            title = f"Daze Home ({cpid})" if conn == 1 else f"Daze Home ({cpid} #{conn})"
             return self.async_create_entry(
-                title=f"Daze Home ({combined[CONF_CPID]})",
+                title=title,
                 data=combined,
             )
 

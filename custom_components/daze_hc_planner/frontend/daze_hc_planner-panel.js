@@ -34,89 +34,129 @@ const DAZE_PANEL_I18N = {
     mode: "Mode",
     duration: "Durée",
     energy: "Énergie",
-    plannerTitle: "Planificateur Heures Creuses",
-    plannerDesc: "Cliquez sur les créneaux de 30 min (vert = Heures Creuses) ou ajustez les horaires ci-dessous, puis enregistrez dans Home Assistant.",
+    fleetTitle: "Flotte",
+    fleetTotal: "Total flotte",
+    plannerEyebrow: "Simulation locale · Tarifs TTC éditables · Profil OCPP SetChargingProfile",
+    plannerTitle: "Planificateur Heures Creuses et simulateur de charge",
+    plannerDesc: "Définissez vos créneaux Heures Creuses et simulez une session de recharge. Enregistrez ensuite les horaires, tarifs et intensités directement dans Home Assistant.",
+    kpiEnergyTitle: "Énergie à prélever (pertes incl.)",
+    kpiBatterySub: "batterie",
+    kpiDurationTitle: "Durée estimée de charge",
+    kpiHcPowerSub: "en HC",
+    kpiCostTitle: "Coût estimé planifié",
+    kpiCostSubPrefix: "vs",
+    kpiCostSubSuffix: "en HP immédiate",
+    kpiSavingsTitle: "Économie par session",
+    kpiSavingsSub: "% d’écart tarifaire",
+    sec01Title: "01. Frise interactive 24 heures (cliquer-glisser pour modifier les HC)",
+    hcWindowLabel: "h en Heures Creuses",
+    noHcWindow: "Aucun créneau HC",
+    tariffRowHint: "Tarif (cliquer ou glisser : vert = HC, gris = HP)",
+    simRowHint: "Plan de charge simulé (présence",
+    legendHc: "Créneau HC",
+    legendChargeHc: "Charge HC",
+    legendFallbackHp: "Secours HP",
+    legendWait: "Attente / HP",
+    statusShortfall: "Manque",
+    statusBefore: "avant",
+    statusUseDeadline: "(passer en « HC + départ assuré »)",
+    statusReached: "Cible atteinte · Charge de",
+    statusTo: "à",
+    statusNoCharge: "Aucune charge nécessaire pour cet écart de SoC",
+    sec02Title: "02. Véhicule, ampérages et tarifs",
+    batCap: "Capacité batterie véhicule",
+    socCur: "SoC actuel",
+    socTarget: "SoC cible",
+    hcAmps: "Intensité HC",
+    hpAmps: "Intensité secours HP",
+    plugIn: "Branchement",
+    departure: "Départ",
+    priceHc: "Tarif HC",
+    priceHp: "Tarif HP",
     hc1: "Plage HC 1 (principale)",
     hc2: "Plage HC 2 (optionnelle)",
-    departure: "Heure de départ",
     chargeMode: "Mode de charge",
-    hcAmps: "Courant HC (A)",
-    hpAmps: "Courant secours HP (A)",
-    targetKwh: "Énergie cible (kWh)",
+    targetKwh: "Énergie cible HA (kWh)",
     enabled: "Planificateur actif",
     allowHp: "Autoriser complément HP avant départ",
     save: "Enregistrer dans Home Assistant",
     saved: "Planification enregistrée et appliquée.",
     pushDaily: "Envoyer TxDefaultProfile 24h",
     pushed: "Profil quotidien TxDefaultProfile envoyé à la borne.",
+    payloadTitle: "Aperçu payload OCPP 1.6 (ocpp.set_charge_rate)",
+    payloadSub: "Envoyé à lbbrhzn/ocpp pour appliquer vos fenêtres HC sur la borne",
+    payloadFoot: "Unités : startPeriod en secondes depuis 00:00, limit en A",
+    copyJson: "Copier JSON",
+    copied: "Copié !",
     diagTitle: "Diagnostiques OCPP",
     diagEntities: "Entités lbbrhzn/ocpp observées",
     diagConfig: "Paramètres de pilotage",
     forceRefresh: "Réévaluer maintenant",
     modes: { hc_only: "HC uniquement", hc_deadline: "HC + départ assuré", immediate: "Immédiate", paused: "Arrêt" },
+    modeDescs: {
+      hc_only: "Ne charge jamais en Heures Pleines",
+      hc_deadline: "Complète en HP juste avant le départ si besoin",
+      immediate: "Charge dès le branchement sans attendre",
+      paused: "Planificateur suspendu (0 A)",
+    },
     errAction: "Action refusée ou erreur WebSocket.",
-    offPeakHours: "heures HC / 24h",
-    maxPower: "Puissance max",
-    estSavingsDay: "Économie / charge cible",
+    offPeakHours: "h HC / 24h",
+    presetCustom: "Personnalisé",
+    slotAbsent: "véhicule absent",
+    slotWait: "branché en attente (0 A)",
+    slotHc: "charge HC",
+    slotHp: "charge secours HP",
   },
   en: {
-    overview: "Overview",
-    history: "History",
-    planner: "Planner",
-    diagnostics: "Diagnostics",
-    refresh: "Refresh",
-    session: "Session",
-    target: "Setpoint",
-    savings: "Savings",
-    start: "Start",
-    resume: "Resume",
-    pauseHc: "Pause off-peak",
-    stop: "Stop",
-    clearProfile: "Clear OCPP profile",
-    powerCurve: "Power curve (30 min)",
-    current: "current",
-    phase: "Phase",
-    active: "Active",
-    notWired: "Not wired",
-    nextHc: "Next off-peak",
-    tariff: "Rate",
-    empty: "No Daze OCPP charger configured.",
-    waiting: "Idle",
-    daysSuffix: "d",
-    filterPlaceholder: "Filter (date, mode)…",
-    sessionsCount: "Sessions",
-    totalEnergy: "Total energy",
-    estimatedCost: "Estimated cost",
-    noSessions: "No completed sessions recorded for this period.",
-    date: "Date",
-    window: "Time window",
-    mode: "Mode",
-    duration: "Duration",
-    energy: "Energy",
-    plannerTitle: "Off-peak Planner",
-    plannerDesc: "Click 30-min slots (teal = off-peak) or edit the times below, then save to Home Assistant.",
-    hc1: "Off-peak window 1 (main)",
-    hc2: "Off-peak window 2 (optional)",
-    departure: "Departure time",
-    chargeMode: "Charge mode",
-    hcAmps: "Off-peak current (A)",
-    hpAmps: "Peak fallback (A)",
-    targetKwh: "Target energy (kWh)",
-    enabled: "Scheduler enabled",
-    allowHp: "Allow peak fallback before departure",
-    save: "Save to Home Assistant",
-    saved: "Schedule saved and applied.",
-    pushDaily: "Send 24h TxDefaultProfile",
-    pushed: "Daily TxDefaultProfile sent to charger.",
-    diagTitle: "OCPP Diagnostics",
-    diagEntities: "Observed lbbrhzn/ocpp entities",
-    diagConfig: "Control parameters",
+    overview: "Overview", history: "History", planner: "Planner", diagnostics: "Diagnostics",
+    refresh: "Refresh", session: "Session", target: "Setpoint", savings: "Savings",
+    start: "Start", resume: "Resume", pauseHc: "Pause off-peak", stop: "Stop",
+    clearProfile: "Clear OCPP profile", powerCurve: "Power curve (30 min)", current: "current",
+    phase: "Phase", active: "Active", notWired: "Not wired", nextHc: "Next off-peak", tariff: "Rate",
+    empty: "No Daze OCPP charger configured.", waiting: "Idle", daysSuffix: "d",
+    filterPlaceholder: "Filter (date, mode)…", sessionsCount: "Sessions", totalEnergy: "Total energy",
+    estimatedCost: "Estimated cost", noSessions: "No completed sessions recorded for this period.",
+    date: "Date", window: "Time window", mode: "Mode", duration: "Duration", energy: "Energy",
+    fleetTitle: "Fleet", fleetTotal: "Fleet total",
+    plannerEyebrow: "Local simulation · Editable rates · OCPP SetChargingProfile",
+    plannerTitle: "Off-peak Planner & Charge Simulator",
+    plannerDesc: "Define your off-peak slots and simulate a session, then save schedules, tariffs and amps directly to Home Assistant.",
+    kpiEnergyTitle: "Grid energy needed (incl. losses)", kpiBatterySub: "battery",
+    kpiDurationTitle: "Estimated charge time", kpiHcPowerSub: "off-peak",
+    kpiCostTitle: "Planned estimated cost", kpiCostSubPrefix: "vs", kpiCostSubSuffix: "immediate peak",
+    kpiSavingsTitle: "Savings per session", kpiSavingsSub: "% tariff gap",
+    sec01Title: "01. 24h interactive timeline (click & drag to edit off-peak)",
+    hcWindowLabel: "h off-peak", noHcWindow: "No off-peak window",
+    tariffRowHint: "Tariff (click or drag: teal = off-peak, gray = peak)",
+    simRowHint: "Simulated charge plan (plugged",
+    legendHc: "Off-peak slot", legendChargeHc: "Off-peak charge", legendFallbackHp: "Peak fallback", legendWait: "Waiting / Peak",
+    statusShortfall: "Shortfall", statusBefore: "before", statusUseDeadline: "(switch to Off-peak + deadline)",
+    statusReached: "Target reached · Charging", statusTo: "to", statusNoCharge: "No charge needed for this SoC delta",
+    sec02Title: "02. Vehicle, amperage & tariffs",
+    batCap: "Vehicle battery capacity", socCur: "Current SoC", socTarget: "Target SoC",
+    hcAmps: "Off-peak current", hpAmps: "Peak fallback current",
+    plugIn: "Plug-in", departure: "Departure", priceHc: "Off-peak rate", priceHp: "Peak rate",
+    hc1: "Off-peak window 1 (main)", hc2: "Off-peak window 2 (optional)",
+    chargeMode: "Charge mode", targetKwh: "HA target energy (kWh)",
+    enabled: "Scheduler enabled", allowHp: "Allow peak fallback before departure",
+    save: "Save to Home Assistant", saved: "Schedule saved and applied.",
+    pushDaily: "Send 24h TxDefaultProfile", pushed: "Daily TxDefaultProfile sent to charger.",
+    payloadTitle: "OCPP 1.6 payload preview (ocpp.set_charge_rate)",
+    payloadSub: "Sent to lbbrhzn/ocpp to enforce off-peak windows",
+    payloadFoot: "Units: startPeriod in seconds from 00:00, limit in A",
+    copyJson: "Copy JSON", copied: "Copied!",
+    diagTitle: "OCPP Diagnostics", diagEntities: "Observed lbbrhzn/ocpp entities", diagConfig: "Control parameters",
     forceRefresh: "Re-evaluate now",
     modes: { hc_only: "Off-peak only", hc_deadline: "Off-peak + deadline", immediate: "Immediate", paused: "Paused" },
-    errAction: "Action denied or WebSocket error.",
-    offPeakHours: "off-peak h / 24h",
-    maxPower: "Max power",
-    estSavingsDay: "Savings / target charge",
+    modeDescs: {
+      hc_only: "Never charges during peak hours",
+      hc_deadline: "Tops up on peak right before departure if needed",
+      immediate: "Starts charging immediately upon plug-in",
+      paused: "Scheduler suspended (0 A)",
+    },
+    errAction: "Action denied or WebSocket error.", offPeakHours: "h off-peak / 24h",
+    presetCustom: "Custom", slotAbsent: "vehicle absent", slotWait: "plugged waiting (0 A)",
+    slotHc: "off-peak charge", slotHp: "peak fallback charge",
   },
   es: {
     overview: "Resumen", history: "Historial", planner: "Planificador", diagnostics: "Diagnósticos",
@@ -126,14 +166,34 @@ const DAZE_PANEL_I18N = {
     nextHc: "Próximo valle", tariff: "Tarifa", empty: "No hay cargador Daze OCPP configurado.", waiting: "En espera",
     daysSuffix: "d", filterPlaceholder: "Filtrar…", sessionsCount: "Sesiones", totalEnergy: "Energía total", estimatedCost: "Coste est.",
     noSessions: "No hay sesiones registradas en este periodo.", date: "Fecha", window: "Franja", mode: "Modo", duration: "Duración", energy: "Energía",
-    plannerTitle: "Planificador Horas Valle", plannerDesc: "Pulse los bloques de 30 min o edite los horarios y guarde en Home Assistant.",
-    hc1: "Franja valle 1", hc2: "Franja valle 2 (opcional)", departure: "Hora de salida", chargeMode: "Modo de carga",
-    hcAmps: "Corriente valle (A)", hpAmps: "Respaldo punta (A)", targetKwh: "Energía objetivo (kWh)", enabled: "Planificador activo",
-    allowHp: "Permitir punta antes de salir", save: "Guardar en Home Assistant", saved: "Planificación guardada.",
-    pushDaily: "Enviar TxDefaultProfile 24h", pushed: "Perfil diario enviado.", diagTitle: "Diagnósticos OCPP",
-    diagEntities: "Entidades lbbrhzn/ocpp", diagConfig: "Parámetros", forceRefresh: "Reevaluar",
+    fleetTitle: "Flota", fleetTotal: "Total flota",
+    plannerEyebrow: "Simulación local · Tarifas editables · Perfil OCPP",
+    plannerTitle: "Planificador Horas Valle y simulador",
+    plannerDesc: "Defina sus bloques valle, simule la carga y guarde en Home Assistant.",
+    kpiEnergyTitle: "Energía de red necesaria", kpiBatterySub: "batería",
+    kpiDurationTitle: "Duración estimada", kpiHcPowerSub: "en valle",
+    kpiCostTitle: "Coste estimado", kpiCostSubPrefix: "vs", kpiCostSubSuffix: "en punta",
+    kpiSavingsTitle: "Ahorro por sesión", kpiSavingsSub: "% diferencia",
+    sec01Title: "01. Franja interactiva 24h (clic y arrastrar)",
+    hcWindowLabel: "h valle", noHcWindow: "Sin franja valle",
+    tariffRowHint: "Tarifa (verde = valle, gris = punta)", simRowHint: "Plan simulado (presencia",
+    legendHc: "Bloque valle", legendChargeHc: "Carga valle", legendFallbackHp: "Respaldo punta", legendWait: "Espera / Punta",
+    statusShortfall: "Faltan", statusBefore: "antes de", statusUseDeadline: "(usar Valle + salida)",
+    statusReached: "Objetivo alcanzado · Carga de", statusTo: "a", statusNoCharge: "Sin carga necesaria",
+    sec02Title: "02. Vehículo, amperios y tarifas",
+    batCap: "Capacidad batería", socCur: "SoC actual", socTarget: "SoC objetivo",
+    hcAmps: "Corriente valle", hpAmps: "Respaldo punta",
+    plugIn: "Conexión", departure: "Salida", priceHc: "Tarifa valle", priceHp: "Tarifa punta",
+    hc1: "Franja valle 1", hc2: "Franja valle 2 (opcional)", chargeMode: "Modo de carga", targetKwh: "Energía objetivo HA (kWh)",
+    enabled: "Planificador activo", allowHp: "Permitir punta antes de salir", save: "Guardar en Home Assistant", saved: "Planificación guardada.",
+    pushDaily: "Enviar TxDefaultProfile 24h", pushed: "Perfil diario enviado.",
+    payloadTitle: "Vista previa payload OCPP 1.6", payloadSub: "Enviado a lbbrhzn/ocpp", payloadFoot: "Unidades: startPeriod en s desde 00:00, limit en A",
+    copyJson: "Copiar JSON", copied: "Copiado",
+    diagTitle: "Diagnósticos OCPP", diagEntities: "Entidades lbbrhzn/ocpp", diagConfig: "Parámetros", forceRefresh: "Reevaluar",
     modes: { hc_only: "Solo valle", hc_deadline: "Valle + salida", immediate: "Inmediata", paused: "Pausa" },
-    errAction: "Acción rechazada.", offPeakHours: "h valle / 24h", maxPower: "Potencia máx.", estSavingsDay: "Ahorro / objetivo",
+    modeDescs: { hc_only: "Nunca carga en punta", hc_deadline: "Completa en punta antes de salir", immediate: "Carga inmediata", paused: "En pausa (0 A)" },
+    errAction: "Acción rechazada.", offPeakHours: "h valle / 24h", presetCustom: "Personalizado",
+    slotAbsent: "ausente", slotWait: "en espera (0 A)", slotHc: "carga valle", slotHp: "respaldo punta",
   },
   it: {
     overview: "Panoramica", history: "Cronologia", planner: "Pianificatore", diagnostics: "Diagnostica",
@@ -143,14 +203,32 @@ const DAZE_PANEL_I18N = {
     nextHc: "Prossima F2/F3", tariff: "Tariffa", empty: "Nessuna wallbox Daze OCPP configurata.", waiting: "In attesa",
     daysSuffix: "gg", filterPlaceholder: "Filtra…", sessionsCount: "Sessioni", totalEnergy: "Energia totale", estimatedCost: "Costo st.",
     noSessions: "Nessuna sessione registrata in questo periodo.", date: "Data", window: "Fascia", mode: "Modalità", duration: "Durata", energy: "Energia",
-    plannerTitle: "Pianificatore Fasce", plannerDesc: "Seleziona gli slot da 30 min o modifica gli orari e salva in Home Assistant.",
-    hc1: "Fascia ridotta 1", hc2: "Fascia ridotta 2 (opzionale)", departure: "Partenza", chargeMode: "Modalità",
-    hcAmps: "Corrente ridotta (A)", hpAmps: "Riserva piena (A)", targetKwh: "Energia target (kWh)", enabled: "Attivo",
-    allowHp: "Consenti fascia piena prima della partenza", save: "Salva in Home Assistant", saved: "Pianificazione salvata.",
-    pushDaily: "Invia TxDefaultProfile 24h", pushed: "Profilo giornaliero inviato.", diagTitle: "Diagnostica OCPP",
-    diagEntities: "Entità lbbrhzn/ocpp", diagConfig: "Parametri", forceRefresh: "Rivaluta",
+    fleetTitle: "Flotta", fleetTotal: "Totale flotta",
+    plannerEyebrow: "Simulazione locale · Tariffe modificabili · Profilo OCPP",
+    plannerTitle: "Pianificatore Fasce e Simulatore", plannerDesc: "Imposta le fasce orarie, simula la ricarica e salva in Home Assistant.",
+    kpiEnergyTitle: "Energia da prelevare", kpiBatterySub: "batteria", kpiDurationTitle: "Durata stimata", kpiHcPowerSub: "in fascia ridotta",
+    kpiCostTitle: "Costo stimato", kpiCostSubPrefix: "vs", kpiCostSubSuffix: "fascia piena",
+    kpiSavingsTitle: "Risparmio / sessione", kpiSavingsSub: "% differenza",
+    sec01Title: "01. Sequenza 24h interattiva (clic e trascina)",
+    hcWindowLabel: "h ridotte", noHcWindow: "Nessuna fascia",
+    tariffRowHint: "Tariffa (verde = ridotta, grigio = piena)", simRowHint: "Piano simulato (presenza",
+    legendHc: "Fascia ridotta", legendChargeHc: "Ricarica ridotta", legendFallbackHp: "Riserva piena", legendWait: "Attesa / Piena",
+    statusShortfall: "Mancano", statusBefore: "prima delle", statusUseDeadline: "(usa Ridotta + partenza)",
+    statusReached: "Obiettivo raggiunto · Ricarica", statusTo: "a", statusNoCharge: "Nessuna ricarica necessaria",
+    sec02Title: "02. Veicolo, amperaggio e tariffe",
+    batCap: "Capacità batteria", socCur: "SoC attuale", socTarget: "SoC target",
+    hcAmps: "Corrente ridotta", hpAmps: "Riserva piena",
+    plugIn: "Collegamento", departure: "Partenza", priceHc: "Tariffa ridotta", priceHp: "Tariffa piena",
+    hc1: "Fascia ridotta 1", hc2: "Fascia ridotta 2 (opzionale)", chargeMode: "Modalità", targetKwh: "Energia target HA (kWh)",
+    enabled: "Attivo", allowHp: "Consenti fascia piena prima della partenza", save: "Salva in Home Assistant", saved: "Pianificazione salvata.",
+    pushDaily: "Invia TxDefaultProfile 24h", pushed: "Profilo giornaliero inviato.",
+    payloadTitle: "Anteprima payload OCPP 1.6", payloadSub: "Inviato a lbbrhzn/ocpp", payloadFoot: "Unità: startPeriod in s da 00:00, limit in A",
+    copyJson: "Copia JSON", copied: "Copiato!",
+    diagTitle: "Diagnostica OCPP", diagEntities: "Entità lbbrhzn/ocpp", diagConfig: "Parametri", forceRefresh: "Rivaluta",
     modes: { hc_only: "Solo ridotta", hc_deadline: "Ridotta + partenza", immediate: "Immediata", paused: "Pausa" },
-    errAction: "Azione rifiutata.", offPeakHours: "h ridotte / 24h", maxPower: "Potenza max", estSavingsDay: "Risparmio / target",
+    modeDescs: { hc_only: "Mai in fascia piena", hc_deadline: "Completa prima della partenza", immediate: "Avvio immediato", paused: "Sospeso (0 A)" },
+    errAction: "Azione rifiutata.", offPeakHours: "h ridotte / 24h", presetCustom: "Personalizzato",
+    slotAbsent: "assente", slotWait: "in attesa (0 A)", slotHc: "ricarica ridotta", slotHp: "riserva piena",
   },
   ja: {
     overview: "概要", history: "履歴", planner: "プランナー", diagnostics: "診断",
@@ -160,14 +238,30 @@ const DAZE_PANEL_I18N = {
     nextHc: "次回割引", tariff: "単価", empty: "Daze OCPP 充電器が未設定です。", waiting: "待機中",
     daysSuffix: "日", filterPlaceholder: "絞り込み…", sessionsCount: "回数", totalEnergy: "合計電力量", estimatedCost: "推定費用",
     noSessions: "この期間の記録はありません。", date: "日付", window: "時間帯", mode: "モード", duration: "時間", energy: "電力量",
-    plannerTitle: "夜間割引プランナー", plannerDesc: "30分枠をクリックまたは時刻を編集し、Home Assistant に保存します。",
-    hc1: "割引時間帯 1", hc2: "割引時間帯 2（任意）", departure: "出発時刻", chargeMode: "充電モード",
-    hcAmps: "割引電流 (A)", hpAmps: "通常補助 (A)", targetKwh: "目標電力量 (kWh)", enabled: "有効",
+    fleetTitle: "充電器", fleetTotal: "合計",
+    plannerEyebrow: "ローカルシミュレーション · OCPP プロファイル",
+    plannerTitle: "夜間割引プランナー＆シミュレーター", plannerDesc: "割引時間帯を設定し、充電をシミュレートして保存します。",
+    kpiEnergyTitle: "必要電力量", kpiBatterySub: "バッテリー", kpiDurationTitle: "推定時間", kpiHcPowerSub: "割引時",
+    kpiCostTitle: "推定コスト", kpiCostSubPrefix: "対", kpiCostSubSuffix: "通常時",
+    kpiSavingsTitle: "節約額", kpiSavingsSub: "% 割引差",
+    sec01Title: "01. 24時間タイムライン", hcWindowLabel: "時間割引", noHcWindow: "割引枠なし",
+    tariffRowHint: "料金枠（緑=割引、灰=通常）", simRowHint: "充電計画（接続",
+    legendHc: "割引枠", legendChargeHc: "割引充電", legendFallbackHp: "通常補充電", legendWait: "待機",
+    statusShortfall: "不足", statusBefore: "出発前", statusUseDeadline: "(夜間＋出発保証を使用)",
+    statusReached: "目標達成", statusTo: "〜", statusNoCharge: "充電不要",
+    sec02Title: "02. 車両・電流・単価", batCap: "電池容量", socCur: "現在 SoC", socTarget: "目標 SoC",
+    hcAmps: "割引電流", hpAmps: "通常補助電流", plugIn: "接続時刻", departure: "出発時刻",
+    priceHc: "割引単価", priceHp: "通常単価", hc1: "割引時間帯 1", hc2: "割引時間帯 2",
+    chargeMode: "充電モード", targetKwh: "目標電力量 HA (kWh)", enabled: "有効",
     allowHp: "出発前の通常補充電を許可", save: "Home Assistant に保存", saved: "保存しました。",
-    pushDaily: "24時間 TxDefaultProfile を送信", pushed: "送信しました。", diagTitle: "OCPP 診断",
-    diagEntities: "lbbrhzn/ocpp エンティティ", diagConfig: "制御設定", forceRefresh: "再評価",
+    pushDaily: "24時間 TxDefaultProfile を送信", pushed: "送信しました。",
+    payloadTitle: "OCPP 1.6 ペイロード", payloadSub: "lbbrhzn/ocpp へ送信", payloadFoot: "単位: startPeriod (秒), limit (A)",
+    copyJson: "JSON コピー", copied: "コピー済",
+    diagTitle: "OCPP 診断", diagEntities: "lbbrhzn/ocpp エンティティ", diagConfig: "制御設定", forceRefresh: "再評価",
     modes: { hc_only: "夜間のみ", hc_deadline: "夜間＋出発保証", immediate: "即時", paused: "停止" },
-    errAction: "操作に失敗しました。", offPeakHours: "時間 / 24h", maxPower: "最大電力", estSavingsDay: "節約目安",
+    modeDescs: { hc_only: "通常時間帯は充電しない", hc_deadline: "不足分を出発前に補充電", immediate: "接続直後に開始", paused: "停止中 (0 A)" },
+    errAction: "操作に失敗しました。", offPeakHours: "時間 / 24h", presetCustom: "カスタム",
+    slotAbsent: "未接続", slotWait: "待機 (0 A)", slotHc: "割引充電", slotHp: "通常補充電",
   },
   zh: {
     overview: "概览", history: "历史", planner: "计划器", diagnostics: "诊断",
@@ -177,14 +271,30 @@ const DAZE_PANEL_I18N = {
     nextHc: "下次谷电", tariff: "电价", empty: "尚未配置 Daze OCPP 充电桩。", waiting: "待机中",
     daysSuffix: "天", filterPlaceholder: "筛选…", sessionsCount: "次数", totalEnergy: "总电量", estimatedCost: "预计费用",
     noSessions: "该时间段暂无充电记录。", date: "日期", window: "时段", mode: "模式", duration: "时长", energy: "电量",
-    plannerTitle: "谷电计划器", plannerDesc: "点击 30 分钟时段或修改时间后保存到 Home Assistant。",
-    hc1: "谷电时段 1", hc2: "谷电时段 2（可选）", departure: "出发时间", chargeMode: "充电模式",
-    hcAmps: "谷电电流 (A)", hpAmps: "峰电补电 (A)", targetKwh: "目标电量 (kWh)", enabled: "启用计划器",
-    allowHp: "允许出发前峰电补电", save: "保存到 Home Assistant", saved: "计划已保存并应用。",
-    pushDaily: "发送 24h TxDefaultProfile", pushed: "已发送。", diagTitle: "OCPP 诊断",
-    diagEntities: "lbbrhzn/ocpp 实体", diagConfig: "控制参数", forceRefresh: "重新评估",
+    fleetTitle: "充电桩", fleetTotal: "总功率",
+    plannerEyebrow: "本地模拟 · OCPP SetChargingProfile",
+    plannerTitle: "谷电计划器与充电模拟器", plannerDesc: "设置谷电时段并模拟充电，然后直接保存到 Home Assistant。",
+    kpiEnergyTitle: "电网需取电量（含损耗）", kpiBatterySub: "电池", kpiDurationTitle: "预计时长", kpiHcPowerSub: "谷电",
+    kpiCostTitle: "预计费用", kpiCostSubPrefix: "对比", kpiCostSubSuffix: "立即峰电",
+    kpiSavingsTitle: "单次节省", kpiSavingsSub: "% 价差",
+    sec01Title: "01. 24小时交互时间轴（点击拖动）", hcWindowLabel: "小时谷电", noHcWindow: "无谷电时段",
+    tariffRowHint: "时段（绿=谷电，灰=峰电）", simRowHint: "模拟计划（在位",
+    legendHc: "谷电时段", legendChargeHc: "谷电充电", legendFallbackHp: "峰电补电", legendWait: "等待",
+    statusShortfall: "缺口", statusBefore: "于", statusUseDeadline: "（请切换为谷电+按时出发）",
+    statusReached: "达到目标 · 充电", statusTo: "至", statusNoCharge: "无需充电",
+    sec02Title: "02. 车辆、电流与电价", batCap: "电池容量", socCur: "当前 SoC", socTarget: "目标 SoC",
+    hcAmps: "谷电电流", hpAmps: "峰电补电电流", plugIn: "插枪时间", departure: "出发时间",
+    priceHc: "谷电价", priceHp: "峰电价", hc1: "谷电时段 1", hc2: "谷电时段 2",
+    chargeMode: "充电模式", targetKwh: "目标电量 HA (kWh)", enabled: "启用计划器",
+    allowHp: "允许出发前峰电补电", save: "保存到 Home Assistant", saved: "计划已保存。",
+    pushDaily: "发送 24h TxDefaultProfile", pushed: "已发送。",
+    payloadTitle: "OCPP 1.6 报文预览", payloadSub: "发送至 lbbrhzn/ocpp", payloadFoot: "单位：startPeriod 秒，limit 安培",
+    copyJson: "复制 JSON", copied: "已复制",
+    diagTitle: "OCPP 诊断", diagEntities: "lbbrhzn/ocpp 实体", diagConfig: "控制参数", forceRefresh: "重新评估",
     modes: { hc_only: "仅谷电", hc_deadline: "谷电+按时出发", immediate: "立即", paused: "暂停" },
-    errAction: "操作失败。", offPeakHours: "小时 / 24h", maxPower: "最大功率", estSavingsDay: "预计节省",
+    modeDescs: { hc_only: "峰电不充电", hc_deadline: "不足时出发前峰电补足", immediate: "插枪即充", paused: "已暂停 (0 A)" },
+    errAction: "操作失败。", offPeakHours: "小时 / 24h", presetCustom: "自定义",
+    slotAbsent: "未插枪", slotWait: "等待 (0 A)", slotHc: "谷电充电", slotHp: "峰电补电",
   },
   pt: {
     overview: "Visão geral", history: "Histórico", planner: "Agendador", diagnostics: "Diagnósticos",
@@ -194,16 +304,39 @@ const DAZE_PANEL_I18N = {
     nextHc: "Próxima econ.", tariff: "Tarifa", empty: "Nenhum carregador Daze OCPP configurado.", waiting: "Aguardando",
     daysSuffix: "d", filterPlaceholder: "Filtrar…", sessionsCount: "Sessões", totalEnergy: "Energia total", estimatedCost: "Custo est.",
     noSessions: "Nenhuma sessão registrada neste período.", date: "Data", window: "Janela", mode: "Modo", duration: "Duração", energy: "Energia",
-    plannerTitle: "Agendador Fora de Ponta", plannerDesc: "Clique nos blocos de 30 min ou ajuste os horários e salve no Home Assistant.",
-    hc1: "Janela econômica 1", hc2: "Janela econômica 2 (opcional)", departure: "Hora de partida", chargeMode: "Modo",
-    hcAmps: "Corrente econ. (A)", hpAmps: "Apoio ponta (A)", targetKwh: "Energia alvo (kWh)", enabled: "Ativo",
+    fleetTitle: "Frota", fleetTotal: "Total frota",
+    plannerEyebrow: "Simulação local · Perfil OCPP SetChargingProfile",
+    plannerTitle: "Agendador Fora de Ponta e Simulador", plannerDesc: "Defina blocos econômicos, simule a recarga e salve no Home Assistant.",
+    kpiEnergyTitle: "Energia da rede necessária", kpiBatterySub: "bateria", kpiDurationTitle: "Duração estimada", kpiHcPowerSub: "econ.",
+    kpiCostTitle: "Custo estimado", kpiCostSubPrefix: "vs", kpiCostSubSuffix: "na ponta",
+    kpiSavingsTitle: "Economia / sessão", kpiSavingsSub: "% diferença",
+    sec01Title: "01. Linha do tempo 24h (clicar e arrastar)", hcWindowLabel: "h fora de ponta", noHcWindow: "Sem janela",
+    tariffRowHint: "Tarifa (verde = econ., cinza = ponta)", simRowHint: "Plano simulado (conectado",
+    legendHc: "Janela econ.", legendChargeHc: "Carga econ.", legendFallbackHp: "Apoio ponta", legendWait: "Espera / Ponta",
+    statusShortfall: "Faltam", statusBefore: "antes de", statusUseDeadline: "(use Econ. + partida)",
+    statusReached: "Meta atingida · Carga de", statusTo: "a", statusNoCharge: "Sem carga necessária",
+    sec02Title: "02. Veículo, corrente e tarifas", batCap: "Capacidade bateria", socCur: "SoC atual", socTarget: "SoC alvo",
+    hcAmps: "Corrente econ.", hpAmps: "Apoio ponta", plugIn: "Conexão", departure: "Partida",
+    priceHc: "Tarifa econ.", priceHp: "Tarifa ponta", hc1: "Janela 1", hc2: "Janela 2 (opcional)",
+    chargeMode: "Modo", targetKwh: "Energia alvo HA (kWh)", enabled: "Ativo",
     allowHp: "Permitir ponta antes da partida", save: "Salvar no Home Assistant", saved: "Agendamento salvo.",
-    pushDaily: "Enviar TxDefaultProfile 24h", pushed: "Perfil diário enviado.", diagTitle: "Diagnósticos OCPP",
-    diagEntities: "Entidades lbbrhzn/ocpp", diagConfig: "Parâmetros", forceRefresh: "Reavaliar",
+    pushDaily: "Enviar TxDefaultProfile 24h", pushed: "Perfil diário enviado.",
+    payloadTitle: "Prévia payload OCPP 1.6", payloadSub: "Enviado para lbbrhzn/ocpp", payloadFoot: "Unidades: startPeriod em s desde 00:00, limit em A",
+    copyJson: "Copiar JSON", copied: "Copiado!",
+    diagTitle: "Diagnósticos OCPP", diagEntities: "Entidades lbbrhzn/ocpp", diagConfig: "Parâmetros", forceRefresh: "Reavaliar",
     modes: { hc_only: "Só fora de ponta", hc_deadline: "Econ. + partida", immediate: "Imediata", paused: "Pausa" },
-    errAction: "Ação recusada.", offPeakHours: "h econ. / 24h", maxPower: "Potência máx.", estSavingsDay: "Economia / alvo",
+    modeDescs: { hc_only: "Nunca carrega na ponta", hc_deadline: "Completa antes da partida", immediate: "Inicia ao conectar", paused: "Pausado (0 A)" },
+    errAction: "Ação recusada.", offPeakHours: "h econ. / 24h", presetCustom: "Personalizado",
+    slotAbsent: "ausente", slotWait: "esperando (0 A)", slotHc: "carga econ.", slotHp: "apoio ponta",
   },
 };
+
+const DAZE_PRESETS = [
+  { id: "edf_hc_22_06", name: "EDF Base / Heures Creuses 22h–06h", s1: "22:00", e1: "06:00", s2: "", e2: "", priceHc: 0.1635, priceHp: 0.2146 },
+  { id: "edf_tempo", name: "EDF Tempo (22h–06h)", s1: "22:00", e1: "06:00", s2: "", e2: "", priceHc: 0.1296, priceHp: 0.1609 },
+  { id: "edf_hc_meridienne", name: "HC Méridienne + Nuit (12h30–14h30 + 00h–06h)", s1: "00:00", e1: "06:00", s2: "12:30", e2: "14:30", priceHc: 0.1635, priceHp: 0.2146 },
+  { id: "edf_hc_23_07", name: "Nuit tardive 23h–07h", s1: "23:00", e1: "07:00", s2: "", e2: "", priceHc: 0.1635, priceHp: 0.2146 },
+];
 
 function dazeEsc(v) {
   return String(v ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
@@ -216,9 +349,13 @@ function dazePanelLang(hass, uiPref) {
 }
 
 function dazeFormatDuration(min) {
-  const h = Math.floor(min / 60);
-  const m = min % 60;
-  return h > 0 ? `${h} h ${String(m).padStart(2, "0")}` : `${m} min`;
+  const mTotal = Math.max(0, Math.round(Number(min) || 0));
+  if (mTotal <= 0) return "0 min";
+  const h = Math.floor(mTotal / 60);
+  const m = mTotal % 60;
+  if (h === 0) return `${m} min`;
+  if (m === 0) return `${h} h`;
+  return `${h} h ${String(m).padStart(2, "0")}`;
 }
 
 function dazeHhmmToSlot(hhmm) {
@@ -228,7 +365,7 @@ function dazeHhmmToSlot(hhmm) {
   const h = Number(parts[0]);
   const m = Number(parts[1]);
   if (!Number.isFinite(h) || !Number.isFinite(m)) return -1;
-  return ((h * 2) + (m >= 30 ? 1 : 0)) % 48;
+  return (Math.floor((h * 60 + m) / 30)) % 48;
 }
 
 function dazeSlotToHhmm(slot) {
@@ -258,34 +395,200 @@ function dazeBuildSlots(s1, e1, s2, e2) {
 }
 
 function dazeDeriveWindows(slots) {
+  if (slots.every(Boolean)) return [{ start: "00:00", end: "00:00" }];
+  if (slots.every((v) => !v)) return [];
   const windows = [];
-  const hasFalse = slots.some((v) => !v);
-  if (!hasFalse) return [{ start: "00:00", end: "23:30" }];
-  let i = 0;
-  // Find first transition from false -> true
   let offset = 0;
-  for (let k = 0; k < 48; k++) {
-    if (!slots[(k + 47) % 48] && slots[k]) {
-      offset = k;
-      break;
-    }
-  }
-  while (i < 48) {
-    const idx = (offset + i) % 48;
+  while (offset < 48 && slots[offset]) offset++;
+  let visited = 0;
+  while (visited < 48) {
+    const idx = (offset + visited) % 48;
     if (slots[idx]) {
       const startIdx = idx;
       let len = 0;
-      while (i < 48 && slots[(offset + i) % 48]) {
+      while (visited < 48 && slots[(offset + visited) % 48]) {
         len++;
-        i++;
+        visited++;
       }
       const endIdx = (startIdx + len) % 48;
       windows.push({ start: dazeSlotToHhmm(startIdx), end: dazeSlotToHhmm(endIdx) });
     } else {
-      i++;
+      visited++;
     }
   }
   return windows;
+}
+
+function dazeDetectPreset(slots) {
+  for (const p of DAZE_PRESETS) {
+    const pSlots = dazeBuildSlots(p.s1, p.e1, p.s2, p.e2);
+    if (pSlots.every((v, idx) => v === slots[idx])) return p.id;
+  }
+  return "custom";
+}
+
+function dazeSimulatePlan(c, dr) {
+  const voltage = Math.max(100, Number(c.voltage || 230));
+  const phases = Number(c.phases || 1) === 3 ? 3 : 1;
+  const hcAmps = Number(dr.hc_amps || 16);
+  const hpAmps = Number(dr.hp_fallback_amps || 10);
+  const cap = Number(dr.battery_capacity_kwh || 60);
+  const curSoc = Number(dr.current_soc ?? 25);
+  const tgtSoc = Math.max(curSoc, Number(dr.target_soc ?? 80));
+  const eff = Math.max(0.5, Math.min(1.0, Number(dr.charging_efficiency || 0.9)));
+  const priceHc = Math.max(0, Number(dr.price_hc ?? c.price_hc ?? 0.1635));
+  const priceHp = Math.max(0, Number(dr.price_hp ?? c.price_hp ?? 0.2146));
+
+  const socDelta = Math.max(0, tgtSoc - curSoc);
+  const energyBattery = (cap * socDelta) / 100;
+  const energyGrid = eff > 0 ? energyBattery / eff : energyBattery;
+  const hcPowerKw = (hcAmps * voltage * phases) / 1000;
+  const hpPowerKw = (hpAmps * voltage * phases) / 1000;
+
+  const plugIdx = Math.max(0, dazeHhmmToSlot(dr.plug_in_time || "18:30"));
+  const depIdx = Math.max(0, dazeHhmmToSlot(dr.departure_time || "07:30"));
+  const ordered = [];
+  if (plugIdx === depIdx) {
+    for (let i = 0; i < 48; i++) ordered.push((plugIdx + i) % 48);
+  } else {
+    let cur = plugIdx;
+    while (cur !== depIdx && ordered.length < 48) {
+      ordered.push(cur);
+      cur = (cur + 1) % 48;
+    }
+  }
+  const inWindowSet = new Set(ordered);
+  const allocs = Array.from({ length: 48 }, (_, i) => ({
+    slotIndex: i,
+    timeLabel: dazeSlotToHhmm(i),
+    isHc: Boolean(dr.slots[i]),
+    inWindow: inWindowSet.has(i),
+    charging: false,
+    usedFallbackHp: false,
+    energyKwh: 0,
+    amps: 0,
+  }));
+
+  let rem = energyGrid;
+  let hcEnergy = 0;
+  let hpEnergy = 0;
+
+  if (dr.mode !== "paused" && rem > 0.001) {
+    if (dr.mode === "immediate") {
+      for (const s of ordered) {
+        if (rem <= 0.001) break;
+        const a = allocs[s];
+        const maxKwh = (a.isHc ? hcPowerKw : hpPowerKw) * 0.5;
+        const used = Math.min(rem, maxKwh);
+        a.charging = true;
+        a.usedFallbackHp = !a.isHc;
+        a.energyKwh = used;
+        a.amps = a.isHc ? hcAmps : hpAmps;
+        rem -= used;
+        if (a.isHc) hcEnergy += used;
+        else hpEnergy += used;
+      }
+    } else {
+      for (const s of ordered) {
+        if (rem <= 0.001) break;
+        const a = allocs[s];
+        if (!a.isHc) continue;
+        const used = Math.min(rem, hcPowerKw * 0.5);
+        a.charging = true;
+        a.energyKwh = used;
+        a.amps = hcAmps;
+        rem -= used;
+        hcEnergy += used;
+      }
+      if (dr.mode === "hc_deadline" && rem > 0.001) {
+        const revHp = [...ordered].reverse().filter((s) => !allocs[s].isHc);
+        for (const s of revHp) {
+          if (rem <= 0.001) break;
+          const a = allocs[s];
+          const used = Math.min(rem, hpPowerKw * 0.5);
+          a.charging = true;
+          a.usedFallbackHp = true;
+          a.energyKwh = used;
+          a.amps = hpAmps;
+          rem -= used;
+          hpEnergy += used;
+        }
+      }
+    }
+  }
+
+  let firstSlot = null;
+  let lastSlot = null;
+  for (const s of ordered) {
+    const a = allocs[s];
+    if (a.charging) {
+      if (firstSlot === null) firstSlot = a.timeLabel;
+      lastSlot = dazeSlotToHhmm((a.slotIndex + 1) % 48);
+    }
+  }
+
+  const totalDelivered = hcEnergy + hpEnergy;
+  const shortfall = Math.max(0, energyGrid - totalDelivered);
+  const totalMin = hcPowerKw > 0
+    ? Math.round((hcEnergy / hcPowerKw + (hpPowerKw > 0 ? hpEnergy / hpPowerKw : 0)) * 60)
+    : 0;
+  const costPlanned = hcEnergy * priceHc + hpEnergy * priceHp;
+  const costHp = energyGrid * priceHp;
+  const savings = Math.max(0, costHp - costPlanned);
+  const savingsPct = costHp > 0 ? (savings / costHp) * 100 : 0;
+
+  return {
+    energyBattery,
+    energyGrid,
+    hcPowerKw,
+    totalMin,
+    hcEnergy,
+    hpEnergy,
+    shortfall,
+    costPlanned,
+    costHp,
+    savings,
+    savingsPct,
+    allocs,
+    derivedWindows: dazeDeriveWindows(dr.slots),
+    firstSlot,
+    lastSlot,
+  };
+}
+
+function dazeBuildOcppPayload(c, dr, purpose) {
+  const periods = [];
+  let prev = null;
+  const nPhases = Number(c.phases || 1) === 3 ? 3 : 1;
+  for (let i = 0; i < 48; i++) {
+    const isHc = Boolean(dr.slots[i]);
+    const limit = isHc ? Number(dr.hc_amps) : (dr.mode === "immediate" ? Number(dr.hp_fallback_amps) : 0);
+    if (limit !== prev) {
+      periods.push({ startPeriod: i * 1800, limit, numberPhases: nPhases });
+      prev = limit;
+    }
+  }
+  const profile = {
+    chargingProfileId: purpose === "TxProfile" ? 2 : 1,
+    stackLevel: purpose === "TxProfile" ? 2 : 1,
+    chargingProfilePurpose: purpose,
+    chargingProfileKind: purpose === "TxDefaultProfile" ? "Recurring" : "Relative",
+    ...(purpose === "TxDefaultProfile" ? { recurrencyKind: "Daily" } : {}),
+    chargingSchedule: {
+      duration: 86400,
+      chargingRateUnit: "A",
+      minChargingRate: Number(c.min_amps ?? 6),
+      chargingSchedulePeriod: periods,
+    },
+  };
+  return {
+    action: "ocpp.set_charge_rate",
+    data: {
+      devid: c.cpid,
+      conn_id: purpose === "TxDefaultProfile" ? 0 : Number(c.connector_id ?? 1),
+      custom_profile: profile,
+    },
+  };
 }
 
 function dazeBuildPolyline(points, maxKw) {
@@ -308,17 +611,24 @@ class DazeHcPanel extends HTMLElement {
     this.attachShadow({ mode: "open" });
     this._state = null;
     this._activeTab = "overview";
-    this._selectedIdx = 0;
+    this._selectedEntryId = null;
     this._historyDays = 30;
     this._historyQuery = "";
-    this._historyData = { sessions: [], power_points: [], total_kwh: 0, total_cost: 0 };
-    this._draft = null;
+    this._historyByEntry = {};
+    this._draftsByEntry = {};
+    this._liveSamplesByEntry = {};
+    this._dragValue = null;
+    this._profilePurpose = "TxDefaultProfile";
+    this._copied = false;
     this._notice = "";
     this._noticeKind = "ok";
-    this._liveSamples = [];
+    this._onPointerUpBound = () => {
+      if (this._dragValue !== null) this._dragValue = null;
+    };
   }
 
   connectedCallback() {
+    window.addEventListener("pointerup", this._onPointerUpBound);
     this._timer = setInterval(() => {
       if (this._hass && this.isConnected && this._activeTab === "overview") {
         this._refresh(true);
@@ -327,6 +637,7 @@ class DazeHcPanel extends HTMLElement {
   }
 
   disconnectedCallback() {
+    window.removeEventListener("pointerup", this._onPointerUpBound);
     if (this._timer) {
       clearInterval(this._timer);
       this._timer = null;
@@ -344,38 +655,63 @@ class DazeHcPanel extends HTMLElement {
   _currentCharger() {
     const list = this._state?.chargers || [];
     if (!list.length) return null;
-    return list[Math.min(this._selectedIdx, list.length - 1)];
+    if (this._selectedEntryId) {
+      const found = list.find((x) => x.entry_id === this._selectedEntryId);
+      if (found) return found;
+    }
+    this._selectedEntryId = list[0].entry_id;
+    return list[0];
+  }
+
+  _chargerLabel(c, list) {
+    const dup = list.filter((x) => x.cpid === c.cpid).length > 1 || Number(c.connector_id || 1) > 1;
+    return dup ? `${c.cpid} #${c.connector_id || 1}` : c.cpid;
   }
 
   _syncDraft(c, force) {
-    if (!c) return;
-    if (!force && this._draft && this._draft.entry_id === c.entry_id) return;
-    this._draft = {
+    if (!c) return null;
+    if (!force && this._draftsByEntry[c.entry_id]) return this._draftsByEntry[c.entry_id];
+    const slots = dazeBuildSlots(c.hc_start_1 || "22:00", c.hc_end_1 || "06:00", c.hc_start_2, c.hc_end_2);
+    const dr = {
       entry_id: c.entry_id,
       hc_start_1: c.hc_start_1 || "22:00",
       hc_end_1: c.hc_end_1 || "06:00",
       hc_start_2: c.hc_start_2 || "",
       hc_end_2: c.hc_end_2 || "",
+      plug_in_time: c.plug_in_time || "18:30",
       departure_time: c.departure_time || "07:30",
       mode: c.mode || "hc_deadline",
       hc_amps: Number(c.hc_amps ?? 16),
       hp_fallback_amps: Number(c.hp_fallback_amps ?? 10),
       target_energy_kwh: Number(c.target_energy_kwh ?? 30),
+      battery_capacity_kwh: Number(c.battery_capacity_kwh ?? 60),
+      current_soc: Number(c.current_soc ?? 25),
+      target_soc: Number(c.target_soc ?? 80),
+      charging_efficiency: Number(c.charging_efficiency ?? 0.9),
+      price_hc: Number(c.price_hc ?? 0.1635),
+      price_hp: Number(c.price_hp ?? 0.2146),
       enabled: Boolean(c.enabled),
       allow_hp_fallback: Boolean(c.allow_hp_fallback),
-      slots: dazeBuildSlots(c.hc_start_1 || "22:00", c.hc_end_1 || "06:00", c.hc_start_2, c.hc_end_2),
+      slots,
+      presetId: dazeDetectPreset(slots),
     };
+    this._draftsByEntry[c.entry_id] = dr;
+    return dr;
   }
 
   async _refresh(silent) {
     if (!this._hass) return;
     try {
       this._state = await this._hass.callWS({ type: "daze_hc_planner/get_state" });
+      const list = this._state?.chargers || [];
+      for (const item of list) {
+        const p = Number(item.data?.power_kw ?? 0);
+        const prev = this._liveSamplesByEntry[item.entry_id] || [];
+        this._liveSamplesByEntry[item.entry_id] = [...prev.slice(-23), p];
+      }
       const c = this._currentCharger();
       if (c) {
-        this._syncDraft(c, !silent && !this._draft);
-        const p = Number(c.data?.power_kw ?? 0);
-        this._liveSamples = [...this._liveSamples.slice(-23), p];
+        this._syncDraft(c, !silent && !this._draftsByEntry[c.entry_id]);
         if (!silent || this._activeTab === "history") {
           await this._loadHistory(c.entry_id, this._historyDays);
         }
@@ -389,13 +725,13 @@ class DazeHcPanel extends HTMLElement {
   async _loadHistory(entryId, days) {
     if (!this._hass || !entryId) return;
     try {
-      this._historyData = await this._hass.callWS({
+      this._historyByEntry[entryId] = await this._hass.callWS({
         type: "daze_hc_planner/get_history",
         entry_id: entryId,
         days,
       });
     } catch (e) {
-      this._historyData = { sessions: [], power_points: [], total_kwh: 0, total_cost: 0 };
+      this._historyByEntry[entryId] = { sessions: [], power_points: [], total_kwh: 0, total_cost: 0 };
     }
   }
 
@@ -412,25 +748,34 @@ class DazeHcPanel extends HTMLElement {
   }
 
   async _savePlanner(c, t) {
-    if (!this._draft) return;
+    const dr = this._draftsByEntry[c.entry_id];
+    if (!dr) return;
     try {
       await this._hass.callWS({
         type: "daze_hc_planner/update_planner",
         entry_id: c.entry_id,
-        hc_start_1: this._draft.hc_start_1,
-        hc_end_1: this._draft.hc_end_1,
-        hc_start_2: this._draft.hc_start_2,
-        hc_end_2: this._draft.hc_end_2,
-        departure_time: this._draft.departure_time,
-        mode: this._draft.mode,
-        hc_amps: Number(this._draft.hc_amps),
-        hp_fallback_amps: Number(this._draft.hp_fallback_amps),
-        target_energy_kwh: Number(this._draft.target_energy_kwh),
-        enabled: Boolean(this._draft.enabled),
-        allow_hp_fallback: Boolean(this._draft.allow_hp_fallback),
+        hc_start_1: dr.hc_start_1,
+        hc_end_1: dr.hc_end_1,
+        hc_start_2: dr.hc_start_2,
+        hc_end_2: dr.hc_end_2,
+        plug_in_time: dr.plug_in_time,
+        departure_time: dr.departure_time,
+        mode: dr.mode,
+        hc_amps: Number(dr.hc_amps),
+        hp_fallback_amps: Number(dr.hp_fallback_amps),
+        target_energy_kwh: Number(dr.target_energy_kwh),
+        battery_capacity_kwh: Number(dr.battery_capacity_kwh),
+        current_soc: Math.round(Number(dr.current_soc)),
+        target_soc: Math.round(Number(dr.target_soc)),
+        charging_efficiency: Number(dr.charging_efficiency),
+        price_hc: Number(dr.price_hc),
+        price_hp: Number(dr.price_hp),
+        enabled: Boolean(dr.enabled),
+        allow_hp_fallback: Boolean(dr.allow_hp_fallback),
       });
+      this._draftsByEntry[c.entry_id] = null;
       this._flash(t.saved, "ok");
-      setTimeout(() => this._refresh(false), 1200);
+      setTimeout(() => this._refresh(false), 1100);
     } catch (e) {
       this._flash(t.errAction, "err");
     }
@@ -454,6 +799,119 @@ class DazeHcPanel extends HTMLElement {
     return Boolean(this._hass?.themes?.darkMode);
   }
 
+  _updatePlannerLiveViews(c, dr, t) {
+    const sr = this.shadowRoot;
+    if (!sr || !c || !dr) return;
+    const sym = c.data?.currency_symbol || "€";
+    const sim = dazeSimulatePlan(c, dr);
+    const hcCount = dr.slots.filter(Boolean).length;
+    const hcHoursStr = (hcCount * 0.5).toFixed(1);
+    const winsText = sim.derivedWindows.length
+      ? sim.derivedWindows.map((w) => `${w.start}–${w.end}`).join(" · ")
+      : t.noHcWindow;
+
+    const setTxt = (id, val) => {
+      const el = sr.getElementById(id);
+      if (el) el.textContent = val;
+    };
+
+    setTxt("kpi-grid-val", `${sim.energyGrid.toFixed(1)} kWh`);
+    setTxt("kpi-grid-sub", `+${sim.energyBattery.toFixed(1)} kWh ${t.kpiBatterySub} (${dr.current_soc}% → ${dr.target_soc}%)`);
+    setTxt("kpi-dur-val", dazeFormatDuration(sim.totalMin));
+    setTxt("kpi-dur-sub", `${sim.hcPowerKw.toFixed(1)} kW ${t.kpiHcPowerSub} (${dr.hc_amps} A)`);
+    setTxt("kpi-cost-val", `${sim.costPlanned.toFixed(2)} ${sym}`);
+    setTxt("kpi-cost-sub", `${t.kpiCostSubPrefix} ${sim.costHp.toFixed(2)} ${sym} ${t.kpiCostSubSuffix}`);
+    setTxt("kpi-sav-val", `${sim.savings.toFixed(2)} ${sym}`);
+    setTxt("kpi-sav-sub", `${sim.savingsPct.toFixed(0)} ${t.kpiSavingsSub}`);
+    setTxt("pl-win-summary", `${hcHoursStr} ${t.hcWindowLabel} · ${winsText}`);
+    setTxt("pl-win-badge", `${hcHoursStr}${t.offPeakHours}`);
+    setTxt("pl-sim-hint", `${t.simRowHint} ${dr.plug_in_time} → ${dr.departure_time})`);
+    setTxt("pl-leg-hc", `${t.legendChargeHc} (${sim.hcEnergy.toFixed(1)} kWh)`);
+    setTxt("pl-leg-hp", `${t.legendFallbackHp} (${sim.hpEnergy.toFixed(1)} kWh)`);
+    setTxt("val-bat", `${dr.battery_capacity_kwh} kWh`);
+    setTxt("val-soc-cur", `${dr.current_soc} %`);
+    setTxt("val-soc-tgt", `${dr.target_soc} %`);
+    setTxt("val-hc-amps", `${dr.hc_amps} A`);
+    setTxt("val-hp-amps", `${dr.hp_fallback_amps} A`);
+
+    const statusEl = sr.getElementById("pl-feasibility");
+    if (statusEl) {
+      if (sim.shortfall >= 0.05) {
+        statusEl.style.color = "#b45309";
+        statusEl.textContent = `${t.statusShortfall} ${sim.shortfall.toFixed(1)} kWh ${t.statusBefore} ${dr.departure_time} ${t.statusUseDeadline}`;
+      } else if (sim.firstSlot) {
+        statusEl.style.color = "#0f766e";
+        statusEl.textContent = `${t.statusReached} ${sim.firstSlot} ${t.statusTo} ${sim.lastSlot}`;
+      } else {
+        statusEl.style.color = "#0f766e";
+        statusEl.textContent = t.statusNoCharge;
+      }
+    }
+
+    sr.querySelectorAll("[data-slot]").forEach((btn) => {
+      const i = Number(btn.dataset.slot);
+      const isOn = Boolean(dr.slots[i]);
+      btn.classList.toggle("on", isOn);
+      btn.title = `${dazeSlotToHhmm(i)}–${dazeSlotToHhmm(i + 1)}`;
+    });
+
+    sr.querySelectorAll("[data-sim-slot]").forEach((cell) => {
+      const i = Number(cell.dataset.simSlot);
+      const a = sim.allocs[i];
+      cell.classList.remove("sim-hc", "sim-hp", "sim-wait", "sim-abs");
+      if (a.charging && a.usedFallbackHp) {
+        cell.classList.add("sim-hp");
+        cell.title = `${a.timeLabel} : ${t.slotHp} (${a.amps} A · ${a.energyKwh.toFixed(2)} kWh)`;
+      } else if (a.charging) {
+        cell.classList.add("sim-hc");
+        cell.title = `${a.timeLabel} : ${t.slotHc} (${a.amps} A · ${a.energyKwh.toFixed(2)} kWh)`;
+      } else if (a.inWindow) {
+        cell.classList.add("sim-wait");
+        cell.title = `${a.timeLabel} : ${t.slotWait}`;
+      } else {
+        cell.classList.add("sim-abs");
+        cell.title = `${a.timeLabel} : ${t.slotAbsent}`;
+      }
+    });
+
+    sr.querySelectorAll("[data-pl-mode]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.plMode === dr.mode);
+    });
+
+    const payloadPre = sr.getElementById("pl-payload-pre");
+    if (payloadPre) {
+      payloadPre.textContent = JSON.stringify(dazeBuildOcppPayload(c, dr, this._profilePurpose), null, 2);
+    }
+  }
+
+  _syncDraftWindowsFromSlots(dr, sr) {
+    const wins = dazeDeriveWindows(dr.slots);
+    if (wins[0]) {
+      dr.hc_start_1 = wins[0].start;
+      dr.hc_end_1 = wins[0].end;
+    } else {
+      dr.hc_start_1 = "00:00";
+      dr.hc_end_1 = "00:00";
+    }
+    if (wins[1]) {
+      dr.hc_start_2 = wins[1].start;
+      dr.hc_end_2 = wins[1].end;
+    } else {
+      dr.hc_start_2 = "";
+      dr.hc_end_2 = "";
+    }
+    dr.presetId = dazeDetectPreset(dr.slots);
+    const setVal = (id, v) => {
+      const el = sr?.getElementById(id);
+      if (el) el.value = v;
+    };
+    setVal("pl-s1", dr.hc_start_1);
+    setVal("pl-e1", dr.hc_end_1);
+    setVal("pl-s2", dr.hc_start_2);
+    setVal("pl-e2", dr.hc_end_2);
+    setVal("pl-preset", dr.presetId);
+  }
+
   _render() {
     const chargers = this._state?.chargers || [];
     const c = this._currentCharger();
@@ -468,16 +926,28 @@ class DazeHcPanel extends HTMLElement {
     const textMain = dark ? "#f8fafc" : "#0f172a";
     const textMuted = dark ? "#94a3b8" : "#64748b";
     const btnBg = dark ? "#1e293b" : "#f1f5f9";
+    const slotOff = dark ? "#1e293b" : "#e2e8f0";
+    const waitSlotBg = dark ? "#334155" : "#cbd5e1";
+    const absSlotBg = dark ? "#0f172a" : "#f1f5f9";
 
     const css = `
       <style>
         :host { display:block; background:${bgPage}; min-height:100vh; color:${textMain}; font-family:var(--paper-font-body1_-_font-family, system-ui, -apple-system, sans-serif); }
         * { box-sizing:border-box; }
-        .wrap { max-width:1120px; margin:0 auto; padding:24px 20px 48px; }
-        .tabbar { display:flex; flex-wrap:wrap; gap:6px; background:${bgCard}; border:1px solid ${border}; border-radius:12px; padding:6px; margin-bottom:24px; }
-        .tab { display:inline-flex; align-items:center; gap:7px; padding:9px 14px; border-radius:8px; border:none; background:transparent; color:${textMuted}; font-size:12.5px; font-weight:600; cursor:pointer; white-space:nowrap; }
+        .wrap { max-width:1180px; margin:0 auto; padding:24px 20px 56px; }
+        .topbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; background:${bgCard}; border:1px solid ${border}; border-radius:12px; padding:8px 10px; margin-bottom:16px; }
+        .tabbar { display:flex; flex-wrap:wrap; gap:6px; }
+        .tab { display:inline-flex; align-items:center; gap:7px; padding:8px 14px; border-radius:8px; border:none; background:transparent; color:${textMuted}; font-size:12.5px; font-weight:600; cursor:pointer; white-space:nowrap; }
         .tab:hover { background:${btnBg}; color:${textMain}; }
         .tab.active { background:#0f766e; color:#fff; }
+        .fleetbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; background:${bgCard}; border:1px solid ${border}; border-radius:12px; padding:10px 14px; margin-bottom:18px; }
+        .fleet-pills { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+        .fleet-pill { display:inline-flex; align-items:center; gap:8px; padding:6px 12px; border-radius:9px; border:1px solid ${border}; background:${bgSub}; color:${textMain}; font-size:12px; font-weight:600; cursor:pointer; }
+        .fleet-pill:hover { border-color:#0f766e; }
+        .fleet-pill.active { background:#0f766e; border-color:#0f766e; color:#fff; }
+        .dot { width:8px; height:8px; border-radius:999px; background:#94a3b8; flex-shrink:0; }
+        .dot.chg { background:#10b981; }
+        .dot.wait { background:#f59e0b; }
         .card { background:${bgCard}; border:1px solid ${border}; border-radius:14px; overflow:hidden; margin-bottom:20px; }
         .card-hd { padding:16px 22px; border-bottom:1px solid ${border}; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
         .card-bd { padding:22px; }
@@ -493,9 +963,12 @@ class DazeHcPanel extends HTMLElement {
         .gauge-val { font-family:ui-monospace,monospace; font-size:25px; font-weight:700; }
         .gauge-max { font-size:11.5px; color:${textMuted}; }
         .kpis { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; width:100%; }
-        .kpi { background:${bgSub}; border:1px solid ${border}; border-radius:10px; padding:12px 14px; }
+        .kpis-4 { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:14px; margin-bottom:20px; }
+        .kpi { background:${bgCard}; border:1px solid ${border}; border-radius:12px; padding:16px 18px; }
+        .kpi-subbox { background:${bgSub}; border:1px solid ${border}; border-radius:10px; padding:12px 14px; }
         .kpi-lbl { font-size:11.5px; color:${textMuted}; }
-        .kpi-val { font-family:ui-monospace,monospace; font-size:17px; font-weight:700; margin-top:4px; }
+        .kpi-val { font-family:ui-monospace,monospace; font-size:20px; font-weight:700; margin-top:4px; font-variant-numeric:tabular-nums; }
+        .kpi-note { font-size:11.5px; color:${textMuted}; margin-top:3px; font-variant-numeric:tabular-nums; }
         .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
         .btn { display:inline-flex; align-items:center; gap:6px; border:1px solid transparent; border-radius:8px; padding:9px 14px; font-size:12.5px; font-weight:600; cursor:pointer; background:${btnBg}; color:${textMain}; }
         .btn:hover { filter:brightness(0.96); }
@@ -506,29 +979,62 @@ class DazeHcPanel extends HTMLElement {
         .phases { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; margin-top:16px; }
         .phase { background:${bgSub}; border:1px solid ${border}; border-radius:10px; padding:12px 14px; }
         .row-between { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; }
-        .mono { font-family:ui-monospace,monospace; }
+        .mono { font-family:ui-monospace,monospace; font-variant-numeric:tabular-nums; }
         .seg { display:inline-flex; background:${bgSub}; border:1px solid ${border}; padding:3px; border-radius:9px; gap:2px; }
         .seg button { border:none; background:transparent; color:${textMuted}; font-size:12px; font-weight:600; padding:6px 12px; border-radius:6px; cursor:pointer; }
         .seg button.active { background:${bgCard}; color:${textMain}; box-shadow:0 1px 2px rgba(0,0,0,.08); }
-        input, select { background:${bgSub}; border:1px solid ${border}; color:${textMain}; border-radius:8px; padding:8px 10px; font-size:13px; width:100%; }
+        input[type="time"], input[type="number"], input[type="search"], select { background:${bgSub}; border:1px solid ${border}; color:${textMain}; border-radius:8px; padding:7px 10px; font-size:12.5px; width:100%; }
+        input[type="range"] { width:100%; accent-color:#0f766e; cursor:pointer; height:6px; }
+        input[type="range"].amber { accent-color:#d97706; }
         input[type="checkbox"] { width:16px; height:16px; accent-color:#0f766e; }
         table { width:100%; border-collapse:collapse; font-size:12.5px; }
         th, td { text-align:left; padding:11px 14px; border-bottom:1px solid ${border}; }
         th { background:${bgSub}; color:${textMuted}; font-weight:600; font-size:11.5px; }
         tr:last-child td { border-bottom:none; }
-        .slots { display:grid; grid-template-columns:repeat(24, minmax(0, 1fr)); gap:3px; margin-top:10px; }
-        .slot { height:28px; border-radius:4px; border:1px solid ${border}; background:${bgSub}; cursor:pointer; padding:0; }
-        .slot.on { background:#0f766e; border-color:#0f766e; }
-        .slot-hours { display:flex; justify-content:space-between; font-size:10px; color:${textMuted}; margin-top:5px; font-family:ui-monospace,monospace; }
+        .mode-grid { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px; margin-bottom:16px; }
+        .mode-card { text-align:left; border:1px solid ${border}; background:${bgCard}; color:${textMain}; border-radius:9px; padding:10px 12px; cursor:pointer; }
+        .mode-card:hover { background:${bgSub}; }
+        .mode-card.active { border-color:#0d9488; background:${dark ? "#134e4a" : "#f0fdfa"}; color:${dark ? "#f0fdfa" : "#042f2e"}; }
+        .mode-card strong { display:block; font-size:12px; }
+        .mode-card span { display:block; font-size:11px; color:${textMuted}; margin-top:2px; }
+        .mode-card.active span { color:${dark ? "#99f6e4" : "#0f766e"}; }
+        .timeline-scroll { overflow-x:auto; padding-bottom:4px; }
+        .timeline-inner { min-width:680px; user-select:none; }
+        .slots-48 { display:grid; grid-template-columns:repeat(48, minmax(0, 1fr)); gap:2px; margin-top:6px; }
+        .slot-hc { height:32px; border-radius:3px; border:none; background:${slotOff}; cursor:pointer; padding:0; }
+        .slot-hc.on { background:#0d9488; }
+        .slot-hc:hover { filter:brightness(0.92); }
+        .slot-sim { height:24px; border-radius:3px; }
+        .slot-sim.sim-hc { background:#115e59; }
+        .slot-sim.sim-hp { background:#f59e0b; }
+        .slot-sim.sim-wait { background:${waitSlotBg}; }
+        .slot-sim.sim-abs { background:${absSlotBg}; }
+        .slot-hours { display:flex; justify-content:space-between; font-size:11px; color:${textMuted}; margin-top:6px; font-family:ui-monospace,monospace; }
+        .legend-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding-top:14px; margin-top:14px; border-top:1px solid ${border}; font-size:12px; }
+        .legend-items { display:flex; flex-wrap:wrap; gap:14px; align-items:center; color:${textMuted}; }
+        .leg { display:inline-flex; align-items:center; gap:6px; }
+        .swatch { width:10px; height:10px; border-radius:2px; display:inline-block; }
+        .split-2 { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:20px; align-items:start; }
         .grid-2 { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:14px; }
-        .grid-3 { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:14px; }
-        .field label { display:block; font-size:11.5px; color:${textMuted}; font-weight:600; margin-bottom:5px; }
+        .grid-4 { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:10px; }
+        .field label { display:block; font-size:11.5px; color:${textMuted}; font-weight:600; margin-bottom:4px; }
+        .slider-box { margin-bottom:12px; }
+        .slider-hd { display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px; }
+        .dark-card { background:#0f172a; color:#f1f5f9; border:1px solid #1e293b; border-radius:14px; overflow:hidden; }
+        .dark-hd { padding:16px 20px; border-bottom:1px solid #1e293b; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; }
+        .dark-pre { margin:0; padding:18px 20px; font-size:11.5px; font-family:ui-monospace,monospace; color:#99f6e4; overflow-x:auto; max-height:380px; line-height:1.5; background:#0b1222; }
+        .dark-ft { padding:12px 20px; border-top:1px solid #1e293b; background:#020617; font-size:11.5px; color:#94a3b8; }
         .notice { padding:10px 14px; border-radius:9px; font-size:12.5px; font-weight:600; margin-bottom:16px; }
         .notice.ok { background:#ccfbf1; color:#115e59; border:1px solid #99f6e4; }
         .notice.err { background:#fee2e2; color:#991b1b; border:1px solid #fecaca; }
-        @media (max-width: 720px) {
-          .kpis, .phases, .grid-2, .grid-3 { grid-template-columns:1fr; }
-          .slots { grid-template-columns:repeat(12, minmax(0, 1fr)); }
+        @media (max-width: 960px) {
+          .kpis-4 { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+          .split-2 { grid-template-columns:1fr; }
+          .mode-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+          .grid-4 { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 640px) {
+          .kpis, .kpis-4, .phases, .grid-2, .grid-4, .mode-grid { grid-template-columns:1fr; }
         }
       </style>
     `;
@@ -555,7 +1061,33 @@ class DazeHcPanel extends HTMLElement {
     const circ = 2 * Math.PI * radius;
     const offset = circ * (1 - ratio);
     const gaugeColor = d.charging ? "#0d9488" : (!c.enabled && d.plugged) ? "#d97706" : (dark ? "#334155" : "#cbd5e1");
-    const chartPoints = this._historyData.power_points?.length >= 2 ? this._historyData.power_points : this._liveSamples;
+    const histData = this._historyByEntry[c.entry_id] || { sessions: [], power_points: [], total_kwh: 0, total_cost: 0 };
+    const liveSamples = this._liveSamplesByEntry[c.entry_id] || [];
+    const chartPoints = histData.power_points?.length >= 2 ? histData.power_points : liveSamples;
+    const fleetTotalKw = chargers.reduce((acc, item) => acc + Number(item.data?.power_kw ?? 0), 0);
+    const cLabel = this._chargerLabel(c, chargers);
+
+    const fleetBarHtml = chargers.length > 1 ? `
+      <div class="fleetbar">
+        <div class="fleet-pills">
+          <span style="font-size:11.5px;font-weight:700;color:${textMuted};text-transform:uppercase;letter-spacing:.04em;">${dazeEsc(t.fleetTitle)} (${chargers.length})</span>
+          ${chargers.map((item) => {
+            const active = item.entry_id === c.entry_id;
+            const chg = Boolean(item.data?.charging);
+            const wt = !chg && Boolean(item.data?.plugged);
+            const kw = Number(item.data?.power_kw ?? 0).toFixed(1);
+            return `
+              <button class="fleet-pill ${active ? "active" : ""}" data-pick-entry="${dazeEsc(item.entry_id)}">
+                <span class="dot ${chg ? "chg" : (wt ? "wait" : "")}"></span>
+                <span>${dazeEsc(this._chargerLabel(item, chargers))}</span>
+                <span class="mono" style="opacity:.85;">${kw} kW</span>
+              </button>
+            `;
+          }).join("")}
+        </div>
+        <span class="badge">${dazeEsc(t.fleetTotal)} : ${fleetTotalKw.toFixed(1)} kW</span>
+      </div>
+    ` : "";
 
     let bodyHtml = "";
 
@@ -571,11 +1103,10 @@ class DazeHcPanel extends HTMLElement {
               <img src="/api/brands/integration/daze_hc_planner/icon.png" alt="Daze" onerror="this.style.display='none'" />
               <div>
                 <h1 class="title">${dazeEsc(ui.panel_title || "Daze Home OCPP")}</h1>
-                <div class="sub">${dazeEsc(c.cpid)} · ${dazeEsc(d.planner_state || d.ocpp_status || t.waiting)} · ${dazeEsc(Number(d.tariff_price ?? 0).toFixed(4))} ${dazeEsc(sym)}/kWh</div>
+                <div class="sub">${dazeEsc(cLabel)} · ${dazeEsc(d.planner_state || d.ocpp_status || t.waiting)} · ${dazeEsc(Number(d.tariff_price ?? 0).toFixed(4))} ${dazeEsc(sym)}/kWh</div>
               </div>
             </div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              ${chargers.length > 1 ? `<select id="charger-sel" style="width:auto;">${chargers.map((x, idx) => `<option value="${idx}" ${idx === this._selectedIdx ? "selected" : ""}>${dazeEsc(x.cpid)}</option>`).join("")}</select>` : ""}
               <span class="badge">OCPP 1.6 · #${dazeEsc(c.connector_id)}</span>
               <button class="btn btn-outline" id="btn-refresh">${dazeEsc(t.refresh)}</button>
             </div>
@@ -594,9 +1125,9 @@ class DazeHcPanel extends HTMLElement {
               </div>
               <div style="flex:1;min-width:260px;">
                 <div class="kpis">
-                  <div class="kpi"><div class="kpi-lbl">${dazeEsc(t.session)}</div><div class="kpi-val">${Number(d.session_kwh ?? 0).toFixed(1)} kWh</div></div>
-                  <div class="kpi"><div class="kpi-lbl">${dazeEsc(t.target)}</div><div class="kpi-val">${Number(d.target_amps ?? 0).toFixed(1)} A</div></div>
-                  <div class="kpi"><div class="kpi-lbl">${dazeEsc(t.nextHc)}</div><div class="kpi-val" style="font-size:14px;">${dazeEsc(d.next_hc_start || "—")}</div></div>
+                  <div class="kpi-subbox"><div class="kpi-lbl">${dazeEsc(t.session)}</div><div class="kpi-val">${Number(d.session_kwh ?? 0).toFixed(1)} kWh</div></div>
+                  <div class="kpi-subbox"><div class="kpi-lbl">${dazeEsc(t.target)}</div><div class="kpi-val">${Number(d.target_amps ?? 0).toFixed(1)} A</div></div>
+                  <div class="kpi-subbox"><div class="kpi-lbl">${dazeEsc(t.nextHc)}</div><div class="kpi-val" style="font-size:15px;">${dazeEsc(d.next_hc_start || "—")}</div></div>
                 </div>
                 <div class="actions">
                   <button class="btn ${d.charging || c.force_boost ? "btn-primary" : ""}" data-act="start">${dazeEsc(c.enabled ? t.start : t.resume)}</button>
@@ -643,7 +1174,7 @@ class DazeHcPanel extends HTMLElement {
       `;
     } else if (this._activeTab === "history") {
       const q = this._historyQuery.trim().toLowerCase();
-      const filtered = (this._historyData.sessions || []).filter((s) => !q || String(s.date).toLowerCase().includes(q) || String(s.mode).toLowerCase().includes(q));
+      const filtered = (histData.sessions || []).filter((s) => !q || String(s.date).toLowerCase().includes(q) || String(s.mode).toLowerCase().includes(q));
       const sumKwh = filtered.reduce((a, s) => a + Number(s.energy_kwh || 0), 0);
       const sumCost = filtered.reduce((a, s) => a + Number(s.cost || 0), 0);
       bodyHtml = `
@@ -656,9 +1187,9 @@ class DazeHcPanel extends HTMLElement {
           </div>
           <div class="card-bd">
             <div class="kpis" style="margin-bottom:18px;">
-              <div class="kpi"><div class="kpi-lbl">${dazeEsc(t.sessionsCount)}</div><div class="kpi-val">${filtered.length}</div></div>
-              <div class="kpi"><div class="kpi-lbl">${dazeEsc(t.totalEnergy)}</div><div class="kpi-val">${sumKwh.toFixed(1)} kWh</div></div>
-              <div class="kpi"><div class="kpi-lbl">${dazeEsc(t.estimatedCost)}</div><div class="kpi-val">${sumCost.toFixed(2)} ${dazeEsc(sym)}</div></div>
+              <div class="kpi-subbox"><div class="kpi-lbl">${dazeEsc(t.sessionsCount)}</div><div class="kpi-val">${filtered.length}</div></div>
+              <div class="kpi-subbox"><div class="kpi-lbl">${dazeEsc(t.totalEnergy)}</div><div class="kpi-val">${sumKwh.toFixed(1)} kWh</div></div>
+              <div class="kpi-subbox"><div class="kpi-lbl">${dazeEsc(t.estimatedCost)}</div><div class="kpi-val">${sumCost.toFixed(2)} ${dazeEsc(sym)}</div></div>
             </div>
             <div style="overflow-x:auto;border:1px solid ${border};border-radius:10px;">
               <table>
@@ -681,58 +1212,184 @@ class DazeHcPanel extends HTMLElement {
         </div>
       `;
     } else if (this._activeTab === "scheduler") {
-      this._syncDraft(c, false);
-      const dr = this._draft;
-      const hcSlotsCount = dr.slots.filter(Boolean).length;
-      const hcHours = (hcSlotsCount * 0.5).toFixed(1);
-      const hcPowerKw = ((Number(dr.hc_amps) * Number(c.voltage) * Number(c.phases)) / 1000).toFixed(1);
-      const estSavings = (Number(dr.target_energy_kwh) * Math.max(0, Number(c.price_hp) - Number(c.price_hc))).toFixed(2);
+      const dr = this._syncDraft(c, false);
+      const sim = dazeSimulatePlan(c, dr);
+      const hcHoursStr = (dr.slots.filter(Boolean).length * 0.5).toFixed(1);
+      const winsText = sim.derivedWindows.length ? sim.derivedWindows.map((w) => `${w.start}–${w.end}`).join(" · ") : t.noHcWindow;
+      const payloadJson = JSON.stringify(dazeBuildOcppPayload(c, dr, this._profilePurpose), null, 2);
+      const feasibilityColor = sim.shortfall >= 0.05 ? "#b45309" : "#0f766e";
+      const feasibilityTxt = sim.shortfall >= 0.05
+        ? `${t.statusShortfall} ${sim.shortfall.toFixed(1)} kWh ${t.statusBefore} ${dr.departure_time} ${t.statusUseDeadline}`
+        : (sim.firstSlot ? `${t.statusReached} ${sim.firstSlot} ${t.statusTo} ${sim.lastSlot}` : t.statusNoCharge);
+
       bodyHtml = `
+        <div style="margin-bottom:18px;">
+          <div style="font-size:11.5px;font-weight:600;color:#0f766e;">${dazeEsc(t.plannerEyebrow)} · ${dazeEsc(cLabel)}</div>
+          <h2 style="font-size:24px;font-weight:700;margin:4px 0 6px;">${dazeEsc(t.plannerTitle)}</h2>
+          <div style="font-size:13px;color:${textMuted};max-width:780px;">${dazeEsc(t.plannerDesc)}</div>
+        </div>
+
+        <div class="kpis-4">
+          <div class="kpi">
+            <div class="kpi-lbl">${dazeEsc(t.kpiEnergyTitle)}</div>
+            <div class="kpi-val" id="kpi-grid-val">${sim.energyGrid.toFixed(1)} kWh</div>
+            <div class="kpi-note" id="kpi-grid-sub">+${sim.energyBattery.toFixed(1)} kWh ${dazeEsc(t.kpiBatterySub)} (${dr.current_soc}% → ${dr.target_soc}%)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-lbl">${dazeEsc(t.kpiDurationTitle)}</div>
+            <div class="kpi-val" id="kpi-dur-val">${dazeEsc(dazeFormatDuration(sim.totalMin))}</div>
+            <div class="kpi-note" id="kpi-dur-sub">${sim.hcPowerKw.toFixed(1)} kW ${dazeEsc(t.kpiHcPowerSub)} (${dr.hc_amps} A)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-lbl">${dazeEsc(t.kpiCostTitle)}</div>
+            <div class="kpi-val" id="kpi-cost-val">${sim.costPlanned.toFixed(2)} ${dazeEsc(sym)}</div>
+            <div class="kpi-note" id="kpi-cost-sub">${dazeEsc(t.kpiCostSubPrefix)} ${sim.costHp.toFixed(2)} ${dazeEsc(sym)} ${dazeEsc(t.kpiCostSubSuffix)}</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-lbl">${dazeEsc(t.kpiSavingsTitle)}</div>
+            <div class="kpi-val" id="kpi-sav-val" style="color:#0f766e;">${sim.savings.toFixed(2)} ${dazeEsc(sym)}</div>
+            <div class="kpi-note" id="kpi-sav-sub">${sim.savingsPct.toFixed(0)} ${dazeEsc(t.kpiSavingsSub)}</div>
+          </div>
+        </div>
+
         <div class="card">
           <div class="card-hd">
             <div>
-              <h2 class="title">${dazeEsc(t.plannerTitle)}</h2>
-              <div class="sub">${dazeEsc(t.plannerDesc)}</div>
+              <h3 class="title" style="font-size:15.5px;">${dazeEsc(t.sec01Title)}</h3>
+              <div class="sub mono" id="pl-win-summary">${hcHoursStr} ${dazeEsc(t.hcWindowLabel)} · ${dazeEsc(winsText)}</div>
             </div>
-            <span class="badge">${hcHours} ${dazeEsc(t.offPeakHours)}</span>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <select id="pl-preset" style="width:auto;min-width:210px;">
+                ${DAZE_PRESETS.map((p) => `<option value="${p.id}" ${dr.presetId === p.id ? "selected" : ""}>${dazeEsc(p.name)}</option>`).join("")}
+                <option value="custom" ${dr.presetId === "custom" ? "selected" : ""}>${dazeEsc(t.presetCustom)}</option>
+              </select>
+              <span class="badge" id="pl-win-badge">${hcHoursStr}${dazeEsc(t.offPeakHours)}</span>
+            </div>
           </div>
           <div class="card-bd">
-            <div class="kpis" style="margin-bottom:18px;">
-              <div class="kpi"><div class="kpi-lbl">${dazeEsc(t.maxPower)}</div><div class="kpi-val">${hcPowerKw} kW</div></div>
-              <div class="kpi"><div class="kpi-lbl">${dazeEsc(t.targetKwh)}</div><div class="kpi-val">${Number(dr.target_energy_kwh).toFixed(1)} kWh</div></div>
-              <div class="kpi"><div class="kpi-lbl">${dazeEsc(t.estSavingsDay)}</div><div class="kpi-val">${estSavings} ${dazeEsc(sym)}</div></div>
+            <div class="mode-grid">
+              ${["hc_only", "hc_deadline", "immediate", "paused"].map((m) => `
+                <button type="button" class="mode-card ${dr.mode === m ? "active" : ""}" data-pl-mode="${m}">
+                  <strong>${dazeEsc(t.modes[m])}</strong>
+                  <span>${dazeEsc(t.modeDescs[m])}</span>
+                </button>
+              `).join("")}
             </div>
 
-            <div class="slots">
-              ${dr.slots.map((on, i) => `<button class="slot ${on ? "on" : ""}" data-slot="${i}" title="${dazeSlotToHhmm(i)}"></button>`).join("")}
-            </div>
-            <div class="slot-hours"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:30</span></div>
+            <div class="timeline-scroll">
+              <div class="timeline-inner">
+                <div style="font-size:11.5px;color:${textMuted};">${dazeEsc(t.tariffRowHint)}</div>
+                <div class="slots-48">
+                  ${dr.slots.map((on, i) => `<button type="button" class="slot-hc ${on ? "on" : ""}" data-slot="${i}" title="${dazeSlotToHhmm(i)}–${dazeSlotToHhmm(i + 1)}"></button>`).join("")}
+                </div>
 
-            <div class="grid-2" style="margin-top:20px;">
-              <div class="field"><label>${dazeEsc(t.hc1)}</label><div style="display:flex;gap:8px;"><input type="time" id="pl-s1" value="${dazeEsc(dr.hc_start_1)}" /><input type="time" id="pl-e1" value="${dazeEsc(dr.hc_end_1)}" /></div></div>
-              <div class="field"><label>${dazeEsc(t.hc2)}</label><div style="display:flex;gap:8px;"><input type="time" id="pl-s2" value="${dazeEsc(dr.hc_start_2)}" /><input type="time" id="pl-e2" value="${dazeEsc(dr.hc_end_2)}" /></div></div>
+                <div style="font-size:11.5px;color:${textMuted};margin-top:12px;" id="pl-sim-hint">${dazeEsc(t.simRowHint)} ${dazeEsc(dr.plug_in_time)} → ${dazeEsc(dr.departure_time)})</div>
+                <div class="slots-48">
+                  ${sim.allocs.map((a) => {
+                    const cls = a.charging && a.usedFallbackHp ? "sim-hp" : (a.charging ? "sim-hc" : (a.inWindow ? "sim-wait" : "sim-abs"));
+                    const tip = a.charging && a.usedFallbackHp
+                      ? `${a.timeLabel} : ${t.slotHp} (${a.amps} A · ${a.energyKwh.toFixed(2)} kWh)`
+                      : (a.charging ? `${a.timeLabel} : ${t.slotHc} (${a.amps} A · ${a.energyKwh.toFixed(2)} kWh)`
+                      : (a.inWindow ? `${a.timeLabel} : ${t.slotWait}` : `${a.timeLabel} : ${t.slotAbsent}`));
+                    return `<div class="slot-sim ${cls}" data-sim-slot="${a.slotIndex}" title="${dazeEsc(tip)}"></div>`;
+                  }).join("")}
+                </div>
+
+                <div class="slot-hours">
+                  <span>00h</span><span>03h</span><span>06h</span><span>09h</span><span>12h</span><span>15h</span><span>18h</span><span>21h</span><span>24h</span>
+                </div>
+              </div>
             </div>
 
-            <div class="grid-3" style="margin-top:16px;">
-              <div class="field"><label>${dazeEsc(t.departure)}</label><input type="time" id="pl-dep" value="${dazeEsc(dr.departure_time)}" /></div>
-              <div class="field"><label>${dazeEsc(t.chargeMode)}</label><select id="pl-mode">${["hc_only", "hc_deadline", "immediate", "paused"].map((m) => `<option value="${m}" ${dr.mode === m ? "selected" : ""}>${dazeEsc(t.modes[m])}</option>`).join("")}</select></div>
-              <div class="field"><label>${dazeEsc(t.targetKwh)}</label><input type="number" step="0.5" min="0" max="150" id="pl-kwh" value="${dazeEsc(dr.target_energy_kwh)}" /></div>
+            <div class="legend-row">
+              <div class="legend-items">
+                <span class="leg"><span class="swatch" style="background:#0d9488;"></span>${dazeEsc(t.legendHc)}</span>
+                <span class="leg"><span class="swatch" style="background:#115e59;"></span><span id="pl-leg-hc">${dazeEsc(t.legendChargeHc)} (${sim.hcEnergy.toFixed(1)} kWh)</span></span>
+                <span class="leg"><span class="swatch" style="background:#f59e0b;"></span><span id="pl-leg-hp">${dazeEsc(t.legendFallbackHp)} (${sim.hpEnergy.toFixed(1)} kWh)</span></span>
+                <span class="leg"><span class="swatch" style="background:${waitSlotBg};"></span>${dazeEsc(t.legendWait)}</span>
+              </div>
+              <div id="pl-feasibility" style="font-weight:600;color:${feasibilityColor};">${dazeEsc(feasibilityTxt)}</div>
             </div>
+          </div>
+        </div>
 
-            <div class="grid-2" style="margin-top:16px;">
-              <div class="field"><label>${dazeEsc(t.hcAmps)} (${c.min_amps}–${c.max_amps} A)</label><input type="number" step="1" min="${c.min_amps}" max="${c.max_amps}" id="pl-hc-a" value="${dazeEsc(dr.hc_amps)}" /></div>
-              <div class="field"><label>${dazeEsc(t.hpAmps)} (${c.min_amps}–${c.max_amps} A)</label><input type="number" step="1" min="${c.min_amps}" max="${c.max_amps}" id="pl-hp-a" value="${dazeEsc(dr.hp_fallback_amps)}" /></div>
+        <div class="split-2">
+          <div class="card">
+            <div class="card-hd">
+              <h3 class="title" style="font-size:15.5px;">${dazeEsc(t.sec02Title)} (${dazeEsc(sym)}/kWh)</h3>
             </div>
+            <div class="card-bd">
+              <div class="slider-box">
+                <div class="slider-hd"><span>${dazeEsc(t.batCap)}</span><strong class="mono" id="val-bat">${dr.battery_capacity_kwh} kWh</strong></div>
+                <input type="range" min="20" max="120" step="2" id="sl-bat" value="${dr.battery_capacity_kwh}" />
+              </div>
 
-            <div style="display:flex;flex-wrap:wrap;gap:18px;margin-top:18px;font-size:12.5px;">
-              <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="pl-en" ${dr.enabled ? "checked" : ""} /><span>${dazeEsc(t.enabled)}</span></label>
-              <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="pl-allow-hp" ${dr.allow_hp_fallback ? "checked" : ""} /><span>${dazeEsc(t.allowHp)}</span></label>
-            </div>
+              <div class="grid-2">
+                <div class="slider-box">
+                  <div class="slider-hd"><span>${dazeEsc(t.socCur)}</span><strong class="mono" id="val-soc-cur">${dr.current_soc} %</strong></div>
+                  <input type="range" min="0" max="95" step="5" id="sl-soc-cur" value="${dr.current_soc}" />
+                </div>
+                <div class="slider-box">
+                  <div class="slider-hd"><span>${dazeEsc(t.socTarget)}</span><strong class="mono" id="val-soc-tgt">${dr.target_soc} %</strong></div>
+                  <input type="range" min="10" max="100" step="5" id="sl-soc-tgt" value="${dr.target_soc}" />
+                </div>
+              </div>
 
-            <div class="actions" style="margin-top:22px;">
-              <button class="btn btn-primary" id="btn-save-plan">${dazeEsc(t.save)}</button>
-              <button class="btn btn-outline" id="btn-push-daily">${dazeEsc(t.pushDaily)}</button>
+              <div class="grid-2">
+                <div class="slider-box">
+                  <div class="slider-hd"><span>${dazeEsc(t.hcAmps)}</span><strong class="mono" id="val-hc-amps">${dr.hc_amps} A</strong></div>
+                  <input type="range" min="${c.min_amps}" max="${c.max_amps}" step="1" id="sl-hc-amps" value="${dr.hc_amps}" />
+                </div>
+                <div class="slider-box">
+                  <div class="slider-hd"><span>${dazeEsc(t.hpAmps)}</span><strong class="mono" id="val-hp-amps">${dr.hp_fallback_amps} A</strong></div>
+                  <input type="range" class="amber" min="${c.min_amps}" max="${c.max_amps}" step="1" id="sl-hp-amps" value="${dr.hp_fallback_amps}" />
+                </div>
+              </div>
+
+              <div class="grid-4" style="margin-top:6px;">
+                <div class="field"><label>${dazeEsc(t.plugIn)}</label><input type="time" id="pl-plug" value="${dazeEsc(dr.plug_in_time)}" /></div>
+                <div class="field"><label>${dazeEsc(t.departure)}</label><input type="time" id="pl-dep" value="${dazeEsc(dr.departure_time)}" /></div>
+                <div class="field"><label>${dazeEsc(t.priceHc)} (${dazeEsc(sym)})</label><input type="number" step="0.001" min="0" id="pl-phc" value="${dr.price_hc}" /></div>
+                <div class="field"><label>${dazeEsc(t.priceHp)} (${dazeEsc(sym)})</label><input type="number" step="0.001" min="0" id="pl-php" value="${dr.price_hp}" /></div>
+              </div>
+
+              <div class="grid-2" style="margin-top:12px;">
+                <div class="field"><label>${dazeEsc(t.hc1)}</label><div style="display:flex;gap:6px;"><input type="time" id="pl-s1" value="${dazeEsc(dr.hc_start_1)}" /><input type="time" id="pl-e1" value="${dazeEsc(dr.hc_end_1)}" /></div></div>
+                <div class="field"><label>${dazeEsc(t.hc2)}</label><div style="display:flex;gap:6px;"><input type="time" id="pl-s2" value="${dazeEsc(dr.hc_start_2)}" /><input type="time" id="pl-e2" value="${dazeEsc(dr.hc_end_2)}" /></div></div>
+              </div>
+
+              <div style="margin-top:12px;">
+                <div class="field" style="max-width:220px;"><label>${dazeEsc(t.targetKwh)}</label><input type="number" step="0.5" min="0" max="150" id="pl-kwh" value="${Number(dr.target_energy_kwh).toFixed(1)}" /></div>
+              </div>
+
+              <div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:14px;font-size:12.5px;">
+                <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="pl-en" ${dr.enabled ? "checked" : ""} /><span>${dazeEsc(t.enabled)}</span></label>
+                <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="pl-allow-hp" ${dr.allow_hp_fallback ? "checked" : ""} /><span>${dazeEsc(t.allowHp)}</span></label>
+              </div>
+
+              <div class="actions" style="margin-top:18px;">
+                <button type="button" class="btn btn-primary" id="btn-save-plan">${dazeEsc(t.save)}</button>
+                <button type="button" class="btn btn-outline" id="btn-push-daily">${dazeEsc(t.pushDaily)}</button>
+              </div>
             </div>
+          </div>
+
+          <div class="dark-card">
+            <div class="dark-hd">
+              <div>
+                <h3 style="margin:0;font-size:14px;font-weight:700;color:#fff;">${dazeEsc(t.payloadTitle)}</h3>
+                <div style="font-size:11.5px;color:#94a3b8;margin-top:2px;">${dazeEsc(t.payloadSub)} · ${dazeEsc(cLabel)}</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <div style="display:inline-flex;background:#1e293b;border-radius:7px;padding:3px;gap:2px;">
+                  <button type="button" data-purpose="TxDefaultProfile" style="border:none;border-radius:5px;padding:5px 9px;font-size:11px;font-weight:600;cursor:pointer;background:${this._profilePurpose === "TxDefaultProfile" ? "#0f766e" : "transparent"};color:${this._profilePurpose === "TxDefaultProfile" ? "#fff" : "#cbd5e1"};">TxDefaultProfile</button>
+                  <button type="button" data-purpose="TxProfile" style="border:none;border-radius:5px;padding:5px 9px;font-size:11px;font-weight:600;cursor:pointer;background:${this._profilePurpose === "TxProfile" ? "#0f766e" : "transparent"};color:${this._profilePurpose === "TxProfile" ? "#fff" : "#cbd5e1"};">TxProfile</button>
+                </div>
+                <button type="button" id="btn-copy-json" style="border:1px solid #334155;background:#1e293b;color:#e2e8f0;border-radius:7px;padding:5px 10px;font-size:11px;font-weight:600;cursor:pointer;">${dazeEsc(this._copied ? t.copied : t.copyJson)}</button>
+              </div>
+            </div>
+            <pre class="dark-pre" id="pl-payload-pre">${dazeEsc(payloadJson)}</pre>
+            <div class="dark-ft">${dazeEsc(t.payloadFoot)}</div>
           </div>
         </div>
       `;
@@ -761,7 +1418,7 @@ class DazeHcPanel extends HTMLElement {
           <div class="card-hd">
             <div>
               <h2 class="title">${dazeEsc(t.diagTitle)}</h2>
-              <div class="sub">${dazeEsc(c.cpid)} · ${dazeEsc(d.ocpp_status || "—")}</div>
+              <div class="sub">${dazeEsc(cLabel)} · ${dazeEsc(d.ocpp_status || "—")}</div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button class="btn btn-primary" data-act="refresh_plan">${dazeEsc(t.forceRefresh)}</button>
@@ -785,15 +1442,31 @@ class DazeHcPanel extends HTMLElement {
     this.shadowRoot.innerHTML = `
       ${css}
       <div class="wrap">
-        <div class="tabbar">
-          ${tabs.map((tab) => `<button class="tab ${this._activeTab === tab.id ? "active" : ""}" data-tab="${tab.id}">${dazeEsc(tab.label)}</button>`).join("")}
+        <div class="topbar">
+          <div class="tabbar">
+            ${tabs.map((tab) => `<button class="tab ${this._activeTab === tab.id ? "active" : ""}" data-tab="${tab.id}">${dazeEsc(tab.label)}</button>`).join("")}
+          </div>
+          ${chargers.length === 1 ? `<span class="badge">${dazeEsc(cLabel)} · #${dazeEsc(c.connector_id)}</span>` : ""}
         </div>
+        ${fleetBarHtml}
         ${this._notice ? `<div class="notice ${this._noticeKind}">${dazeEsc(this._notice)}</div>` : ""}
         ${bodyHtml}
       </div>
     `;
 
-    // Bind tab switcher
+    this.shadowRoot.querySelectorAll("[data-pick-entry]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const nextId = btn.dataset.pickEntry;
+        if (!nextId || nextId === this._selectedEntryId) return;
+        this._selectedEntryId = nextId;
+        const selCharger = this._currentCharger();
+        if (selCharger && this._activeTab === "history" && !this._historyByEntry[selCharger.entry_id]) {
+          await this._loadHistory(selCharger.entry_id, this._historyDays);
+        }
+        this._render();
+      });
+    });
+
     this.shadowRoot.querySelectorAll("[data-tab]").forEach((btn) => {
       btn.addEventListener("click", async () => {
         this._activeTab = btn.dataset.tab;
@@ -804,11 +1477,6 @@ class DazeHcPanel extends HTMLElement {
     });
 
     this.shadowRoot.getElementById("btn-refresh")?.addEventListener("click", () => this._refresh(false));
-    this.shadowRoot.getElementById("charger-sel")?.addEventListener("change", async (e) => {
-      this._selectedIdx = Number(e.target.value) || 0;
-      this._draft = null;
-      await this._refresh(false);
-    });
 
     this.shadowRoot.querySelectorAll("[data-act]").forEach((btn) => {
       btn.addEventListener("click", () => this._action(c.entry_id, btn.dataset.act));
@@ -817,11 +1485,11 @@ class DazeHcPanel extends HTMLElement {
     this.shadowRoot.querySelectorAll("[data-mode]").forEach((btn) => {
       btn.addEventListener("click", async () => {
         await this._hass.callWS({ type: "daze_hc_planner/update_planner", entry_id: c.entry_id, mode: btn.dataset.mode });
+        if (this._draftsByEntry[c.entry_id]) this._draftsByEntry[c.entry_id].mode = btn.dataset.mode;
         setTimeout(() => this._refresh(false), 900);
       });
     });
 
-    // History bindings
     this.shadowRoot.querySelectorAll("[data-days]").forEach((btn) => {
       btn.addEventListener("click", async () => {
         this._historyDays = Number(btn.dataset.days);
@@ -834,45 +1502,147 @@ class DazeHcPanel extends HTMLElement {
       this._render();
     });
 
-    // Planner bindings
-    if (this._activeTab === "scheduler" && this._draft) {
-      this.shadowRoot.querySelectorAll("[data-slot]").forEach((btn) => {
+    if (this._activeTab === "scheduler") {
+      const dr = this._draftsByEntry[c.entry_id];
+      if (!dr) return;
+
+      this.shadowRoot.querySelectorAll("[data-pl-mode]").forEach((btn) => {
         btn.addEventListener("click", () => {
+          dr.mode = btn.dataset.plMode;
+          this._updatePlannerLiveViews(c, dr, t);
+        });
+      });
+
+      this.shadowRoot.getElementById("pl-preset")?.addEventListener("change", (e) => {
+        const preset = DAZE_PRESETS.find((p) => p.id === e.target.value);
+        if (!preset) return;
+        dr.presetId = preset.id;
+        dr.hc_start_1 = preset.s1;
+        dr.hc_end_1 = preset.e1;
+        dr.hc_start_2 = preset.s2;
+        dr.hc_end_2 = preset.e2;
+        dr.price_hc = preset.priceHc;
+        dr.price_hp = preset.priceHp;
+        dr.slots = dazeBuildSlots(preset.s1, preset.e1, preset.s2, preset.e2);
+        const sr = this.shadowRoot;
+        sr.getElementById("pl-s1").value = dr.hc_start_1;
+        sr.getElementById("pl-e1").value = dr.hc_end_1;
+        sr.getElementById("pl-s2").value = dr.hc_start_2;
+        sr.getElementById("pl-e2").value = dr.hc_end_2;
+        sr.getElementById("pl-phc").value = dr.price_hc;
+        sr.getElementById("pl-php").value = dr.price_hp;
+        this._updatePlannerLiveViews(c, dr, t);
+      });
+
+      this.shadowRoot.querySelectorAll("[data-slot]").forEach((btn) => {
+        btn.addEventListener("pointerdown", (ev) => {
+          ev.preventDefault();
           const i = Number(btn.dataset.slot);
-          this._draft.slots[i] = !this._draft.slots[i];
-          const wins = dazeDeriveWindows(this._draft.slots);
-          if (wins[0]) {
-            this._draft.hc_start_1 = wins[0].start;
-            this._draft.hc_end_1 = wins[0].end;
-          }
-          if (wins[1]) {
-            this._draft.hc_start_2 = wins[1].start;
-            this._draft.hc_end_2 = wins[1].end;
-          } else {
-            this._draft.hc_start_2 = "";
-            this._draft.hc_end_2 = "";
-          }
+          const nextVal = !dr.slots[i];
+          this._dragValue = nextVal;
+          dr.slots[i] = nextVal;
+          this._syncDraftWindowsFromSlots(dr, this.shadowRoot);
+          this._updatePlannerLiveViews(c, dr, t);
+        });
+        btn.addEventListener("pointerenter", () => {
+          if (this._dragValue === null) return;
+          const i = Number(btn.dataset.slot);
+          if (dr.slots[i] === this._dragValue) return;
+          dr.slots[i] = this._dragValue;
+          this._syncDraftWindowsFromSlots(dr, this.shadowRoot);
+          this._updatePlannerLiveViews(c, dr, t);
+        });
+      });
+
+      const syncTimes = () => {
+        dr.slots = dazeBuildSlots(dr.hc_start_1, dr.hc_end_1, dr.hc_start_2, dr.hc_end_2);
+        dr.presetId = dazeDetectPreset(dr.slots);
+        const pSel = this.shadowRoot.getElementById("pl-preset");
+        if (pSel) pSel.value = dr.presetId;
+        this._updatePlannerLiveViews(c, dr, t);
+      };
+      this.shadowRoot.getElementById("pl-s1")?.addEventListener("change", (e) => { dr.hc_start_1 = e.target.value; syncTimes(); });
+      this.shadowRoot.getElementById("pl-e1")?.addEventListener("change", (e) => { dr.hc_end_1 = e.target.value; syncTimes(); });
+      this.shadowRoot.getElementById("pl-s2")?.addEventListener("change", (e) => { dr.hc_start_2 = e.target.value; syncTimes(); });
+      this.shadowRoot.getElementById("pl-e2")?.addEventListener("change", (e) => { dr.hc_end_2 = e.target.value; syncTimes(); });
+      this.shadowRoot.getElementById("pl-plug")?.addEventListener("change", (e) => { dr.plug_in_time = e.target.value; this._updatePlannerLiveViews(c, dr, t); });
+      this.shadowRoot.getElementById("pl-dep")?.addEventListener("change", (e) => { dr.departure_time = e.target.value; this._updatePlannerLiveViews(c, dr, t); });
+      this.shadowRoot.getElementById("pl-phc")?.addEventListener("input", (e) => { dr.price_hc = Math.max(0, Number.parseFloat(e.target.value) || 0); this._updatePlannerLiveViews(c, dr, t); });
+      this.shadowRoot.getElementById("pl-php")?.addEventListener("input", (e) => { dr.price_hp = Math.max(0, Number.parseFloat(e.target.value) || 0); this._updatePlannerLiveViews(c, dr, t); });
+
+      const syncGridEnergyToTarget = () => {
+        const simNow = dazeSimulatePlan(c, dr);
+        dr.target_energy_kwh = Number(simNow.energyGrid.toFixed(1));
+        const kwhIn = this.shadowRoot.getElementById("pl-kwh");
+        if (kwhIn) kwhIn.value = dr.target_energy_kwh.toFixed(1);
+        this._updatePlannerLiveViews(c, dr, t);
+      };
+
+      this.shadowRoot.getElementById("sl-bat")?.addEventListener("input", (e) => {
+        dr.battery_capacity_kwh = Number(e.target.value) || 60;
+        syncGridEnergyToTarget();
+      });
+      this.shadowRoot.getElementById("sl-soc-cur")?.addEventListener("input", (e) => {
+        dr.current_soc = Number(e.target.value) || 0;
+        if (dr.target_soc < dr.current_soc) {
+          dr.target_soc = dr.current_soc;
+          const tgtEl = this.shadowRoot.getElementById("sl-soc-tgt");
+          if (tgtEl) tgtEl.value = String(dr.target_soc);
+        }
+        syncGridEnergyToTarget();
+      });
+      this.shadowRoot.getElementById("sl-soc-tgt")?.addEventListener("input", (e) => {
+        dr.target_soc = Number(e.target.value) || 10;
+        if (dr.current_soc > dr.target_soc) {
+          dr.current_soc = dr.target_soc;
+          const curEl = this.shadowRoot.getElementById("sl-soc-cur");
+          if (curEl) curEl.value = String(dr.current_soc);
+        }
+        syncGridEnergyToTarget();
+      });
+      this.shadowRoot.getElementById("sl-hc-amps")?.addEventListener("input", (e) => {
+        dr.hc_amps = Number(e.target.value) || c.min_amps;
+        this._updatePlannerLiveViews(c, dr, t);
+      });
+      this.shadowRoot.getElementById("sl-hp-amps")?.addEventListener("input", (e) => {
+        dr.hp_fallback_amps = Number(e.target.value) || c.min_amps;
+        this._updatePlannerLiveViews(c, dr, t);
+      });
+
+      this.shadowRoot.getElementById("pl-kwh")?.addEventListener("input", (e) => {
+        dr.target_energy_kwh = Math.max(0, Number.parseFloat(e.target.value) || 0);
+      });
+      this.shadowRoot.getElementById("pl-en")?.addEventListener("change", (e) => { dr.enabled = e.target.checked; });
+      this.shadowRoot.getElementById("pl-allow-hp")?.addEventListener("change", (e) => { dr.allow_hp_fallback = e.target.checked; });
+      this.shadowRoot.getElementById("btn-save-plan")?.addEventListener("click", () => this._savePlanner(c, t));
+      this.shadowRoot.getElementById("btn-push-daily")?.addEventListener("click", () => this._action(c.entry_id, "apply_daily_schedule", t.pushed));
+
+      this.shadowRoot.querySelectorAll("[data-purpose]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          this._profilePurpose = btn.dataset.purpose;
           this._render();
         });
       });
 
-      const syncTimesToSlots = () => {
-        this._draft.slots = dazeBuildSlots(this._draft.hc_start_1, this._draft.hc_end_1, this._draft.hc_start_2, this._draft.hc_end_2);
+      this.shadowRoot.getElementById("btn-copy-json")?.addEventListener("click", async () => {
+        const jsonTxt = JSON.stringify(dazeBuildOcppPayload(c, dr, this._profilePurpose), null, 2);
+        try {
+          await navigator.clipboard.writeText(jsonTxt);
+        } catch (err) {
+          const ta = document.createElement("textarea");
+          ta.value = jsonTxt;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
+        }
+        this._copied = true;
         this._render();
-      };
-      this.shadowRoot.getElementById("pl-s1")?.addEventListener("change", (e) => { this._draft.hc_start_1 = e.target.value; syncTimesToSlots(); });
-      this.shadowRoot.getElementById("pl-e1")?.addEventListener("change", (e) => { this._draft.hc_end_1 = e.target.value; syncTimesToSlots(); });
-      this.shadowRoot.getElementById("pl-s2")?.addEventListener("change", (e) => { this._draft.hc_start_2 = e.target.value; syncTimesToSlots(); });
-      this.shadowRoot.getElementById("pl-e2")?.addEventListener("change", (e) => { this._draft.hc_end_2 = e.target.value; syncTimesToSlots(); });
-      this.shadowRoot.getElementById("pl-dep")?.addEventListener("change", (e) => { this._draft.departure_time = e.target.value; });
-      this.shadowRoot.getElementById("pl-mode")?.addEventListener("change", (e) => { this._draft.mode = e.target.value; });
-      this.shadowRoot.getElementById("pl-kwh")?.addEventListener("input", (e) => { this._draft.target_energy_kwh = Number(e.target.value) || 0; });
-      this.shadowRoot.getElementById("pl-hc-a")?.addEventListener("input", (e) => { this._draft.hc_amps = Number(e.target.value) || c.min_amps; });
-      this.shadowRoot.getElementById("pl-hp-a")?.addEventListener("input", (e) => { this._draft.hp_fallback_amps = Number(e.target.value) || c.min_amps; });
-      this.shadowRoot.getElementById("pl-en")?.addEventListener("change", (e) => { this._draft.enabled = e.target.checked; });
-      this.shadowRoot.getElementById("pl-allow-hp")?.addEventListener("change", (e) => { this._draft.allow_hp_fallback = e.target.checked; });
-      this.shadowRoot.getElementById("btn-save-plan")?.addEventListener("click", () => this._savePlanner(c, t));
-      this.shadowRoot.getElementById("btn-push-daily")?.addEventListener("click", () => this._action(c.entry_id, "apply_daily_schedule", t.pushed));
+        setTimeout(() => {
+          this._copied = false;
+          if (this._activeTab === "scheduler") this._render();
+        }, 1800);
+      });
     }
   }
 }

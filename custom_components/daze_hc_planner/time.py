@@ -40,9 +40,14 @@ class DazeTimeEntity(CoordinatorEntity[DazeHcCoordinator], TimeEntity):
         self._attr_key = attr_name
         self._attr_unique_id = f"{entry.entry_id}_{attr_name}"
         self._attr_name = name
+        device_label = (
+            f"Daze HC ({coordinator.cpid})"
+            if coordinator.connector_id == 1
+            else f"Daze HC ({coordinator.cpid} #{coordinator.connector_id})"
+        )
         self._attr_device_info = {
             "identifiers": {(DOMAIN, entry.entry_id)},
-            "name": f"Daze HC ({coordinator.cpid})",
+            "name": device_label,
             "manufacturer": "Daze",
             "model": "Dazebox Home (OCPP 1.6)",
         }
