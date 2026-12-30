@@ -2,7 +2,7 @@
   <img src="./images/logo.png" alt="Daze Heures Creuses" width="100%" />
 </p>
 
-# Daze Heures Creuses (`daze_hc_planner`) — v0.0.1
+# Daze OCPP Studio v0.0.1
 
 Intégration personnalisée Home Assistant pour piloter une borne **Daze Home (OCPP 1.6)** en local via **[`lbbrhzn/ocpp`](https://github.com/lbbrhzn/ocpp)** et planifier la recharge selon les **Heures Creuses**, les tarifs **EDF Tempo** ou un **capteur externe**.
 
