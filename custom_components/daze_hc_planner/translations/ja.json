@@ -129,6 +129,7 @@
         "data": {
           "currency": "通貨",
           "tempo_color_entity": "EDF Tempoカラーエンティティ（任意）",
+          "tempo_tomorrow_color_entity": "EDF Tempo 翌日カラーエンティティ（任意）",
           "tempo_default_color": "既定のTempoカラー",
           "tempo_blue_hp": "青・通常",
           "tempo_blue_hc": "青・割引",
@@ -140,6 +141,7 @@
         "data_description": {
           "currency": "料金センサーと推定コストに使用する通貨（JPY ¥ 円）。",
           "tempo_color_entity": "例：sensor.rte_tempo_couleur_actuelle。",
+          "tempo_tomorrow_color_entity": "例：sensor.rte_tempo_couleur_lendemain。",
           "tempo_default_color": "エンティティ未設定または取得不可時に使用されます。"
         }
       },

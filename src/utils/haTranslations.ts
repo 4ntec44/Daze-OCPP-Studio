@@ -499,12 +499,14 @@ function buildTranslationObject(config: DazeIntegrationConfig, meta: LocaleMeta)
           data: {
             currency: s.cfgCurrency,
             tempo_color_entity: s.cfgTempoEntity,
+            tempo_tomorrow_color_entity: s.cfgTempoTomorrowEntity,
             tempo_default_color: s.cfgTempoDefault,
             ...meta.tempoPrices,
           },
           data_description: {
             currency: s.cfgCurrencyHelp,
             tempo_color_entity: s.cfgTempoEntityHelp,
+            tempo_tomorrow_color_entity: s.cfgTempoTomorrowEntityHelp,
             tempo_default_color: s.cfgTempoDefaultHelp,
           },
         },

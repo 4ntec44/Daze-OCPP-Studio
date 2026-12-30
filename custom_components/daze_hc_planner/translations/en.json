@@ -129,6 +129,7 @@
         "data": {
           "currency": "Currency",
           "tempo_color_entity": "EDF Tempo color entity (optional)",
+          "tempo_tomorrow_color_entity": "EDF Tempo tomorrow entity (optional)",
           "tempo_default_color": "Default Tempo color (fallback)",
           "tempo_blue_hp": "Blue Peak",
           "tempo_blue_hc": "Blue Off-Peak",
@@ -140,6 +141,7 @@
         "data_description": {
           "currency": "Currency applied to the tariff sensor and estimated costs (e.g. £ GBP or $ USD).",
           "tempo_color_entity": "E.g. sensor.rte_tempo_couleur_actuelle (blue, white, red).",
+          "tempo_tomorrow_color_entity": "E.g. sensor.rte_tempo_couleur_lendemain (displays tomorrow color in the panel).",
           "tempo_default_color": "Used if no Tempo entity is configured or available."
         }
       },

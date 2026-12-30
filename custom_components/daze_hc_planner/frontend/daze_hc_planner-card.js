@@ -1,12 +1,12 @@
 /* Carte Lovelace recto-verso auto-enregistrée : custom:daze-hc-planner-card (7 langues) */
 const DAZE_CARD_I18N = {
-  fr: { flipBack: "Historique", flipFront: "Recto", start: "Démarrer", pause: "Pause", stop: "Arrêter", energy: "Énergie", tariff: "Tarif", note: "Ouvrez le panneau latéral pour l'historique 7 / 30 / 90 j et le planificateur." },
-  en: { flipBack: "History", flipFront: "Front", start: "Start", pause: "Pause", stop: "Stop", energy: "Energy", tariff: "Rate", note: "Open the sidebar panel for the 7 / 30 / 90 day history and planner." },
-  es: { flipBack: "Historial", flipFront: "Anverso", start: "Iniciar", pause: "Pausa", stop: "Detener", energy: "Energía", tariff: "Tarifa", note: "Abra el panel lateral para el historial de 7 / 30 / 90 días y el planificador." },
-  it: { flipBack: "Cronologia", flipFront: "Fronte", start: "Avvia", pause: "Pausa", stop: "Ferma", energy: "Energia", tariff: "Tariffa", note: "Apri il pannello laterale per la cronologia 7 / 30 / 90 giorni e il pianificatore." },
-  ja: { flipBack: "履歴", flipFront: "表面", start: "開始", pause: "一時停止", stop: "終了", energy: "電力量", tariff: "単価", note: "7 / 30 / 90 日間の履歴とスケジューラーはサイドバーパネルで確認できます。" },
-  zh: { flipBack: "历史", flipFront: "正面", start: "开始", pause: "暂停", stop: "停止", energy: "电量", tariff: "电价", note: "请在侧边栏面板查看 7 / 30 / 90 天记录与计划器。" },
-  pt: { flipBack: "Histórico", flipFront: "Frente", start: "Iniciar", pause: "Pausa", stop: "Parar", energy: "Energia", tariff: "Tarifa", note: "Abra o painel lateral para o histórico de 7 / 30 / 90 dias e o agendador." },
+  fr: { flipBack: "Historique", flipFront: "Recto", start: "Démarrer", pause: "Pause", stop: "Arrêter", energy: "Énergie", tariff: "Tarif", note: "Ouvrez le panneau latéral pour l'historique 7 / 30 / 90 j et le planificateur.", tempoColors: { blue: "Tempo Bleu", white: "Tempo Blanc", red: "Tempo Rouge" }, redHpBlocked: "HP Rouge bloquées" },
+  en: { flipBack: "History", flipFront: "Front", start: "Start", pause: "Pause", stop: "Stop", energy: "Energy", tariff: "Rate", note: "Open the sidebar panel for the 7 / 30 / 90 day history and planner.", tempoColors: { blue: "Tempo Blue", white: "Tempo White", red: "Tempo Red" }, redHpBlocked: "Red peak blocked" },
+  es: { flipBack: "Historial", flipFront: "Anverso", start: "Iniciar", pause: "Pausa", stop: "Detener", energy: "Energía", tariff: "Tarifa", note: "Abra el panel lateral para el historial de 7 / 30 / 90 días y el planificador.", tempoColors: { blue: "Tempo Azul", white: "Tempo Blanco", red: "Tempo Rojo" }, redHpBlocked: "Punta Roja bloqueada" },
+  it: { flipBack: "Cronologia", flipFront: "Fronte", start: "Avvia", pause: "Pausa", stop: "Ferma", energy: "Energia", tariff: "Tariffa", note: "Apri il pannello laterale per la cronologia 7 / 30 / 90 giorni e il pianificatore.", tempoColors: { blue: "Tempo Blu", white: "Tempo Bianco", red: "Tempo Rosso" }, redHpBlocked: "Piena Rossa bloccata" },
+  ja: { flipBack: "履歴", flipFront: "表面", start: "開始", pause: "一時停止", stop: "終了", energy: "電力量", tariff: "単価", note: "7 / 30 / 90 日間の履歴とスケジューラーはサイドバーパネルで確認できます。", tempoColors: { blue: "Tempo 青", white: "Tempo 白", red: "Tempo 赤" }, redHpBlocked: "赤ピーク停止中" },
+  zh: { flipBack: "历史", flipFront: "正面", start: "开始", pause: "暂停", stop: "停止", energy: "电量", tariff: "电价", note: "请在侧边栏面板查看 7 / 30 / 90 天记录与计划器。", tempoColors: { blue: "Tempo 蓝日", white: "Tempo 白日", red: "Tempo 红日" }, redHpBlocked: "红日峰电已拦截" },
+  pt: { flipBack: "Histórico", flipFront: "Frente", start: "Iniciar", pause: "Pausa", stop: "Parar", energy: "Energia", tariff: "Tarifa", note: "Abra o painel lateral para o histórico de 7 / 30 / 90 dias e o agendador.", tempoColors: { blue: "Tempo Azul", white: "Tempo Branco", red: "Tempo Vermelho" }, redHpBlocked: "Ponta Verm. bloqueada" },
 };
 
 function dazeCardEsc(v) {
@@ -84,11 +84,28 @@ class DazeHcCard extends HTMLElement {
     const powerKw = d.power_kw !== undefined ? Number(d.power_kw) : (Number.isFinite(pRaw) ? (pUnit === "w" ? pRaw / 1000 : pUnit === "kw" ? pRaw : pRaw > 50 ? pRaw / 1000 : pRaw) : 0);
     const amps = d.live_amps ?? 0;
 
+    const tempoCol = c?.tariff_mode === "tempo" ? (d.tempo_color || c.tempo_default_color || "blue") : null;
+    const tempoPalette = {
+      blue: "background:#dbeafe;color:#1d4ed8;",
+      white: "background:#f1f5f9;color:#334155;",
+      red: "background:#fee2e2;color:#b91c1c;",
+    };
+    const tempoBadge = tempoCol
+      ? `<span style="display:inline-block;padding:2px 7px;border-radius:5px;font-size:10.5px;font-weight:700;${tempoPalette[tempoCol] || tempoPalette.blue}">${dazeCardEsc(t.tempoColors[tempoCol] || tempoCol)}</span>`
+      : "";
+    const redBlockBadge = d.red_hp_blocked
+      ? `<span style="display:inline-block;padding:2px 7px;border-radius:5px;font-size:10.5px;font-weight:700;background:#ffe4e6;color:#be123c;">${dazeCardEsc(t.redHpBlocked)}</span>`
+      : "";
+
     this.shadowRoot.innerHTML = `
       <ha-card style="padding:16px;font-family:var(--paper-font-body1_-_font-family, system-ui, sans-serif);">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;">
           <div>
-            <div style="font-weight:700;font-size:15px;">${dazeCardEsc(this._config.title)}</div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span style="font-weight:700;font-size:15px;">${dazeCardEsc(this._config.title)}</span>
+              ${tempoBadge}
+              ${redBlockBadge}
+            </div>
             <div style="font-size:12px;opacity:.68;">${dazeCardEsc(cpid)} · ${dazeCardEsc(status)}</div>
           </div>
           <div style="display:flex;align-items:center;gap:10px;">

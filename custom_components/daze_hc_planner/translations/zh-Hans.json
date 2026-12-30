@@ -129,6 +129,7 @@
         "data": {
           "currency": "货币",
           "tempo_color_entity": "EDF Tempo 颜色实体（可选）",
+          "tempo_tomorrow_color_entity": "EDF Tempo 明日颜色实体（可选）",
           "tempo_default_color": "默认 Tempo 颜色",
           "tempo_blue_hp": "蓝·峰电",
           "tempo_blue_hc": "蓝·谷电",
@@ -140,6 +141,7 @@
         "data_description": {
           "currency": "用于电价传感器与预计费用的货币（CNY ¥ 人民币元）。",
           "tempo_color_entity": "例：sensor.rte_tempo_couleur_actuelle。",
+          "tempo_tomorrow_color_entity": "例：sensor.rte_tempo_couleur_lendemain。",
           "tempo_default_color": "未设置或实体不可用时使用。"
         }
       },

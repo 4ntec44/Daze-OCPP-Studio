@@ -129,6 +129,7 @@
         "data": {
           "currency": "Moneda",
           "tempo_color_entity": "Entidad color EDF Tempo (opcional)",
+          "tempo_tomorrow_color_entity": "Entidad color EDF Tempo mañana (opcional)",
           "tempo_default_color": "Color Tempo predeterminado",
           "tempo_blue_hp": "Azul Punta",
           "tempo_blue_hc": "Azul Valle",
@@ -140,6 +141,7 @@
         "data_description": {
           "currency": "Moneda aplicada al sensor de tarifa y costes estimados (€ EUR).",
           "tempo_color_entity": "Ej. sensor.rte_tempo_couleur_actuelle.",
+          "tempo_tomorrow_color_entity": "Ej. sensor.rte_tempo_couleur_lendemain.",
           "tempo_default_color": "Usado si no hay entidad Tempo disponible."
         }
       },

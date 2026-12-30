@@ -2,6 +2,21 @@
 
 Toutes les modifications notables de **Daze OCPP Studio** (`daze_hc_planner`) sont documentées dans ce fichier.
 
+## [0.0.7] - 2026-12-30
+
+### Déploiement
+- **Publication v0.0.7** : version prête pour déploiement HACS / GitHub incluant la gestion EDF Tempo complète (cycle `06:00 → 06:00`, blocage HP jours Rouges par défaut avec déblocage 1 clic) et incrément du cache panneau `ASSET_VERSION` vers `0.0.7`.
+
+## [0.0.6] - 2026-12-30
+
+### Ajouts & améliorations
+- **Gestion EDF Tempo dans le planificateur et les règles de décision** :
+  - Prise en compte en direct de la couleur du jour (`06:00 → 06:00`), persistance `.storage`, entité couleur de demain optionnelle et réévaluation automatique à chaque changement de couleur.
+  - **Protection HP jours Rouges par défaut** : blocage automatique de toute charge en Heures Pleines les jours Rouges (secours HP avant départ, mode Immédiate et Boost), tout en autorisant les Heures Creuses (22h–06h).
+  - **Déblocage à la demande** : nouvel interrupteur persistant *Autoriser HP jours Rouges* (`off` par défaut) + bouton 1 clic dans Aperçu et case dédiée dans le Planificateur.
+  - **Planificateur visuel & économies** : sélecteur de jour Tempo simulé (`Bleu` / `Blanc` / `Rouge`), tarifs dynamiques, visualisation des créneaux HP Rouges bloqués et calcul des économies basé sur l'écart réel HP/HC de la couleur active.
+- **Cache panneau latéral** : incrément de `ASSET_VERSION` vers `0.0.6`.
+
 ## [0.0.5] - 2026-12-30
 
 ### Ajouts & améliorations

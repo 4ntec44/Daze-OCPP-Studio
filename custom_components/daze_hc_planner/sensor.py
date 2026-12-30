@@ -106,4 +106,7 @@ class DazeSimpleSensor(CoordinatorEntity[DazeHcCoordinator], SensorEntity):
             "in_hc": self.coordinator.data.get("in_hc"),
             "transaction_id": self.coordinator.data.get("transaction_id"),
             "deadline_hp_active": self.coordinator.data.get("deadline_hp_active"),
+            "tempo_color": self.coordinator.data.get("tempo_color"),
+            "tempo_tomorrow_color": self.coordinator.data.get("tempo_tomorrow_color"),
+            "red_hp_blocked": self.coordinator.data.get("red_hp_blocked"),
         }

@@ -35,12 +35,15 @@ class TariffResolution:
     """Tarif actif résolu à l'instant courant."""
 
     price: float
+    hc_price: float
+    hp_price: float
     currency_code: str
     currency_symbol: str
     mode: str
     period: str  # "hc" | "hp" | "fixed" | "external"
     is_off_peak: bool
     tempo_color: str | None
+    tempo_tomorrow_color: str | None = None
 
 
 def parse_hhmm_optional(raw: Any) -> time | None:
@@ -169,8 +172,11 @@ def resolve_tariff(
     mode = str(cfg.get("tariff_mode", "${config.tariffMode}"))
 
     if mode == "fixed":
+        p_fixed = float(cfg.get("price_fixed", ${config.priceFixed}))
         return TariffResolution(
-            price=float(cfg.get("price_fixed", ${config.priceFixed})),
+            price=p_fixed,
+            hc_price=p_fixed,
+            hp_price=p_fixed,
             currency_code=currency,
             currency_symbol=symbol,
             mode="fixed",
@@ -178,6 +184,9 @@ def resolve_tariff(
             is_off_peak=True,
             tempo_color=None,
         )
+
+    p_hc = float(cfg.get("price_hc", ${config.priceHc}))
+    p_hp = float(cfg.get("price_hp", ${config.priceHp}))
 
     # Vérification capteur tarifaire externe prioritaire
     ext_ent = str(cfg.get("external_tariff_entity", "")).strip()
@@ -187,9 +196,11 @@ def resolve_tariff(
         if st and st.state not in ("unknown", "unavailable"):
             is_hc = st.state.strip().lower() in ("on", "true", "hc", "heures creuses", "off_peak")
             if mode == "external":
-                price = float(cfg.get("price_hc", ${config.priceHc}) if is_hc else cfg.get("price_hp", ${config.priceHp}))
+                price = p_hc if is_hc else p_hp
                 return TariffResolution(
                     price=price,
+                    hc_price=p_hc,
+                    hp_price=p_hp,
                     currency_code=currency,
                     currency_symbol=symbol,
                     mode="external",
@@ -218,6 +229,7 @@ def resolve_tariff(
 
     if mode == "tempo":
         color_ent = str(cfg.get("tempo_color_entity", "${config.tempoColorEntity}")).strip()
+        tomorrow_ent = str(cfg.get("tempo_tomorrow_color_entity", "${config.tempoTomorrowColorEntity}")).strip()
         day_key = tempo_effective_date(now_dt).isoformat()
         cache: dict[str, str] = hass.data.get(DOMAIN, {}).get("_tempo_cache", {})
         color = cache.get(day_key)
@@ -227,20 +239,33 @@ def resolve_tariff(
                 color = normalize_tempo_color(c_state.state) or color
         if not color:
             color = str(cfg.get("tempo_default_color", "${config.tempoDefaultColor}"))
-        suffix = "hc" if is_hc else "hp"
-        price = float(cfg.get(f"tempo_{color}_{suffix}", cfg.get("price_hc", ${config.priceHc})))
+
+        tomorrow_color = None
+        if tomorrow_ent:
+            t_state = hass.states.get(tomorrow_ent)
+            if t_state and t_state.state not in ("unknown", "unavailable"):
+                tomorrow_color = normalize_tempo_color(t_state.state)
+
+        t_hc = float(cfg.get(f"tempo_{color}_hc", p_hc))
+        t_hp = float(cfg.get(f"tempo_{color}_hp", p_hp))
+        price = t_hc if is_hc else t_hp
         return TariffResolution(
             price=price,
+            hc_price=t_hc,
+            hp_price=t_hp,
             currency_code=currency,
             currency_symbol=symbol,
             mode="tempo",
-            period=suffix,
+            period="hc" if is_hc else "hp",
             is_off_peak=is_hc,
             tempo_color=color,
+            tempo_tomorrow_color=tomorrow_color,
         )
 
     return TariffResolution(
-        price=float(cfg.get("price_hc", ${config.priceHc}) if is_hc else cfg.get("price_hp", ${config.priceHp})),
+        price=p_hc if is_hc else p_hp,
+        hc_price=p_hc,
+        hp_price=p_hp,
         currency_code=currency,
         currency_symbol=symbol,
         mode="tou",
@@ -379,16 +404,32 @@ from .const import (
     CONF_SHOW_SESSION_STATS,
     CONF_TARGET_ENERGY_KWH,
     CONF_TARGET_SOC,
+    CONF_TARIFF_MODE,
+    CONF_TEMPO_BLUE_HC,
+    CONF_TEMPO_BLUE_HP,
+    CONF_TEMPO_DEFAULT_COLOR,
+    CONF_TEMPO_RED_HC,
+    CONF_TEMPO_RED_HP,
+    CONF_TEMPO_WHITE_HC,
+    CONF_TEMPO_WHITE_HP,
+    DEFAULT_TEMPO_BLUE_HC,
+    DEFAULT_TEMPO_BLUE_HP,
+    DEFAULT_TEMPO_DEFAULT_COLOR,
+    DEFAULT_TEMPO_RED_HC,
+    DEFAULT_TEMPO_RED_HP,
+    DEFAULT_TEMPO_WHITE_HC,
+    DEFAULT_TEMPO_WHITE_HP,
     DOMAIN,
     MODE_PAUSED,
     OCPP_STATUS_CHARGING,
 )
+from .tariff import tempo_effective_date
 
 STATIC_URL = f"/{DOMAIN}_static"
 PANEL_URL = f"{DOMAIN.replace('_', '-')}"
 PANEL_JS = "${domain}-panel.js"
 CARD_JS = "${domain}-card.js"
-ASSET_VERSION = "0.0.5"
+ASSET_VERSION = "0.0.7"
 
 
 def _parse_hhmm(raw: Any) -> time | None:
@@ -486,6 +527,10 @@ def _fetch_recorder_history(
     days: int,
     price_hc: float,
     price_hp: float,
+    tariff_mode: str = "tou",
+    tempo_prices: dict[str, dict[str, float]] | None = None,
+    tempo_cache: dict[str, str] | None = None,
+    tempo_default_color: str = "blue",
 ) -> dict[str, Any]:
     """Lit les transitions de session et la courbe de puissance 30 min depuis recorder."""
     try:
@@ -538,7 +583,17 @@ def _fetch_recorder_history(
                     start_local = dt_util.as_local(active_start)
                     end_local = dt_util.as_local(st.last_changed)
                     is_night = start_local.hour >= 22 or start_local.hour < 6
-                    est_cost = round(delta_kwh * (price_hc if is_night else price_hp), 2)
+                    if tariff_mode == "tempo":
+                        day_key = tempo_effective_date(start_local).isoformat()
+                        t_col = (tempo_cache or {}).get(day_key, tempo_default_color)
+                        rates = (tempo_prices or {}).get(t_col, {"hc": price_hc, "hp": price_hp})
+                        sess_price = rates["hc"] if is_night else rates["hp"]
+                        col_label = {"blue": "Bleu", "white": "Blanc", "red": "Rouge"}.get(t_col, t_col)
+                        mode_label = f"Tempo {col_label} {'HC' if is_night else 'HP'}"
+                    else:
+                        sess_price = price_hc if is_night else price_hp
+                        mode_label = "HC" if is_night else "HP"
+                    est_cost = round(delta_kwh * sess_price, 2)
                     sessions.append(
                         {
                             "date": start_local.strftime("%d/%m/%Y"),
@@ -546,7 +601,7 @@ def _fetch_recorder_history(
                             "duration_min": dur_min,
                             "energy_kwh": delta_kwh,
                             "cost": est_cost,
-                            "mode": "HC" if is_night else "HP",
+                            "mode": mode_label,
                         }
                     )
                 active_start = None
@@ -627,8 +682,18 @@ async def ws_get_state(
                 "charging_efficiency": coord.charging_efficiency,
                 "price_hc": coord.price_hc,
                 "price_hp": coord.price_hp,
-                "tariff_mode": str(cfg.get("tariff_mode", "${config.tariffMode}")),
+                "tariff_mode": str(cfg.get(CONF_TARIFF_MODE, "${config.tariffMode}")),
                 "currency": str(cfg.get("currency", "${config.currency.toLowerCase()}")).upper(),
+                "tempo_color_entity": coord.tempo_color_entity,
+                "tempo_tomorrow_color_entity": coord.tempo_tomorrow_color_entity,
+                "tempo_default_color": str(cfg.get(CONF_TEMPO_DEFAULT_COLOR, DEFAULT_TEMPO_DEFAULT_COLOR)),
+                "tempo_blue_hc": float(cfg.get(CONF_TEMPO_BLUE_HC, DEFAULT_TEMPO_BLUE_HC)),
+                "tempo_blue_hp": float(cfg.get(CONF_TEMPO_BLUE_HP, DEFAULT_TEMPO_BLUE_HP)),
+                "tempo_white_hc": float(cfg.get(CONF_TEMPO_WHITE_HC, DEFAULT_TEMPO_WHITE_HC)),
+                "tempo_white_hp": float(cfg.get(CONF_TEMPO_WHITE_HP, DEFAULT_TEMPO_WHITE_HP)),
+                "tempo_red_hc": float(cfg.get(CONF_TEMPO_RED_HC, DEFAULT_TEMPO_RED_HC)),
+                "tempo_red_hp": float(cfg.get(CONF_TEMPO_RED_HP, DEFAULT_TEMPO_RED_HP)),
+                "tempo_allow_red_hp": coord.tempo_allow_red_hp,
                 "hc_start_1": _format_hhmm(coord.hc_start_1),
                 "hc_end_1": _format_hhmm(coord.hc_end_1),
                 "hc_start_2": _format_hhmm(coord.hc_start_2),
@@ -677,6 +742,24 @@ async def ws_get_history(
         return
 
     coord = entry.runtime_data
+    cfg = {**entry.data, **entry.options}
+    tariff_mode = str(cfg.get(CONF_TARIFF_MODE, "${config.tariffMode}"))
+    tempo_cache_snapshot = dict(hass.data.get(DOMAIN, {}).get("_tempo_cache", {}))
+    tempo_prices = {
+        "blue": {
+            "hc": float(cfg.get(CONF_TEMPO_BLUE_HC, DEFAULT_TEMPO_BLUE_HC)),
+            "hp": float(cfg.get(CONF_TEMPO_BLUE_HP, DEFAULT_TEMPO_BLUE_HP)),
+        },
+        "white": {
+            "hc": float(cfg.get(CONF_TEMPO_WHITE_HC, DEFAULT_TEMPO_WHITE_HC)),
+            "hp": float(cfg.get(CONF_TEMPO_WHITE_HP, DEFAULT_TEMPO_WHITE_HP)),
+        },
+        "red": {
+            "hc": float(cfg.get(CONF_TEMPO_RED_HC, DEFAULT_TEMPO_RED_HC)),
+            "hp": float(cfg.get(CONF_TEMPO_RED_HP, DEFAULT_TEMPO_RED_HP)),
+        },
+    }
+    tempo_default = str(cfg.get(CONF_TEMPO_DEFAULT_COLOR, DEFAULT_TEMPO_DEFAULT_COLOR))
     try:
         from homeassistant.components import recorder
 
@@ -689,6 +772,10 @@ async def ws_get_history(
             int(msg["days"]),
             float(coord.price_hc),
             float(coord.price_hp),
+            tariff_mode,
+            tempo_prices,
+            tempo_cache_snapshot,
+            tempo_default,
         )
     except Exception:
         result = {"sessions": [], "power_points": [], "total_kwh": 0.0, "total_cost": 0.0}
@@ -768,6 +855,14 @@ async def ws_send_action(
         vol.Optional("price_hp"): vol.Coerce(float),
         vol.Optional("enabled"): bool,
         vol.Optional("allow_hp_fallback"): bool,
+        vol.Optional("tempo_allow_red_hp"): bool,
+        vol.Optional("tempo_default_color"): vol.In(["blue", "white", "red"]),
+        vol.Optional("tempo_blue_hc"): vol.Coerce(float),
+        vol.Optional("tempo_blue_hp"): vol.Coerce(float),
+        vol.Optional("tempo_white_hc"): vol.Coerce(float),
+        vol.Optional("tempo_white_hp"): vol.Coerce(float),
+        vol.Optional("tempo_red_hc"): vol.Coerce(float),
+        vol.Optional("tempo_red_hp"): vol.Coerce(float),
     }
 )
 @websocket_api.async_response
@@ -806,7 +901,8 @@ async def ws_update_planner(
         parsed = _parse_hhmm(msg["hc_end_2"])
         coord.hc_end_2 = parsed
         new_options[CONF_HC_END_2] = parsed.strftime("%H:%M") if parsed else ""
-    new_options[CONF_HC2_ENABLED] = bool(coord.hc_start_2 and coord.hc_end_2)
+    if any(k in msg for k in ("hc_start_1", "hc_end_1", "hc_start_2", "hc_end_2")):
+        new_options[CONF_HC2_ENABLED] = bool(coord.hc_start_2 and coord.hc_end_2)
 
     if "departure_time" in msg:
         parsed = _parse_hhmm(msg["departure_time"])
@@ -855,26 +951,41 @@ async def ws_update_planner(
     if "price_hp" in msg:
         coord.price_hp = max(0.0, float(msg["price_hp"]))
         new_options[CONF_PRICE_HP] = coord.price_hp
+    if "tempo_default_color" in msg:
+        new_options[CONF_TEMPO_DEFAULT_COLOR] = msg["tempo_default_color"]
+    for t_key, conf_key in (
+        ("tempo_blue_hc", CONF_TEMPO_BLUE_HC),
+        ("tempo_blue_hp", CONF_TEMPO_BLUE_HP),
+        ("tempo_white_hc", CONF_TEMPO_WHITE_HC),
+        ("tempo_white_hp", CONF_TEMPO_WHITE_HP),
+        ("tempo_red_hc", CONF_TEMPO_RED_HC),
+        ("tempo_red_hp", CONF_TEMPO_RED_HP),
+    ):
+        if t_key in msg:
+            new_options[conf_key] = max(0.0, float(msg[t_key]))
     if "enabled" in msg:
         coord.enabled = bool(msg["enabled"])
     if "allow_hp_fallback" in msg:
         coord.allow_hp_fallback = bool(msg["allow_hp_fallback"])
+    if "tempo_allow_red_hp" in msg:
+        coord.tempo_allow_red_hp = bool(msg["tempo_allow_red_hp"])
 
     await coord.async_save_state()
     await coord.async_evaluate_and_apply(force=True)
-    hass.config_entries.async_update_entry(entry, options=new_options)
+    if new_options != dict(entry.options):
+        hass.config_entries.async_update_entry(entry, options=new_options)
     connection.send_result(msg["id"], {"ok": True})
 `;
 
   const cardJs = `/* Carte Lovelace recto-verso auto-enregistrée : custom:${cardTag} (7 langues) */
 const DAZE_CARD_I18N = {
-  fr: { flipBack: "Historique", flipFront: "Recto", start: "Démarrer", pause: "Pause", stop: "Arrêter", energy: "Énergie", tariff: "Tarif", note: "Ouvrez le panneau latéral pour l'historique 7 / 30 / 90 j et le planificateur." },
-  en: { flipBack: "History", flipFront: "Front", start: "Start", pause: "Pause", stop: "Stop", energy: "Energy", tariff: "Rate", note: "Open the sidebar panel for the 7 / 30 / 90 day history and planner." },
-  es: { flipBack: "Historial", flipFront: "Anverso", start: "Iniciar", pause: "Pausa", stop: "Detener", energy: "Energía", tariff: "Tarifa", note: "Abra el panel lateral para el historial de 7 / 30 / 90 días y el planificador." },
-  it: { flipBack: "Cronologia", flipFront: "Fronte", start: "Avvia", pause: "Pausa", stop: "Ferma", energy: "Energia", tariff: "Tariffa", note: "Apri il pannello laterale per la cronologia 7 / 30 / 90 giorni e il pianificatore." },
-  ja: { flipBack: "履歴", flipFront: "表面", start: "開始", pause: "一時停止", stop: "終了", energy: "電力量", tariff: "単価", note: "7 / 30 / 90 日間の履歴とスケジューラーはサイドバーパネルで確認できます。" },
-  zh: { flipBack: "历史", flipFront: "正面", start: "开始", pause: "暂停", stop: "停止", energy: "电量", tariff: "电价", note: "请在侧边栏面板查看 7 / 30 / 90 天记录与计划器。" },
-  pt: { flipBack: "Histórico", flipFront: "Frente", start: "Iniciar", pause: "Pausa", stop: "Parar", energy: "Energia", tariff: "Tarifa", note: "Abra o painel lateral para o histórico de 7 / 30 / 90 dias e o agendador." },
+  fr: { flipBack: "Historique", flipFront: "Recto", start: "Démarrer", pause: "Pause", stop: "Arrêter", energy: "Énergie", tariff: "Tarif", note: "Ouvrez le panneau latéral pour l'historique 7 / 30 / 90 j et le planificateur.", tempoColors: { blue: "Tempo Bleu", white: "Tempo Blanc", red: "Tempo Rouge" }, redHpBlocked: "HP Rouge bloquées" },
+  en: { flipBack: "History", flipFront: "Front", start: "Start", pause: "Pause", stop: "Stop", energy: "Energy", tariff: "Rate", note: "Open the sidebar panel for the 7 / 30 / 90 day history and planner.", tempoColors: { blue: "Tempo Blue", white: "Tempo White", red: "Tempo Red" }, redHpBlocked: "Red peak blocked" },
+  es: { flipBack: "Historial", flipFront: "Anverso", start: "Iniciar", pause: "Pausa", stop: "Detener", energy: "Energía", tariff: "Tarifa", note: "Abra el panel lateral para el historial de 7 / 30 / 90 días y el planificador.", tempoColors: { blue: "Tempo Azul", white: "Tempo Blanco", red: "Tempo Rojo" }, redHpBlocked: "Punta Roja bloqueada" },
+  it: { flipBack: "Cronologia", flipFront: "Fronte", start: "Avvia", pause: "Pausa", stop: "Ferma", energy: "Energia", tariff: "Tariffa", note: "Apri il pannello laterale per la cronologia 7 / 30 / 90 giorni e il pianificatore.", tempoColors: { blue: "Tempo Blu", white: "Tempo Bianco", red: "Tempo Rosso" }, redHpBlocked: "Piena Rossa bloccata" },
+  ja: { flipBack: "履歴", flipFront: "表面", start: "開始", pause: "一時停止", stop: "終了", energy: "電力量", tariff: "単価", note: "7 / 30 / 90 日間の履歴とスケジューラーはサイドバーパネルで確認できます。", tempoColors: { blue: "Tempo 青", white: "Tempo 白", red: "Tempo 赤" }, redHpBlocked: "赤ピーク停止中" },
+  zh: { flipBack: "历史", flipFront: "正面", start: "开始", pause: "暂停", stop: "停止", energy: "电量", tariff: "电价", note: "请在侧边栏面板查看 7 / 30 / 90 天记录与计划器。", tempoColors: { blue: "Tempo 蓝日", white: "Tempo 白日", red: "Tempo 红日" }, redHpBlocked: "红日峰电已拦截" },
+  pt: { flipBack: "Histórico", flipFront: "Frente", start: "Iniciar", pause: "Pausa", stop: "Parar", energy: "Energia", tariff: "Tarifa", note: "Abra o painel lateral para o histórico de 7 / 30 / 90 dias e o agendador.", tempoColors: { blue: "Tempo Azul", white: "Tempo Branco", red: "Tempo Vermelho" }, redHpBlocked: "Ponta Verm. bloqueada" },
 };
 
 function dazeCardEsc(v) {
@@ -952,11 +1063,28 @@ class DazeHcCard extends HTMLElement {
     const powerKw = d.power_kw !== undefined ? Number(d.power_kw) : (Number.isFinite(pRaw) ? (pUnit === "w" ? pRaw / 1000 : pUnit === "kw" ? pRaw : pRaw > 50 ? pRaw / 1000 : pRaw) : 0);
     const amps = d.live_amps ?? 0;
 
+    const tempoCol = c?.tariff_mode === "tempo" ? (d.tempo_color || c.tempo_default_color || "blue") : null;
+    const tempoPalette = {
+      blue: "background:#dbeafe;color:#1d4ed8;",
+      white: "background:#f1f5f9;color:#334155;",
+      red: "background:#fee2e2;color:#b91c1c;",
+    };
+    const tempoBadge = tempoCol
+      ? \`<span style="display:inline-block;padding:2px 7px;border-radius:5px;font-size:10.5px;font-weight:700;\${tempoPalette[tempoCol] || tempoPalette.blue}">\${dazeCardEsc(t.tempoColors[tempoCol] || tempoCol)}</span>\`
+      : "";
+    const redBlockBadge = d.red_hp_blocked
+      ? \`<span style="display:inline-block;padding:2px 7px;border-radius:5px;font-size:10.5px;font-weight:700;background:#ffe4e6;color:#be123c;">\${dazeCardEsc(t.redHpBlocked)}</span>\`
+      : "";
+
     this.shadowRoot.innerHTML = \`
       <ha-card style="padding:16px;font-family:var(--paper-font-body1_-_font-family, system-ui, sans-serif);">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;">
           <div>
-            <div style="font-weight:700;font-size:15px;">\${dazeCardEsc(this._config.title)}</div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span style="font-weight:700;font-size:15px;">\${dazeCardEsc(this._config.title)}</span>
+              \${tempoBadge}
+              \${redBlockBadge}
+            </div>
             <div style="font-size:12px;opacity:.68;">\${dazeCardEsc(cpid)} · \${dazeCardEsc(status)}</div>
           </div>
           <div style="display:flex;align-items:center;gap:10px;">
@@ -1074,6 +1202,7 @@ const DAZE_PANEL_I18N = {
     statusReached: "Cible atteinte · Charge de",
     statusTo: "à",
     statusNoCharge: "Aucune charge nécessaire pour cet écart de SoC",
+    statusPaused: "Mode Arrêt (0 A) · Estimation KPI basée sur vos plages HC",
     sec02Title: "02. Véhicule, ampérages et tarifs",
     batCap: "Capacité batterie véhicule",
     socCur: "SoC actuel",
@@ -1117,6 +1246,19 @@ const DAZE_PANEL_I18N = {
     slotWait: "branché en attente (0 A)",
     slotHc: "charge HC",
     slotHp: "charge secours HP",
+    tempoDayLabel: "Jour Tempo (06h→06h)",
+    tempoTomorrowLabel: "Demain",
+    tempoColors: { blue: "Bleu", white: "Blanc", red: "Rouge" },
+    tempoSimHint: "Simuler la couleur Tempo :",
+    allowRedHp: "Autoriser HP les jours Rouges",
+    redHpBlockedNotice: "HP bloquées (sécurité Tempo Rouge)",
+    redHpBlockedBanner: "Jour Tempo Rouge : Heures Pleines bloquées par sécurité.",
+    redHpUnlockedBanner: "Jour Tempo Rouge : dérogation HP activée.",
+    unlockRedHp: "Débloquer HP",
+    lockRedHp: "Rebloquer HP",
+    blockedRedHpSlot: "HP bloquée (Tempo Rouge)",
+    blockedRedHpLegend: "HP Rouge bloquées",
+    tempoShortfallTip: "(HP Rouge bloquées · débloquer si besoin)",
   },
   en: {
     overview: "Overview", history: "History", planner: "Planner", diagnostics: "Diagnostics",
@@ -1143,6 +1285,7 @@ const DAZE_PANEL_I18N = {
     legendHc: "Off-peak slot", legendChargeHc: "Off-peak charge", legendFallbackHp: "Peak fallback", legendWait: "Waiting / Peak",
     statusShortfall: "Shortfall", statusBefore: "before", statusUseDeadline: "(switch to Off-peak + deadline)",
     statusReached: "Target reached · Charging", statusTo: "to", statusNoCharge: "No charge needed for this SoC delta",
+    statusPaused: "Paused mode (0 A) · KPI estimate based on off-peak slots",
     sec02Title: "02. Vehicle, amperage & tariffs",
     batCap: "Vehicle battery capacity", socCur: "Current SoC", socTarget: "Target SoC",
     hcAmps: "Off-peak current", hpAmps: "Peak fallback current",
@@ -1168,6 +1311,15 @@ const DAZE_PANEL_I18N = {
     errAction: "Action denied or WebSocket error.", offPeakHours: "h off-peak / 24h",
     presetCustom: "Custom", slotAbsent: "vehicle absent", slotWait: "plugged waiting (0 A)",
     slotHc: "off-peak charge", slotHp: "peak fallback charge",
+    tempoDayLabel: "Tempo day (06h→06h)", tempoTomorrowLabel: "Tomorrow",
+    tempoColors: { blue: "Blue", white: "White", red: "Red" },
+    tempoSimHint: "Simulate Tempo color:", allowRedHp: "Allow peak on Red days",
+    redHpBlockedNotice: "Peak blocked (Tempo Red safety)",
+    redHpBlockedBanner: "Tempo Red day: Peak hours blocked by default.",
+    redHpUnlockedBanner: "Tempo Red day: Peak override active.",
+    unlockRedHp: "Unlock Peak", lockRedHp: "Lock Peak",
+    blockedRedHpSlot: "Peak blocked (Tempo Red)", blockedRedHpLegend: "Red Peak blocked",
+    tempoShortfallTip: "(Red Peak blocked · unlock if needed)",
   },
   es: {
     overview: "Resumen", history: "Historial", planner: "Planificador", diagnostics: "Diagnósticos",
@@ -1191,6 +1343,7 @@ const DAZE_PANEL_I18N = {
     legendHc: "Bloque valle", legendChargeHc: "Carga valle", legendFallbackHp: "Respaldo punta", legendWait: "Espera / Punta",
     statusShortfall: "Faltan", statusBefore: "antes de", statusUseDeadline: "(usar Valle + salida)",
     statusReached: "Objetivo alcanzado · Carga de", statusTo: "a", statusNoCharge: "Sin carga necesaria",
+    statusPaused: "Modo Pausa (0 A) · Estimación basada en horas valle",
     sec02Title: "02. Vehículo, amperios y tarifas",
     batCap: "Capacidad batería", socCur: "SoC actual", socTarget: "SoC objetivo",
     hcAmps: "Corriente valle", hpAmps: "Respaldo punta",
@@ -1205,6 +1358,15 @@ const DAZE_PANEL_I18N = {
     modeDescs: { hc_only: "Nunca carga en punta", hc_deadline: "Completa en punta antes de salir", immediate: "Carga inmediata", paused: "En pausa (0 A)" },
     errAction: "Acción rechazada.", offPeakHours: "h valle / 24h", presetCustom: "Personalizado",
     slotAbsent: "ausente", slotWait: "en espera (0 A)", slotHc: "carga valle", slotHp: "respaldo punta",
+    tempoDayLabel: "Día Tempo (06h→06h)", tempoTomorrowLabel: "Mañana",
+    tempoColors: { blue: "Azul", white: "Blanco", red: "Rojo" },
+    tempoSimHint: "Simular color Tempo:", allowRedHp: "Permitir punta días Rojos",
+    redHpBlockedNotice: "Punta bloqueada (seguridad Tempo Rojo)",
+    redHpBlockedBanner: "Día Tempo Rojo: horas punta bloqueadas por defecto.",
+    redHpUnlockedBanner: "Día Tempo Rojo: exención punta activa.",
+    unlockRedHp: "Desbloquear punta", lockRedHp: "Bloquear punta",
+    blockedRedHpSlot: "Punta bloqueada (Tempo Rojo)", blockedRedHpLegend: "Punta Roja bloqueada",
+    tempoShortfallTip: "(Punta Roja bloqueada)",
   },
   it: {
     overview: "Panoramica", history: "Cronologia", planner: "Pianificatore", diagnostics: "Diagnostica",
@@ -1226,6 +1388,7 @@ const DAZE_PANEL_I18N = {
     legendHc: "Fascia ridotta", legendChargeHc: "Ricarica ridotta", legendFallbackHp: "Riserva piena", legendWait: "Attesa / Piena",
     statusShortfall: "Mancano", statusBefore: "prima delle", statusUseDeadline: "(usa Ridotta + partenza)",
     statusReached: "Obiettivo raggiunto · Ricarica", statusTo: "a", statusNoCharge: "Nessuna ricarica necessaria",
+    statusPaused: "Modalità Pausa (0 A) · Stima basata sulle fasce ridotte",
     sec02Title: "02. Veicolo, amperaggio e tariffe",
     batCap: "Capacità batteria", socCur: "SoC attuale", socTarget: "SoC target",
     hcAmps: "Corrente ridotta", hpAmps: "Riserva piena",
@@ -1240,6 +1403,15 @@ const DAZE_PANEL_I18N = {
     modeDescs: { hc_only: "Mai in fascia piena", hc_deadline: "Completa prima della partenza", immediate: "Avvio immediato", paused: "Sospeso (0 A)" },
     errAction: "Azione rifiutata.", offPeakHours: "h ridotte / 24h", presetCustom: "Personalizzato",
     slotAbsent: "assente", slotWait: "in attesa (0 A)", slotHc: "ricarica ridotta", slotHp: "riserva piena",
+    tempoDayLabel: "Giorno Tempo (06→06)", tempoTomorrowLabel: "Domani",
+    tempoColors: { blue: "Blu", white: "Bianco", red: "Rosso" },
+    tempoSimHint: "Simula colore Tempo:", allowRedHp: "Consenti fascia piena giorni Rossi",
+    redHpBlockedNotice: "Fascia piena bloccata (Tempo Rosso)",
+    redHpBlockedBanner: "Giorno Tempo Rosso: fascia piena bloccata per sicurezza.",
+    redHpUnlockedBanner: "Giorno Tempo Rosso: deroga fascia piena attiva.",
+    unlockRedHp: "Sblocca piena", lockRedHp: "Blocca piena",
+    blockedRedHpSlot: "Piena bloccata (Tempo Rosso)", blockedRedHpLegend: "Piena Rossa bloccata",
+    tempoShortfallTip: "(Piena Rossa bloccata)",
   },
   ja: {
     overview: "概要", history: "履歴", planner: "プランナー", diagnostics: "診断",
@@ -1260,6 +1432,7 @@ const DAZE_PANEL_I18N = {
     legendHc: "割引枠", legendChargeHc: "割引充電", legendFallbackHp: "通常補充電", legendWait: "待機",
     statusShortfall: "不足", statusBefore: "出発前", statusUseDeadline: "(夜間＋出発保証を使用)",
     statusReached: "目標達成", statusTo: "〜", statusNoCharge: "充電不要",
+    statusPaused: "停止モード (0 A) · 割引時間帯に基づく概算",
     sec02Title: "02. 車両・電流・単価", batCap: "電池容量", socCur: "現在 SoC", socTarget: "目標 SoC",
     hcAmps: "割引電流", hpAmps: "通常補助電流", plugIn: "接続時刻", departure: "出発時刻",
     priceHc: "割引単価", priceHp: "通常単価", hc1: "割引時間帯 1", hc2: "割引時間帯 2",
@@ -1273,6 +1446,15 @@ const DAZE_PANEL_I18N = {
     modeDescs: { hc_only: "通常時間帯は充電しない", hc_deadline: "不足分を出発前に補充電", immediate: "接続直後に開始", paused: "停止中 (0 A)" },
     errAction: "操作に失敗しました。", offPeakHours: "時間 / 24h", presetCustom: "カスタム",
     slotAbsent: "未接続", slotWait: "待機 (0 A)", slotHc: "割引充電", slotHp: "通常補充電",
+    tempoDayLabel: "Tempo 日 (06→06)", tempoTomorrowLabel: "翌日",
+    tempoColors: { blue: "青", white: "白", red: "赤" },
+    tempoSimHint: "Tempo 色を模擬:", allowRedHp: "赤日のピーク充電を許可",
+    redHpBlockedNotice: "ピーク停止中 (Tempo 赤)",
+    redHpBlockedBanner: "Tempo 赤日：安全のためピーク時間帯は停止中です。",
+    redHpUnlockedBanner: "Tempo 赤日：ピーク充電が許可されています。",
+    unlockRedHp: "ピーク許可", lockRedHp: "ピーク停止",
+    blockedRedHpSlot: "ピーク停止 (Tempo 赤)", blockedRedHpLegend: "赤ピーク停止",
+    tempoShortfallTip: "(赤ピーク停止中)",
   },
   zh: {
     overview: "概览", history: "历史", planner: "计划器", diagnostics: "诊断",
@@ -1293,6 +1475,7 @@ const DAZE_PANEL_I18N = {
     legendHc: "谷电时段", legendChargeHc: "谷电充电", legendFallbackHp: "峰电补电", legendWait: "等待",
     statusShortfall: "缺口", statusBefore: "于", statusUseDeadline: "（请切换为谷电+按时出发）",
     statusReached: "达到目标 · 充电", statusTo: "至", statusNoCharge: "无需充电",
+    statusPaused: "暂停模式 (0 A) · 基于谷电时段的估算",
     sec02Title: "02. 车辆、电流与电价", batCap: "电池容量", socCur: "当前 SoC", socTarget: "目标 SoC",
     hcAmps: "谷电电流", hpAmps: "峰电补电电流", plugIn: "插枪时间", departure: "出发时间",
     priceHc: "谷电价", priceHp: "峰电价", hc1: "谷电时段 1", hc2: "谷电时段 2",
@@ -1306,6 +1489,15 @@ const DAZE_PANEL_I18N = {
     modeDescs: { hc_only: "峰电不充电", hc_deadline: "不足时出发前峰电补足", immediate: "插枪即充", paused: "已暂停 (0 A)" },
     errAction: "操作失败。", offPeakHours: "小时 / 24h", presetCustom: "自定义",
     slotAbsent: "未插枪", slotWait: "等待 (0 A)", slotHc: "谷电充电", slotHp: "峰电补电",
+    tempoDayLabel: "Tempo 日 (06→06)", tempoTomorrowLabel: "明日",
+    tempoColors: { blue: "蓝", white: "白", red: "红" },
+    tempoSimHint: "模拟 Tempo 颜色:", allowRedHp: "允许红日峰电充电",
+    redHpBlockedNotice: "峰电已拦截 (Tempo 红日)",
+    redHpBlockedBanner: "Tempo 红日：默认已安全拦截峰电充电。",
+    redHpUnlockedBanner: "Tempo 红日：已临时解锁峰电充电。",
+    unlockRedHp: "解锁峰电", lockRedHp: "重新拦截",
+    blockedRedHpSlot: "峰电已拦截 (Tempo 红日)", blockedRedHpLegend: "红日峰电拦截",
+    tempoShortfallTip: "(红日峰电已拦截)",
   },
   pt: {
     overview: "Visão geral", history: "Histórico", planner: "Agendador", diagnostics: "Diagnósticos",
@@ -1326,6 +1518,7 @@ const DAZE_PANEL_I18N = {
     legendHc: "Janela econ.", legendChargeHc: "Carga econ.", legendFallbackHp: "Apoio ponta", legendWait: "Espera / Ponta",
     statusShortfall: "Faltam", statusBefore: "antes de", statusUseDeadline: "(use Econ. + partida)",
     statusReached: "Meta atingida · Carga de", statusTo: "a", statusNoCharge: "Sem carga necessária",
+    statusPaused: "Modo Pausa (0 A) · Estimativa baseada nas janelas econômicas",
     sec02Title: "02. Veículo, corrente e tarifas", batCap: "Capacidade bateria", socCur: "SoC atual", socTarget: "SoC alvo",
     hcAmps: "Corrente econ.", hpAmps: "Apoio ponta", plugIn: "Conexão", departure: "Partida",
     priceHc: "Tarifa econ.", priceHp: "Tarifa ponta", hc1: "Janela 1", hc2: "Janela 2 (opcional)",
@@ -1339,12 +1532,21 @@ const DAZE_PANEL_I18N = {
     modeDescs: { hc_only: "Nunca carrega na ponta", hc_deadline: "Completa antes da partida", immediate: "Inicia ao conectar", paused: "Pausado (0 A)" },
     errAction: "Ação recusada.", offPeakHours: "h econ. / 24h", presetCustom: "Personalizado",
     slotAbsent: "ausente", slotWait: "esperando (0 A)", slotHc: "carga econ.", slotHp: "apoio ponta",
+    tempoDayLabel: "Dia Tempo (06h→06h)", tempoTomorrowLabel: "Amanhã",
+    tempoColors: { blue: "Azul", white: "Branco", red: "Vermelho" },
+    tempoSimHint: "Simular cor Tempo:", allowRedHp: "Permitir ponta nos dias Vermelhos",
+    redHpBlockedNotice: "Ponta bloqueada (Tempo Vermelho)",
+    redHpBlockedBanner: "Dia Tempo Vermelho: ponta bloqueada por segurança.",
+    redHpUnlockedBanner: "Dia Tempo Vermelho: ponta desbloqueada.",
+    unlockRedHp: "Desbloquear ponta", lockRedHp: "Bloquear ponta",
+    blockedRedHpSlot: "Ponta bloqueada (Tempo Verm.)", blockedRedHpLegend: "Ponta Verm. bloqueada",
+    tempoShortfallTip: "(Ponta Verm. bloqueada)",
   },
 };
 
 const DAZE_PRESETS = [
   { id: "edf_hc_22_06", name: "EDF Base / Heures Creuses 22h–06h", s1: "22:00", e1: "06:00", s2: "", e2: "", priceHc: 0.1635, priceHp: 0.2146 },
-  { id: "edf_tempo", name: "EDF Tempo (22h–06h)", s1: "22:00", e1: "06:00", s2: "", e2: "", priceHc: 0.1296, priceHp: 0.1609 },
+  { id: "edf_tempo", name: "EDF Tempo (22h–06h · Bleu/Blanc/Rouge)", s1: "22:00", e1: "06:00", s2: "", e2: "", priceHc: 0.1296, priceHp: 0.1609 },
   { id: "edf_hc_meridienne", name: "HC Méridienne + Nuit (12h30–14h30 + 00h–06h)", s1: "00:00", e1: "06:00", s2: "12:30", e2: "14:30", priceHc: 0.1635, priceHp: 0.2146 },
   { id: "edf_hc_23_07", name: "Nuit tardive 23h–07h", s1: "23:00", e1: "07:00", s2: "", e2: "", priceHc: 0.1635, priceHp: 0.2146 },
 ];
@@ -1483,12 +1685,16 @@ function dazeSimulatePlan(c, dr) {
   let rem = energyGrid;
   let hcEnergy = 0;
   let hpEnergy = 0;
+  const isTempo = c.tariff_mode === "tempo" || dr.presetId === "edf_tempo";
+  const activeColor = dr.tempo_color || c.data?.tempo_color || c.tempo_default_color || "blue";
+  const redHpBlocked = isTempo && activeColor === "red" && !dr.tempo_allow_red_hp;
 
   if (dr.mode !== "paused" && rem > 0.001) {
     if (dr.mode === "immediate") {
       for (const s of ordered) {
         if (rem <= 0.001) break;
         const a = allocs[s];
+        if (redHpBlocked && !a.isHc) continue;
         const maxKwh = (a.isHc ? hcPowerKw : hpPowerKw) * 0.5;
         const used = Math.min(rem, maxKwh);
         a.charging = true;
@@ -1511,7 +1717,7 @@ function dazeSimulatePlan(c, dr) {
         rem -= used;
         hcEnergy += used;
       }
-      if (dr.mode === "hc_deadline" && rem > 0.001) {
+      if (dr.mode === "hc_deadline" && !redHpBlocked && rem > 0.001) {
         const revHp = [...ordered].reverse().filter((s) => !allocs[s].isHc);
         for (const s of revHp) {
           if (rem <= 0.001) break;
@@ -1538,14 +1744,31 @@ function dazeSimulatePlan(c, dr) {
     }
   }
 
-  const totalDelivered = hcEnergy + hpEnergy;
+  let metricHc = hcEnergy;
+  let metricHp = hpEnergy;
+  if (dr.mode === "paused" && energyGrid > 0.001) {
+    let simRem = energyGrid;
+    let simHc = 0;
+    for (const s of ordered) {
+      if (simRem <= 0.001) break;
+      if (!allocs[s].isHc) continue;
+      const used = Math.min(simRem, hcPowerKw * 0.5);
+      simRem -= used;
+      simHc += used;
+    }
+    metricHc = simHc;
+    metricHp = 0;
+  }
+
+  const totalDelivered = dr.mode === "paused" ? 0 : hcEnergy + hpEnergy;
   const shortfall = Math.max(0, energyGrid - totalDelivered);
   const totalMin = hcPowerKw > 0
-    ? Math.round((hcEnergy / hcPowerKw + (hpPowerKw > 0 ? hpEnergy / hpPowerKw : 0)) * 60)
+    ? Math.round((metricHc / hcPowerKw + (hpPowerKw > 0 ? metricHp / hpPowerKw : 0)) * 60)
     : 0;
-  const costPlanned = hcEnergy * priceHc + hpEnergy * priceHp;
-  const costHp = energyGrid * priceHp;
-  const savings = Math.max(0, costHp - costPlanned);
+  const metricDelivered = metricHc + metricHp;
+  const costPlanned = metricHc * priceHc + metricHp * priceHp;
+  const costHp = metricDelivered * priceHp;
+  const savings = metricDelivered > 0 ? Math.max(0, costHp - costPlanned) : 0;
   const savingsPct = costHp > 0 ? (savings / costHp) * 100 : 0;
 
   return {
@@ -1564,6 +1787,7 @@ function dazeSimulatePlan(c, dr) {
     derivedWindows: dazeDeriveWindows(dr.slots),
     firstSlot,
     lastSlot,
+    redHpBlocked,
   };
 }
 
@@ -1571,9 +1795,12 @@ function dazeBuildOcppPayload(c, dr, purpose) {
   const periods = [];
   let prev = null;
   const nPhases = Number(c.phases || 1) === 3 ? 3 : 1;
+  const isTempo = c.tariff_mode === "tempo" || dr.presetId === "edf_tempo";
+  const activeColor = dr.tempo_color || c.data?.tempo_color || c.tempo_default_color || "blue";
+  const redHpBlocked = isTempo && activeColor === "red" && !dr.tempo_allow_red_hp;
   for (let i = 0; i < 48; i++) {
     const isHc = Boolean(dr.slots[i]);
-    const limit = isHc ? Number(dr.hc_amps) : (dr.mode === "immediate" ? Number(dr.hp_fallback_amps) : 0);
+    const limit = isHc ? Number(dr.hc_amps) : (dr.mode === "immediate" && !redHpBlocked ? Number(dr.hp_fallback_amps) : 0);
     if (limit !== prev) {
       periods.push({ startPeriod: i * 1800, limit, numberPhases: nPhases });
       prev = limit;
@@ -1683,6 +1910,14 @@ class DazeHcPanel extends HTMLElement {
     if (!c) return null;
     if (!force && this._draftsByEntry[c.entry_id]) return this._draftsByEntry[c.entry_id];
     const slots = dazeBuildSlots(c.hc_start_1 || "22:00", c.hc_end_1 || "06:00", c.hc_start_2, c.hc_end_2);
+    const tempoRates = {
+      blue: { hc: Number(c.tempo_blue_hc ?? 0.1296), hp: Number(c.tempo_blue_hp ?? 0.1609) },
+      white: { hc: Number(c.tempo_white_hc ?? 0.1486), hp: Number(c.tempo_white_hp ?? 0.1894) },
+      red: { hc: Number(c.tempo_red_hc ?? 0.1568), hp: Number(c.tempo_red_hp ?? 0.7562) },
+    };
+    const tempoColor = c.data?.tempo_color || c.tempo_default_color || "blue";
+    const isTempo = c.tariff_mode === "tempo";
+    const activeRates = isTempo ? (tempoRates[tempoColor] || tempoRates.blue) : null;
     const dr = {
       entry_id: c.entry_id,
       hc_start_1: c.hc_start_1 || "22:00",
@@ -1699,12 +1934,15 @@ class DazeHcPanel extends HTMLElement {
       current_soc: Number(c.current_soc ?? 25),
       target_soc: Number(c.target_soc ?? 80),
       charging_efficiency: Number(c.charging_efficiency ?? 0.9),
-      price_hc: Number(c.price_hc ?? 0.1635),
-      price_hp: Number(c.price_hp ?? 0.2146),
+      price_hc: activeRates ? activeRates.hc : Number(c.price_hc ?? 0.1635),
+      price_hp: activeRates ? activeRates.hp : Number(c.price_hp ?? 0.2146),
       enabled: Boolean(c.enabled),
       allow_hp_fallback: Boolean(c.allow_hp_fallback),
+      tempo_color: tempoColor,
+      tempo_allow_red_hp: Boolean(c.tempo_allow_red_hp ?? c.data?.tempo_allow_red_hp ?? false),
+      tempo_rates: tempoRates,
       slots,
-      presetId: dazeDetectPreset(slots),
+      presetId: isTempo && dazeDetectPreset(slots) === "edf_hc_22_06" ? "edf_tempo" : dazeDetectPreset(slots),
     };
     this._draftsByEntry[c.entry_id] = dr;
     return dr;
@@ -1762,7 +2000,7 @@ class DazeHcPanel extends HTMLElement {
     const dr = this._draftsByEntry[c.entry_id];
     if (!dr) return;
     try {
-      await this._hass.callWS({
+      const payload = {
         type: "${domain}/update_planner",
         entry_id: c.entry_id,
         hc_start_1: dr.hc_start_1,
@@ -1783,7 +2021,17 @@ class DazeHcPanel extends HTMLElement {
         price_hp: Number(dr.price_hp),
         enabled: Boolean(dr.enabled),
         allow_hp_fallback: Boolean(dr.allow_hp_fallback),
-      });
+        tempo_allow_red_hp: Boolean(dr.tempo_allow_red_hp),
+      };
+      if (c.tariff_mode === "tempo" && dr.tempo_rates) {
+        payload.tempo_blue_hc = Number(dr.tempo_rates.blue.hc);
+        payload.tempo_blue_hp = Number(dr.tempo_rates.blue.hp);
+        payload.tempo_white_hc = Number(dr.tempo_rates.white.hc);
+        payload.tempo_white_hp = Number(dr.tempo_rates.white.hp);
+        payload.tempo_red_hc = Number(dr.tempo_rates.red.hc);
+        payload.tempo_red_hp = Number(dr.tempo_rates.red.hp);
+      }
+      await this._hass.callWS(payload);
       this._draftsByEntry[c.entry_id] = null;
       this._flash(t.saved, "ok");
       setTimeout(() => this._refresh(false), 1100);
@@ -1847,35 +2095,59 @@ class DazeHcPanel extends HTMLElement {
 
     const statusEl = sr.getElementById("pl-feasibility");
     if (statusEl) {
-      if (sim.shortfall >= 0.05) {
-        statusEl.style.color = "#b45309";
-        statusEl.textContent = \`\${t.statusShortfall} \${sim.shortfall.toFixed(1)} kWh \${t.statusBefore} \${dr.departure_time} \${t.statusUseDeadline}\`;
+      if (dr.mode === "paused") {
+        statusEl.style.color = this._isDark(this._currentCharger()?.ui || {}) ? "#94a3b8" : "#475569";
+        statusEl.textContent = t.statusPaused;
+      } else if (sim.shortfall >= 0.05) {
+        statusEl.style.color = sim.redHpBlocked ? "#be123c" : "#b45309";
+        const tip = sim.redHpBlocked ? t.tempoShortfallTip : t.statusUseDeadline;
+        statusEl.textContent = \`\${t.statusShortfall} \${sim.shortfall.toFixed(1)} kWh \${t.statusBefore} \${dr.departure_time} \${tip}\`;
       } else if (sim.firstSlot) {
         statusEl.style.color = "#0f766e";
-        statusEl.textContent = \`\${t.statusReached} \${sim.firstSlot} \${t.statusTo} \${sim.lastSlot}\`;
+        statusEl.textContent = sim.redHpBlocked
+          ? \`\${t.statusReached} \${sim.firstSlot} \${t.statusTo} \${sim.lastSlot} · \${t.redHpBlockedNotice}\`
+          : \`\${t.statusReached} \${sim.firstSlot} \${t.statusTo} \${sim.lastSlot}\`;
       } else {
         statusEl.style.color = "#0f766e";
         statusEl.textContent = t.statusNoCharge;
       }
     }
 
+    const legRedEl = sr.getElementById("pl-leg-red-wrap");
+    if (legRedEl) legRedEl.style.display = sim.redHpBlocked ? "inline-flex" : "none";
+
+    const tempoBarEl = sr.getElementById("pl-tempo-bar");
+    if (tempoBarEl) {
+      tempoBarEl.style.display = (c.tariff_mode === "tempo" || dr.presetId === "edf_tempo") ? "flex" : "none";
+    }
+    sr.querySelectorAll("[data-tempo-sim]").forEach((btn) => {
+      const col = btn.dataset.tempoSim;
+      btn.classList.toggle("active", col === dr.tempo_color);
+    });
+
     sr.querySelectorAll("[data-slot]").forEach((btn) => {
       const i = Number(btn.dataset.slot);
       const isOn = Boolean(dr.slots[i]);
       btn.classList.toggle("on", isOn);
-      btn.title = \`\${dazeSlotToHhmm(i)}–\${dazeSlotToHhmm(i + 1)}\`;
+      btn.classList.toggle("red-blocked", !isOn && sim.redHpBlocked);
+      btn.title = !isOn && sim.redHpBlocked
+        ? \`\${dazeSlotToHhmm(i)}–\${dazeSlotToHhmm(i + 1)} : \${t.blockedRedHpSlot}\`
+        : \`\${dazeSlotToHhmm(i)}–\${dazeSlotToHhmm(i + 1)}\`;
     });
 
     sr.querySelectorAll("[data-sim-slot]").forEach((cell) => {
       const i = Number(cell.dataset.simSlot);
       const a = sim.allocs[i];
-      cell.classList.remove("sim-hc", "sim-hp", "sim-wait", "sim-abs");
+      cell.classList.remove("sim-hc", "sim-hp", "sim-wait", "sim-abs", "sim-blocked");
       if (a.charging && a.usedFallbackHp) {
         cell.classList.add("sim-hp");
         cell.title = \`\${a.timeLabel} : \${t.slotHp} (\${a.amps} A · \${a.energyKwh.toFixed(2)} kWh)\`;
       } else if (a.charging) {
         cell.classList.add("sim-hc");
         cell.title = \`\${a.timeLabel} : \${t.slotHc} (\${a.amps} A · \${a.energyKwh.toFixed(2)} kWh)\`;
+      } else if (a.inWindow && !a.isHc && sim.redHpBlocked) {
+        cell.classList.add("sim-blocked");
+        cell.title = \`\${a.timeLabel} : \${t.blockedRedHpSlot}\`;
       } else if (a.inWindow) {
         cell.classList.add("sim-wait");
         cell.title = \`\${a.timeLabel} : \${t.slotWait}\`;
@@ -2014,12 +2286,26 @@ class DazeHcPanel extends HTMLElement {
         .slots-48 { display:grid; grid-template-columns:repeat(48, minmax(0, 1fr)); gap:2px; margin-top:6px; }
         .slot-hc { height:32px; border-radius:3px; border:none; background:\${slotOff}; cursor:pointer; padding:0; }
         .slot-hc.on { background:#0d9488; }
+        .slot-hc.red-blocked { background:\${dark ? "#881337" : "#fecdd3"}; }
         .slot-hc:hover { filter:brightness(0.92); }
         .slot-sim { height:24px; border-radius:3px; }
         .slot-sim.sim-hc { background:#115e59; }
         .slot-sim.sim-hp { background:#f59e0b; }
         .slot-sim.sim-wait { background:\${waitSlotBg}; }
+        .slot-sim.sim-blocked { background:\${dark ? "#4c0519" : "#ffe4e6"}; }
         .slot-sim.sim-abs { background:\${absSlotBg}; }
+        .tempo-pill { display:inline-flex; align-items:center; gap:5px; padding:4px 9px; border-radius:7px; font-size:11.5px; font-weight:700; border:1px solid transparent; }
+        .tempo-pill.blue { background:\${dark ? "#1e3a8a" : "#dbeafe"}; color:\${dark ? "#bfdbfe" : "#1d4ed8"}; border-color:\${dark ? "#2563eb" : "#bfdbfe"}; }
+        .tempo-pill.white { background:\${dark ? "#334155" : "#f1f5f9"}; color:\${dark ? "#f1f5f9" : "#334155"}; border-color:\${dark ? "#475569" : "#cbd5e1"}; }
+        .tempo-pill.red { background:\${dark ? "#7f1d1d" : "#fee2e2"}; color:\${dark ? "#fecaca" : "#b91c1c"}; border-color:\${dark ? "#dc2626" : "#fecaca"}; }
+        .tempo-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:10px 14px; border-radius:10px; background:\${bgSub}; border:1px solid \${border}; margin-bottom:14px; }
+        .tempo-btn { border:1px solid \${border}; background:\${bgCard}; color:\${textMain}; border-radius:7px; padding:5px 10px; font-size:11.5px; font-weight:600; cursor:pointer; }
+        .tempo-btn.active[data-tempo-sim="blue"] { background:#1d4ed8; border-color:#1d4ed8; color:#fff; }
+        .tempo-btn.active[data-tempo-sim="white"] { background:#334155; border-color:#334155; color:#fff; }
+        .tempo-btn.active[data-tempo-sim="red"] { background:#be123c; border-color:#be123c; color:#fff; }
+        .tempo-banner { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:12px 16px; border-radius:10px; margin-bottom:16px; font-size:12.5px; font-weight:600; border:1px solid; }
+        .tempo-banner.blocked { background:\${dark ? "#4c0519" : "#fff1f2"}; color:\${dark ? "#fecdd3" : "#9f1239"}; border-color:\${dark ? "#be123c" : "#fecdd3"}; }
+        .tempo-banner.unlocked { background:\${dark ? "#451a03" : "#fffbeb"}; color:\${dark ? "#fde68a" : "#92400e"}; border-color:\${dark ? "#d97706" : "#fde68a"}; }
         .slot-hours { display:flex; justify-content:space-between; font-size:11px; color:\${textMuted}; margin-top:6px; font-family:ui-monospace,monospace; }
         .legend-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding-top:14px; margin-top:14px; border-top:1px solid \${border}; font-size:12px; }
         .legend-items { display:flex; flex-wrap:wrap; gap:14px; align-items:center; color:\${textMuted}; }
@@ -2107,7 +2393,24 @@ class DazeHcPanel extends HTMLElement {
         <button class="btn \${c.mode === m ? "btn-primary" : "btn-outline"}" data-mode="\${m}" style="padding:6px 10px;font-size:11.5px;">\${dazeEsc(t.modes[m])}</button>
       \`).join("");
 
+      const isTempoCharger = c.tariff_mode === "tempo";
+      const curTempoColor = d.tempo_color || c.tempo_default_color || "blue";
+      const tmwTempoColor = d.tempo_tomorrow_color || c.tempo_tomorrow_color;
+      const tempoHeaderBadges = isTempoCharger ? \`
+        <span class="tempo-pill \${dazeEsc(curTempoColor)}">\${dazeEsc(t.tempoColors[curTempoColor] || curTempoColor)}</span>
+        \${tmwTempoColor ? \`<span class="tempo-pill \${dazeEsc(tmwTempoColor)}">\${dazeEsc(t.tempoTomorrowLabel)}: \${dazeEsc(t.tempoColors[tmwTempoColor] || tmwTempoColor)}</span>\` : ""}
+      \` : "";
+      const redDayBannerHtml = isTempoCharger && curTempoColor === "red" ? \`
+        <div class="tempo-banner \${c.tempo_allow_red_hp ? "unlocked" : "blocked"}">
+          <span>\${dazeEsc(c.tempo_allow_red_hp ? t.redHpUnlockedBanner : t.redHpBlockedBanner)}</span>
+          <button type="button" class="btn \${c.tempo_allow_red_hp ? "btn-outline" : "btn-warn"}" id="btn-toggle-red-hp" style="padding:6px 12px;font-size:12px;">
+            \${dazeEsc(c.tempo_allow_red_hp ? t.lockRedHp : t.unlockRedHp)}
+          </button>
+        </div>
+      \` : "";
+
       bodyHtml = \`
+        \${redDayBannerHtml}
         <div class="card">
           <div class="card-hd">
             <div class="brand">
@@ -2118,6 +2421,7 @@ class DazeHcPanel extends HTMLElement {
               </div>
             </div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              \${tempoHeaderBadges}
               <span class="badge">OCPP 1.6 · #\${dazeEsc(c.connector_id)}</span>
               <button class="btn btn-outline" id="btn-refresh">\${dazeEsc(t.refresh)}</button>
             </div>
@@ -2228,10 +2532,19 @@ class DazeHcPanel extends HTMLElement {
       const hcHoursStr = (dr.slots.filter(Boolean).length * 0.5).toFixed(1);
       const winsText = sim.derivedWindows.length ? sim.derivedWindows.map((w) => \`\${w.start}–\${w.end}\`).join(" · ") : t.noHcWindow;
       const payloadJson = JSON.stringify(dazeBuildOcppPayload(c, dr, this._profilePurpose), null, 2);
-      const feasibilityColor = sim.shortfall >= 0.05 ? "#b45309" : "#0f766e";
-      const feasibilityTxt = sim.shortfall >= 0.05
-        ? \`\${t.statusShortfall} \${sim.shortfall.toFixed(1)} kWh \${t.statusBefore} \${dr.departure_time} \${t.statusUseDeadline}\`
-        : (sim.firstSlot ? \`\${t.statusReached} \${sim.firstSlot} \${t.statusTo} \${sim.lastSlot}\` : t.statusNoCharge);
+      const showTempo = c.tariff_mode === "tempo" || dr.presetId === "edf_tempo";
+      const liveTempoCol = d.tempo_color || c.tempo_default_color || "blue";
+      const tmwTempoCol = d.tempo_tomorrow_color || c.tempo_tomorrow_color;
+      const feasibilityColor = dr.mode === "paused"
+        ? textMuted
+        : (sim.shortfall >= 0.05 ? (sim.redHpBlocked ? "#be123c" : "#b45309") : "#0f766e");
+      const feasibilityTxt = dr.mode === "paused"
+        ? t.statusPaused
+        : (sim.shortfall >= 0.05
+          ? \`\${t.statusShortfall} \${sim.shortfall.toFixed(1)} kWh \${t.statusBefore} \${dr.departure_time} \${sim.redHpBlocked ? t.tempoShortfallTip : t.statusUseDeadline}\`
+          : (sim.firstSlot
+            ? (sim.redHpBlocked ? \`\${t.statusReached} \${sim.firstSlot} \${t.statusTo} \${sim.lastSlot} · \${t.redHpBlockedNotice}\` : \`\${t.statusReached} \${sim.firstSlot} \${t.statusTo} \${sim.lastSlot}\`)
+            : t.statusNoCharge));
 
       bodyHtml = \`
         <div style="margin-bottom:18px;">
@@ -2278,6 +2591,23 @@ class DazeHcPanel extends HTMLElement {
             </div>
           </div>
           <div class="card-bd">
+            <div class="tempo-bar" id="pl-tempo-bar" style="display:\${showTempo ? "flex" : "none"};">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="tempo-pill \${dazeEsc(liveTempoCol)}">\${dazeEsc(t.tempoDayLabel)} : \${dazeEsc(t.tempoColors[liveTempoCol] || liveTempoCol)}</span>
+                \${tmwTempoCol ? \`<span class="tempo-pill \${dazeEsc(tmwTempoCol)}">\${dazeEsc(t.tempoTomorrowLabel)} : \${dazeEsc(t.tempoColors[tmwTempoCol] || tmwTempoCol)}</span>\` : ""}
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span style="font-size:11.5px;color:\${textMuted};">\${dazeEsc(t.tempoSimHint)}</span>
+                \${["blue", "white", "red"].map((col) => \`
+                  <button type="button" class="tempo-btn \${dr.tempo_color === col ? "active" : ""}" data-tempo-sim="\${col}">\${dazeEsc(t.tempoColors[col])}</button>
+                \`).join("")}
+              </div>
+              <label style="display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;cursor:pointer;">
+                <input type="checkbox" id="pl-tempo-red-hp" \${dr.tempo_allow_red_hp ? "checked" : ""} />
+                <span>\${dazeEsc(t.allowRedHp)}</span>
+              </label>
+            </div>
+
             <div class="mode-grid">
               \${["hc_only", "hc_deadline", "immediate", "paused"].map((m) => \`
                 <button type="button" class="mode-card \${dr.mode === m ? "active" : ""}" data-pl-mode="\${m}">
@@ -2291,17 +2621,23 @@ class DazeHcPanel extends HTMLElement {
               <div class="timeline-inner">
                 <div style="font-size:11.5px;color:\${textMuted};">\${dazeEsc(t.tariffRowHint)}</div>
                 <div class="slots-48">
-                  \${dr.slots.map((on, i) => \`<button type="button" class="slot-hc \${on ? "on" : ""}" data-slot="\${i}" title="\${dazeSlotToHhmm(i)}–\${dazeSlotToHhmm(i + 1)}"></button>\`).join("")}
+                  \${dr.slots.map((on, i) => {
+                    const rb = !on && sim.redHpBlocked;
+                    const tip = rb ? \`\${dazeSlotToHhmm(i)}–\${dazeSlotToHhmm(i + 1)} : \${t.blockedRedHpSlot}\` : \`\${dazeSlotToHhmm(i)}–\${dazeSlotToHhmm(i + 1)}\`;
+                    return \`<button type="button" class="slot-hc \${on ? "on" : ""} \${rb ? "red-blocked" : ""}" data-slot="\${i}" title="\${dazeEsc(tip)}"></button>\`;
+                  }).join("")}
                 </div>
 
                 <div style="font-size:11.5px;color:\${textMuted};margin-top:12px;" id="pl-sim-hint">\${dazeEsc(t.simRowHint)} \${dazeEsc(dr.plug_in_time)} → \${dazeEsc(dr.departure_time)})</div>
                 <div class="slots-48">
                   \${sim.allocs.map((a) => {
-                    const cls = a.charging && a.usedFallbackHp ? "sim-hp" : (a.charging ? "sim-hc" : (a.inWindow ? "sim-wait" : "sim-abs"));
+                    const blockedSlot = !a.charging && a.inWindow && !a.isHc && sim.redHpBlocked;
+                    const cls = a.charging && a.usedFallbackHp ? "sim-hp" : (a.charging ? "sim-hc" : (blockedSlot ? "sim-blocked" : (a.inWindow ? "sim-wait" : "sim-abs")));
                     const tip = a.charging && a.usedFallbackHp
                       ? \`\${a.timeLabel} : \${t.slotHp} (\${a.amps} A · \${a.energyKwh.toFixed(2)} kWh)\`
                       : (a.charging ? \`\${a.timeLabel} : \${t.slotHc} (\${a.amps} A · \${a.energyKwh.toFixed(2)} kWh)\`
-                      : (a.inWindow ? \`\${a.timeLabel} : \${t.slotWait}\` : \`\${a.timeLabel} : \${t.slotAbsent}\`));
+                      : (blockedSlot ? \`\${a.timeLabel} : \${t.blockedRedHpSlot}\`
+                      : (a.inWindow ? \`\${a.timeLabel} : \${t.slotWait}\` : \`\${a.timeLabel} : \${t.slotAbsent}\`)));
                     return \`<div class="slot-sim \${cls}" data-sim-slot="\${a.slotIndex}" title="\${dazeEsc(tip)}"></div>\`;
                   }).join("")}
                 </div>
@@ -2317,6 +2653,7 @@ class DazeHcPanel extends HTMLElement {
                 <span class="leg"><span class="swatch" style="background:#0d9488;"></span>\${dazeEsc(t.legendHc)}</span>
                 <span class="leg"><span class="swatch" style="background:#115e59;"></span><span id="pl-leg-hc">\${dazeEsc(t.legendChargeHc)} (\${sim.hcEnergy.toFixed(1)} kWh)</span></span>
                 <span class="leg"><span class="swatch" style="background:#f59e0b;"></span><span id="pl-leg-hp">\${dazeEsc(t.legendFallbackHp)} (\${sim.hpEnergy.toFixed(1)} kWh)</span></span>
+                <span class="leg" id="pl-leg-red-wrap" style="display:\${sim.redHpBlocked ? "inline-flex" : "none"};"><span class="swatch" style="background:#fecdd3;"></span>\${dazeEsc(t.blockedRedHpLegend)}</span>
                 <span class="leg"><span class="swatch" style="background:\${waitSlotBg};"></span>\${dazeEsc(t.legendWait)}</span>
               </div>
               <div id="pl-feasibility" style="font-weight:600;color:\${feasibilityColor};">\${dazeEsc(feasibilityTxt)}</div>
@@ -2418,6 +2755,10 @@ class DazeHcPanel extends HTMLElement {
         ["Connecteur", "#" + c.connector_id],
         ["Stratégie OCPP", c.control_strategy],
         ["Tarif actif", \`\${c.tariff_mode.toUpperCase()} (\${Number(d.tariff_price ?? 0).toFixed(4)} \${sym}/kWh)\`],
+        ...(c.tariff_mode === "tempo" ? [
+          [t.tempoDayLabel, \`\${t.tempoColors[d.tempo_color || c.tempo_default_color] || (d.tempo_color || c.tempo_default_color)}\${d.tempo_tomorrow_color ? " · " + t.tempoTomorrowLabel + ": " + (t.tempoColors[d.tempo_tomorrow_color] || d.tempo_tomorrow_color) : ""}\`],
+          [t.allowRedHp, c.tempo_allow_red_hp ? t.active : t.redHpBlockedNotice],
+        ] : []),
         ["Installation", \`\${Number(c.phases) === 3 ? "Triphasé" : "Monophasé"} · \${c.voltage} V (\${c.min_amps}–\${c.max_amps} A)\`],
         ["TxDefaultProfile", c.use_tx_default_profile ? "Oui" : "Non"],
         ["Purge profil à l'arrêt", c.clear_profile_on_stop ? "Oui" : "Non"],
@@ -2489,6 +2830,17 @@ class DazeHcPanel extends HTMLElement {
 
     this.shadowRoot.getElementById("btn-refresh")?.addEventListener("click", () => this._refresh(false));
 
+    this.shadowRoot.getElementById("btn-toggle-red-hp")?.addEventListener("click", async () => {
+      try {
+        const nextAllow = !Boolean(c.tempo_allow_red_hp);
+        await this._hass.callWS({ type: "${domain}/update_planner", entry_id: c.entry_id, tempo_allow_red_hp: nextAllow });
+        if (this._draftsByEntry[c.entry_id]) this._draftsByEntry[c.entry_id].tempo_allow_red_hp = nextAllow;
+        setTimeout(() => this._refresh(false), 350);
+      } catch (e) {
+        this._flash(t.errAction, "err");
+      }
+    });
+
     this.shadowRoot.querySelectorAll("[data-act]").forEach((btn) => {
       btn.addEventListener("click", () => this._action(c.entry_id, btn.dataset.act));
     });
@@ -2524,6 +2876,27 @@ class DazeHcPanel extends HTMLElement {
         });
       });
 
+      this.shadowRoot.querySelectorAll("[data-tempo-sim]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          dr.tempo_color = btn.dataset.tempoSim;
+          const rates = dr.tempo_rates?.[dr.tempo_color];
+          if (rates) {
+            dr.price_hc = rates.hc;
+            dr.price_hp = rates.hp;
+            const phcIn = this.shadowRoot.getElementById("pl-phc");
+            const phpIn = this.shadowRoot.getElementById("pl-php");
+            if (phcIn) phcIn.value = dr.price_hc;
+            if (phpIn) phpIn.value = dr.price_hp;
+          }
+          this._updatePlannerLiveViews(c, dr, t);
+        });
+      });
+
+      this.shadowRoot.getElementById("pl-tempo-red-hp")?.addEventListener("change", (e) => {
+        dr.tempo_allow_red_hp = Boolean(e.target.checked);
+        this._updatePlannerLiveViews(c, dr, t);
+      });
+
       this.shadowRoot.getElementById("pl-preset")?.addEventListener("change", (e) => {
         const preset = DAZE_PRESETS.find((p) => p.id === e.target.value);
         if (!preset) return;
@@ -2532,8 +2905,13 @@ class DazeHcPanel extends HTMLElement {
         dr.hc_end_1 = preset.e1;
         dr.hc_start_2 = preset.s2;
         dr.hc_end_2 = preset.e2;
-        dr.price_hc = preset.priceHc;
-        dr.price_hp = preset.priceHp;
+        if (preset.id === "edf_tempo" && dr.tempo_rates?.[dr.tempo_color]) {
+          dr.price_hc = dr.tempo_rates[dr.tempo_color].hc;
+          dr.price_hp = dr.tempo_rates[dr.tempo_color].hp;
+        } else {
+          dr.price_hc = preset.priceHc;
+          dr.price_hp = preset.priceHp;
+        }
         dr.slots = dazeBuildSlots(preset.s1, preset.e1, preset.s2, preset.e2);
         const sr = this.shadowRoot;
         sr.getElementById("pl-s1").value = dr.hc_start_1;
@@ -2578,8 +2956,20 @@ class DazeHcPanel extends HTMLElement {
       this.shadowRoot.getElementById("pl-e2")?.addEventListener("change", (e) => { dr.hc_end_2 = e.target.value; syncTimes(); });
       this.shadowRoot.getElementById("pl-plug")?.addEventListener("change", (e) => { dr.plug_in_time = e.target.value; this._updatePlannerLiveViews(c, dr, t); });
       this.shadowRoot.getElementById("pl-dep")?.addEventListener("change", (e) => { dr.departure_time = e.target.value; this._updatePlannerLiveViews(c, dr, t); });
-      this.shadowRoot.getElementById("pl-phc")?.addEventListener("input", (e) => { dr.price_hc = Math.max(0, Number.parseFloat(e.target.value) || 0); this._updatePlannerLiveViews(c, dr, t); });
-      this.shadowRoot.getElementById("pl-php")?.addEventListener("input", (e) => { dr.price_hp = Math.max(0, Number.parseFloat(e.target.value) || 0); this._updatePlannerLiveViews(c, dr, t); });
+      this.shadowRoot.getElementById("pl-phc")?.addEventListener("input", (e) => {
+        dr.price_hc = Math.max(0, Number.parseFloat(e.target.value) || 0);
+        if ((c.tariff_mode === "tempo" || dr.presetId === "edf_tempo") && dr.tempo_rates?.[dr.tempo_color]) {
+          dr.tempo_rates[dr.tempo_color].hc = dr.price_hc;
+        }
+        this._updatePlannerLiveViews(c, dr, t);
+      });
+      this.shadowRoot.getElementById("pl-php")?.addEventListener("input", (e) => {
+        dr.price_hp = Math.max(0, Number.parseFloat(e.target.value) || 0);
+        if ((c.tariff_mode === "tempo" || dr.presetId === "edf_tempo") && dr.tempo_rates?.[dr.tempo_color]) {
+          dr.tempo_rates[dr.tempo_color].hp = dr.price_hp;
+        }
+        this._updatePlannerLiveViews(c, dr, t);
+      });
 
       const syncGridEnergyToTarget = () => {
         const simNow = dazeSimulatePlan(c, dr);
@@ -2670,6 +3060,7 @@ if (!customElements.get("${panelTag}")) {
           scheduler_enabled: { default: 'mdi:calendar-clock' },
           force_boost: { default: 'mdi:lightning-bolt' },
           allow_hp_fallback: { default: 'mdi:clock-alert-outline' },
+          tempo_allow_red_hp: { default: 'mdi:shield-alert-outline' },
         },
         sensor: {
           planner_state: { default: 'mdi:ev-station' },

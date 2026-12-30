@@ -247,6 +247,27 @@ show_history: ${config.showDashboardHistory}`,
     { id: 'diagnostics', label: t.diagnostics, icon: Activity },
   ];
 
+  const isTempoMode = config.tariffMode === 'tempo';
+  const redHpBlocked = isTempoMode && config.tempoDefaultColor === 'red' && !config.tempoAllowRedHp;
+  const tempoColorName =
+    config.tempoDefaultColor === 'red'
+      ? t.tempoRed
+      : config.tempoDefaultColor === 'white'
+        ? t.tempoWhite
+        : t.tempoBlue;
+  const tempoPillCls =
+    config.tempoDefaultColor === 'red'
+      ? isDarkPreview
+        ? 'bg-rose-950 text-rose-200 border-rose-700'
+        : 'bg-rose-100 text-rose-800 border-rose-200'
+      : config.tempoDefaultColor === 'white'
+        ? isDarkPreview
+          ? 'bg-slate-800 text-slate-200 border-slate-700'
+          : 'bg-slate-100 text-slate-700 border-slate-200'
+        : isDarkPreview
+          ? 'bg-blue-950 text-blue-200 border-blue-700'
+          : 'bg-blue-100 text-blue-800 border-blue-200';
+
   const diagnosticRows: Array<[string, string]> = [
     [t.diagServer, `${config.wsScheme}://${config.haHost}:${config.ocppPort}`],
     ['ChargePointID (cpid)', config.cpid],
@@ -259,6 +280,20 @@ show_history: ${config.showDashboardHistory}`,
       t.diagTariffMode,
       `${config.tariffMode.toUpperCase()} (${activeTariffPrice.toFixed(4)} ${sym}/kWh)`,
     ],
+    ...(isTempoMode
+      ? ([
+          [
+            'Cycle Tempo (06:00 → 06:00)',
+            `${tempoColorName} (${config.tempoColorEntity || 'repli'} · ${config.tempoTomorrowColorEntity || 'sans entité demain'})`,
+          ],
+          [
+            'HP jours Rouges',
+            config.tempoAllowRedHp
+              ? 'Débloquées (autorisées)'
+              : 'Bloquées par défaut (sécurité)',
+          ],
+        ] as Array<[string, string]>)
+      : []),
     [t.cfgTxDefault, config.useTxDefaultProfile ? t.enabledLabel : t.disabledLabel],
     [t.diagClearStop, config.clearProfileOnStop ? t.enabledLabel : t.disabledLabel],
     [
@@ -347,16 +382,54 @@ show_history: ${config.showDashboardHistory}`,
                     </div>
                   </div>
                 </div>
-                <span
-                  className={`text-xs font-medium px-2.5 py-1 rounded-md ${
-                    isDarkPreview ? 'bg-slate-900 text-slate-300' : 'bg-slate-100 text-slate-600'
-                  }`}
-                >
-                  OCPP 1.6 · #{config.connectorId}
-                </span>
+                <div className="flex items-center gap-2 flex-wrap">
+                  {isTempoMode && (
+                    <span className={`text-xs font-semibold px-2.5 py-1 rounded-md border ${tempoPillCls}`}>
+                      Tempo {tempoColorName}
+                    </span>
+                  )}
+                  <span
+                    className={`text-xs font-medium px-2.5 py-1 rounded-md ${
+                      isDarkPreview ? 'bg-slate-900 text-slate-300' : 'bg-slate-100 text-slate-600'
+                    }`}
+                  >
+                    OCPP 1.6 · #{config.connectorId}
+                  </span>
+                </div>
               </div>
 
               <div className="p-6 space-y-6">
+                {isTempoMode && config.tempoDefaultColor === 'red' && (
+                  <div
+                    className={`rounded-lg border px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs font-medium ${
+                      redHpBlocked
+                        ? isDarkPreview
+                          ? 'bg-rose-950/60 border-rose-800 text-rose-200'
+                          : 'bg-rose-50 border-rose-200 text-rose-900'
+                        : isDarkPreview
+                          ? 'bg-amber-950/60 border-amber-800 text-amber-200'
+                          : 'bg-amber-50 border-amber-200 text-amber-900'
+                    }`}
+                  >
+                    <span>
+                      {redHpBlocked ? t.tempoRedHpBlockedBanner : t.tempoRedHpUnlockedBanner}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onChangeConfig({ tempoAllowRedHp: !config.tempoAllowRedHp })}
+                      className={`rounded-md px-3 py-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap ${
+                        redHpBlocked
+                          ? 'bg-amber-600 text-white hover:bg-amber-700'
+                          : isDarkPreview
+                            ? 'border border-amber-700 text-amber-200 hover:bg-amber-900/40'
+                            : 'border border-amber-300 bg-white text-amber-900 hover:bg-amber-100'
+                      }`}
+                    >
+                      {redHpBlocked ? t.tempoUnlockRedHp : t.tempoLockRedHp}
+                    </button>
+                  </div>
+                )}
+
                 <div className="flex flex-col sm:flex-row items-center gap-6">
                   <CircularPowerGauge
                     powerKw={livePowerKw}
@@ -542,8 +615,20 @@ show_history: ${config.showDashboardHistory}`,
                   <div className={`p-5 space-y-4 ${config.cardCompact ? 'text-xs' : ''}`}>
                     <div className="flex items-center justify-between gap-4">
                       <div>
-                        <div className="font-display font-semibold text-base">
-                          {config.panelTitle}
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-display font-semibold text-base">
+                            {config.panelTitle}
+                          </span>
+                          {isTempoMode && (
+                            <span className={`text-[11px] font-semibold px-2 py-0.5 rounded border ${tempoPillCls}`}>
+                              Tempo {tempoColorName}
+                            </span>
+                          )}
+                          {redHpBlocked && (
+                            <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-rose-100 text-rose-800">
+                              HP Rouge bloquées
+                            </span>
+                          )}
                         </div>
                         <div className={`text-xs ${mutedText}`}>
                           {statusText} · {tariffLabel}

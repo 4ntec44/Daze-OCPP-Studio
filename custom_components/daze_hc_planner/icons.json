@@ -9,6 +9,9 @@
       },
       "allow_hp_fallback": {
         "default": "mdi:clock-alert-outline"
+      },
+      "tempo_allow_red_hp": {
+        "default": "mdi:shield-alert-outline"
       }
     },
     "sensor": {

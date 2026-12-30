@@ -25,6 +25,7 @@ async def async_setup_entry(
             DazeSchedulerEnabledSwitch(coordinator, entry),
             DazeBoostSwitch(coordinator, entry),
             DazeHpFallbackSwitch(coordinator, entry),
+            DazeTempoAllowRedHpSwitch(coordinator, entry),
         ]
     )
 
@@ -100,3 +101,12 @@ class DazeHpFallbackSwitch(_BaseDazeSwitch):
 
     def __init__(self, coordinator: DazeHcCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator, entry, "allow_hp_fallback", "Autoriser complément HP")
+
+
+class DazeTempoAllowRedHpSwitch(_BaseDazeSwitch):
+    """Autorise la charge en Heures Pleines les jours Tempo Rouge (off par défaut)."""
+
+    _coord_attr = "tempo_allow_red_hp"
+
+    def __init__(self, coordinator: DazeHcCoordinator, entry: ConfigEntry) -> None:
+        super().__init__(coordinator, entry, "tempo_allow_red_hp", "Autoriser HP jours Rouges")

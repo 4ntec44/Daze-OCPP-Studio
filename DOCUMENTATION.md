@@ -2,7 +2,7 @@
   <img src="./images/icon.png" alt="Icône Daze OCPP Studio" width="88" />
 </p>
 
-# Documentation complète — Daze OCPP Studio (`daze_hc_planner`) — v0.0.5
+# Documentation complète — Daze OCPP Studio (`daze_hc_planner`) — v0.0.7
 
 Référence exhaustive de l'intégration Home Assistant **`daze_hc_planner`** (**Daze OCPP Studio**) : **Architecture OCPP**, **configuration de la borne Daze Home**, assistant d'installation en 2 étapes, moteur tarifaire, entités persistantes, tableau de bord à 4 onglets et dépannage.
 
@@ -38,16 +38,16 @@ Intégration daze_hc_planner (after_dependencies: ["ocpp", "recorder"])
 
 - **Mode actif par défaut** : `tou` (EUR) — tarifs configurables dans **Options** (*Tarif fixe*, *HP / HC*, *EDF Tempo*, *Capteur externe*).
 - **Tarifs de référence** : `0.1696` (HC) / `0.2146` (HP) EUR/kWh.
-- **EDF Tempo** : 6 tarifs Bleu/Blanc/Rouge × HC/HP, journée tarifaire **06:00 → 06:00**, persistance dans `.storage/daze_hc_planner.tempo_colors`.
+- **EDF Tempo** : 6 tarifs Bleu/Blanc/Rouge × HC/HP, journée tarifaire **06:00 → 06:00**, entités couleur du jour (`tempo_color_entity`) et de demain (`tempo_tomorrow_color_entity`), blocage automatique des Heures Pleines les jours Rouges par défaut (déblocable via l'interrupteur *Autoriser HP jours Rouges* ou dans le panneau) et persistance dans `.storage/daze_hc_planner.tempo_colors`.
 - **Plages Heures Creuses** : configurées **exclusivement dans l'onglet Planificateur du tableau de bord** (frise interactive 48 pas de 30 min, 1re et 2e plages, heure de départ et consignes sauvegardées dans Home Assistant).
-- **Interrupteurs persistants** : *Autoriser complément HP* et *Charge forcée immédiate* sont initialisés sur `off` lors de l'installation et conservent leur état (`on`/`off`, ainsi que le mode de charge) via `.storage` et `RestoreEntity` lors des mises à jour et redémarrages.
+- **Interrupteurs persistants** : *Autoriser complément HP*, *Charge forcée immédiate* et *Autoriser HP jours Rouges* sont initialisés sur `off` lors de l'installation et conservent leur état (`on`/`off`, ainsi que le mode de charge) via `.storage` et `RestoreEntity` lors des mises à jour et redémarrages.
 
 ## 4. Entités et services exposés
 
 - **Capteurs (`sensor.py`)** : *Statut planificateur*, *Prochaine fenêtre HC*, *Consigne courant OCPP*, *Énergie session*, *Énergie restante cible*, *Économie estimée session*.
 - **Capteurs binaires (`binary_sensor.py`)** : *Charge en cours*, *Charge en pause*, *Heures Creuses actives*, *Complément HP imminent*, *Problème OCPP détecté*, *Borne connectée*.
 - **Commandes** :
-  - `switch.py` : *Planificateur Heures Creuses*, *Charge forcée immédiate* (`off` par défaut), *Autoriser complément HP* (`off` par défaut).
+  - `switch.py` : *Planificateur Heures Creuses*, *Charge forcée immédiate* (`off` par défaut), *Autoriser complément HP* (`off` par défaut), *Autoriser HP jours Rouges* (`off` par défaut).
   - `number.py` : *Courant charge HC*, *Courant secours HP*, *Énergie cible session*.
   - `select.py` : *Mode de charge* (`hc_only`, `hc_deadline`, `immediate`, `paused`).
   - `time.py` : *Heure de départ véhicule*.
@@ -61,7 +61,7 @@ Intégration daze_hc_planner (after_dependencies: ["ocpp", "recorder"])
   - `daze_hc_planner/get_state` : état temps réel de la borne, puissances normalisées W/kW, paramètres du planificateur et options UI.
   - `daze_hc_planner/get_history` : extraction asynchrone des sessions réelles (`7`, `30` ou `90` jours) et de la courbe 30 min depuis `recorder`.
   - `daze_hc_planner/action` (protégé `POLICY_CONTROL`) : `start`, `resume`, `pause`, `stop`, `clear_profile`, `refresh_plan`, `apply_daily_schedule`.
-  - `daze_hc_planner/update_planner` (protégé `POLICY_CONTROL`) : sauvegarde persistante des plages HC, du mode, des ampérages et de la cible kWh.
+  - `daze_hc_planner/update_planner` (protégé `POLICY_CONTROL`) : sauvegarde persistante des plages HC, du mode, des ampérages, de la cible kWh et du déblocage HP Tempo Rouge.
 - **Carte Lovelace recto-verso** :
 
 ```yaml
@@ -77,7 +77,7 @@ show_history: true
 
 ## 6. Dépannage Daze Home
 
-- **Erreur `Failed to set charging current limit: custom profile: Rejected`** : vérifiez la mise à jour en **v0.0.5** (repli automatique `TxProfile` → `limit_amps` → `conn_id=0` → `maximum_current`, aucun envoi véhicule débranché) et activez **Force Smart Charging feature profile** dans `lbbrhzn/ocpp`.
-- **Ancien tableau de bord affiché après mise à jour** : videz le cache navigateur (`Ctrl+F5` ou rafraîchissement de l'application Companion) afin de charger `?v=0.0.5`.
+- **Erreur `Failed to set charging current limit: custom profile: Rejected`** : vérifiez la mise à jour en **v0.0.7** (repli automatique `TxProfile` → `limit_amps` → `conn_id=0` → `maximum_current`, aucun envoi véhicule débranché) et activez **Force Smart Charging feature profile** dans `lbbrhzn/ocpp`.
+- **Ancien tableau de bord affiché après mise à jour** : videz le cache navigateur (`Ctrl+F5` ou rafraîchissement de l'application Companion) afin de charger `?v=0.0.7`.
 - **Reconnexion après reboot HA** (`Unknown feature profile detected ignoring [Core`, `lbbrhzn/ocpp` #2089) : désactiver puis réactiver le commutateur OCPP dans l'application mobile Daze.
 - **Borne bloquée à 0 A / 7 A** : appeler `daze_hc_planner.clear_ocpp_profile` (ou `ocpp.clear_profile` avec `devid: daze_home`).

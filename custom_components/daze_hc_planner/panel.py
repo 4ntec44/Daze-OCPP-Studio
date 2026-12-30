@@ -42,16 +42,32 @@ from .const import (
     CONF_SHOW_SESSION_STATS,
     CONF_TARGET_ENERGY_KWH,
     CONF_TARGET_SOC,
+    CONF_TARIFF_MODE,
+    CONF_TEMPO_BLUE_HC,
+    CONF_TEMPO_BLUE_HP,
+    CONF_TEMPO_DEFAULT_COLOR,
+    CONF_TEMPO_RED_HC,
+    CONF_TEMPO_RED_HP,
+    CONF_TEMPO_WHITE_HC,
+    CONF_TEMPO_WHITE_HP,
+    DEFAULT_TEMPO_BLUE_HC,
+    DEFAULT_TEMPO_BLUE_HP,
+    DEFAULT_TEMPO_DEFAULT_COLOR,
+    DEFAULT_TEMPO_RED_HC,
+    DEFAULT_TEMPO_RED_HP,
+    DEFAULT_TEMPO_WHITE_HC,
+    DEFAULT_TEMPO_WHITE_HP,
     DOMAIN,
     MODE_PAUSED,
     OCPP_STATUS_CHARGING,
 )
+from .tariff import tempo_effective_date
 
 STATIC_URL = f"/{DOMAIN}_static"
 PANEL_URL = f"{DOMAIN.replace('_', '-')}"
 PANEL_JS = "daze_hc_planner-panel.js"
 CARD_JS = "daze_hc_planner-card.js"
-ASSET_VERSION = "0.0.5"
+ASSET_VERSION = "0.0.7"
 
 
 def _parse_hhmm(raw: Any) -> time | None:
@@ -149,6 +165,10 @@ def _fetch_recorder_history(
     days: int,
     price_hc: float,
     price_hp: float,
+    tariff_mode: str = "tou",
+    tempo_prices: dict[str, dict[str, float]] | None = None,
+    tempo_cache: dict[str, str] | None = None,
+    tempo_default_color: str = "blue",
 ) -> dict[str, Any]:
     """Lit les transitions de session et la courbe de puissance 30 min depuis recorder."""
     try:
@@ -201,7 +221,17 @@ def _fetch_recorder_history(
                     start_local = dt_util.as_local(active_start)
                     end_local = dt_util.as_local(st.last_changed)
                     is_night = start_local.hour >= 22 or start_local.hour < 6
-                    est_cost = round(delta_kwh * (price_hc if is_night else price_hp), 2)
+                    if tariff_mode == "tempo":
+                        day_key = tempo_effective_date(start_local).isoformat()
+                        t_col = (tempo_cache or {}).get(day_key, tempo_default_color)
+                        rates = (tempo_prices or {}).get(t_col, {"hc": price_hc, "hp": price_hp})
+                        sess_price = rates["hc"] if is_night else rates["hp"]
+                        col_label = {"blue": "Bleu", "white": "Blanc", "red": "Rouge"}.get(t_col, t_col)
+                        mode_label = f"Tempo {col_label} {'HC' if is_night else 'HP'}"
+                    else:
+                        sess_price = price_hc if is_night else price_hp
+                        mode_label = "HC" if is_night else "HP"
+                    est_cost = round(delta_kwh * sess_price, 2)
                     sessions.append(
                         {
                             "date": start_local.strftime("%d/%m/%Y"),
@@ -209,7 +239,7 @@ def _fetch_recorder_history(
                             "duration_min": dur_min,
                             "energy_kwh": delta_kwh,
                             "cost": est_cost,
-                            "mode": "HC" if is_night else "HP",
+                            "mode": mode_label,
                         }
                     )
                 active_start = None
@@ -290,8 +320,18 @@ async def ws_get_state(
                 "charging_efficiency": coord.charging_efficiency,
                 "price_hc": coord.price_hc,
                 "price_hp": coord.price_hp,
-                "tariff_mode": str(cfg.get("tariff_mode", "tou")),
+                "tariff_mode": str(cfg.get(CONF_TARIFF_MODE, "tou")),
                 "currency": str(cfg.get("currency", "eur")).upper(),
+                "tempo_color_entity": coord.tempo_color_entity,
+                "tempo_tomorrow_color_entity": coord.tempo_tomorrow_color_entity,
+                "tempo_default_color": str(cfg.get(CONF_TEMPO_DEFAULT_COLOR, DEFAULT_TEMPO_DEFAULT_COLOR)),
+                "tempo_blue_hc": float(cfg.get(CONF_TEMPO_BLUE_HC, DEFAULT_TEMPO_BLUE_HC)),
+                "tempo_blue_hp": float(cfg.get(CONF_TEMPO_BLUE_HP, DEFAULT_TEMPO_BLUE_HP)),
+                "tempo_white_hc": float(cfg.get(CONF_TEMPO_WHITE_HC, DEFAULT_TEMPO_WHITE_HC)),
+                "tempo_white_hp": float(cfg.get(CONF_TEMPO_WHITE_HP, DEFAULT_TEMPO_WHITE_HP)),
+                "tempo_red_hc": float(cfg.get(CONF_TEMPO_RED_HC, DEFAULT_TEMPO_RED_HC)),
+                "tempo_red_hp": float(cfg.get(CONF_TEMPO_RED_HP, DEFAULT_TEMPO_RED_HP)),
+                "tempo_allow_red_hp": coord.tempo_allow_red_hp,
                 "hc_start_1": _format_hhmm(coord.hc_start_1),
                 "hc_end_1": _format_hhmm(coord.hc_end_1),
                 "hc_start_2": _format_hhmm(coord.hc_start_2),
@@ -340,6 +380,24 @@ async def ws_get_history(
         return
 
     coord = entry.runtime_data
+    cfg = {**entry.data, **entry.options}
+    tariff_mode = str(cfg.get(CONF_TARIFF_MODE, "tou"))
+    tempo_cache_snapshot = dict(hass.data.get(DOMAIN, {}).get("_tempo_cache", {}))
+    tempo_prices = {
+        "blue": {
+            "hc": float(cfg.get(CONF_TEMPO_BLUE_HC, DEFAULT_TEMPO_BLUE_HC)),
+            "hp": float(cfg.get(CONF_TEMPO_BLUE_HP, DEFAULT_TEMPO_BLUE_HP)),
+        },
+        "white": {
+            "hc": float(cfg.get(CONF_TEMPO_WHITE_HC, DEFAULT_TEMPO_WHITE_HC)),
+            "hp": float(cfg.get(CONF_TEMPO_WHITE_HP, DEFAULT_TEMPO_WHITE_HP)),
+        },
+        "red": {
+            "hc": float(cfg.get(CONF_TEMPO_RED_HC, DEFAULT_TEMPO_RED_HC)),
+            "hp": float(cfg.get(CONF_TEMPO_RED_HP, DEFAULT_TEMPO_RED_HP)),
+        },
+    }
+    tempo_default = str(cfg.get(CONF_TEMPO_DEFAULT_COLOR, DEFAULT_TEMPO_DEFAULT_COLOR))
     try:
         from homeassistant.components import recorder
 
@@ -352,6 +410,10 @@ async def ws_get_history(
             int(msg["days"]),
             float(coord.price_hc),
             float(coord.price_hp),
+            tariff_mode,
+            tempo_prices,
+            tempo_cache_snapshot,
+            tempo_default,
         )
     except Exception:
         result = {"sessions": [], "power_points": [], "total_kwh": 0.0, "total_cost": 0.0}
@@ -431,6 +493,14 @@ async def ws_send_action(
         vol.Optional("price_hp"): vol.Coerce(float),
         vol.Optional("enabled"): bool,
         vol.Optional("allow_hp_fallback"): bool,
+        vol.Optional("tempo_allow_red_hp"): bool,
+        vol.Optional("tempo_default_color"): vol.In(["blue", "white", "red"]),
+        vol.Optional("tempo_blue_hc"): vol.Coerce(float),
+        vol.Optional("tempo_blue_hp"): vol.Coerce(float),
+        vol.Optional("tempo_white_hc"): vol.Coerce(float),
+        vol.Optional("tempo_white_hp"): vol.Coerce(float),
+        vol.Optional("tempo_red_hc"): vol.Coerce(float),
+        vol.Optional("tempo_red_hp"): vol.Coerce(float),
     }
 )
 @websocket_api.async_response
@@ -469,7 +539,8 @@ async def ws_update_planner(
         parsed = _parse_hhmm(msg["hc_end_2"])
         coord.hc_end_2 = parsed
         new_options[CONF_HC_END_2] = parsed.strftime("%H:%M") if parsed else ""
-    new_options[CONF_HC2_ENABLED] = bool(coord.hc_start_2 and coord.hc_end_2)
+    if any(k in msg for k in ("hc_start_1", "hc_end_1", "hc_start_2", "hc_end_2")):
+        new_options[CONF_HC2_ENABLED] = bool(coord.hc_start_2 and coord.hc_end_2)
 
     if "departure_time" in msg:
         parsed = _parse_hhmm(msg["departure_time"])
@@ -518,12 +589,27 @@ async def ws_update_planner(
     if "price_hp" in msg:
         coord.price_hp = max(0.0, float(msg["price_hp"]))
         new_options[CONF_PRICE_HP] = coord.price_hp
+    if "tempo_default_color" in msg:
+        new_options[CONF_TEMPO_DEFAULT_COLOR] = msg["tempo_default_color"]
+    for t_key, conf_key in (
+        ("tempo_blue_hc", CONF_TEMPO_BLUE_HC),
+        ("tempo_blue_hp", CONF_TEMPO_BLUE_HP),
+        ("tempo_white_hc", CONF_TEMPO_WHITE_HC),
+        ("tempo_white_hp", CONF_TEMPO_WHITE_HP),
+        ("tempo_red_hc", CONF_TEMPO_RED_HC),
+        ("tempo_red_hp", CONF_TEMPO_RED_HP),
+    ):
+        if t_key in msg:
+            new_options[conf_key] = max(0.0, float(msg[t_key]))
     if "enabled" in msg:
         coord.enabled = bool(msg["enabled"])
     if "allow_hp_fallback" in msg:
         coord.allow_hp_fallback = bool(msg["allow_hp_fallback"])
+    if "tempo_allow_red_hp" in msg:
+        coord.tempo_allow_red_hp = bool(msg["tempo_allow_red_hp"])
 
     await coord.async_save_state()
     await coord.async_evaluate_and_apply(force=True)
-    hass.config_entries.async_update_entry(entry, options=new_options)
+    if new_options != dict(entry.options):
+        hass.config_entries.async_update_entry(entry, options=new_options)
     connection.send_result(msg["id"], {"ok": True})

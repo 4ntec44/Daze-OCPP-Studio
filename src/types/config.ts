@@ -68,7 +68,9 @@ export interface DazeIntegrationConfig {
   tempoRedHc: number;
   tempoRedHp: number;
   tempoColorEntity: string;
+  tempoTomorrowColorEntity: string;
   tempoDefaultColor: TempoColor;
+  tempoAllowRedHp: boolean;
   hcStart1Manual: string;
   hcEnd1Manual: string;
   hc2Enabled: boolean;
@@ -139,6 +141,7 @@ export interface SimulationResult {
   hpEnergyKwh: number;
   shortfallKwh: number;
   targetReached: boolean;
+  redHpBlocked: boolean;
   estimatedCostPlanned: number;
   estimatedCostImmediateHp: number;
   savingsEur: number;

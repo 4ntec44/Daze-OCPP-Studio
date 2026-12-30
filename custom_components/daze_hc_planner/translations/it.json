@@ -129,6 +129,7 @@
         "data": {
           "currency": "Valuta",
           "tempo_color_entity": "Entità colore EDF Tempo (opzionale)",
+          "tempo_tomorrow_color_entity": "Entità colore EDF Tempo domani (opzionale)",
           "tempo_default_color": "Colore Tempo predefinito",
           "tempo_blue_hp": "Blu Piena",
           "tempo_blue_hc": "Blu Ridotta",
@@ -140,6 +141,7 @@
         "data_description": {
           "currency": "Valuta applicata al sensore tariffa e ai costi stimati (€ EUR).",
           "tempo_color_entity": "Es. sensor.rte_tempo_couleur_actuelle.",
+          "tempo_tomorrow_color_entity": "Es. sensor.rte_tempo_couleur_lendemain.",
           "tempo_default_color": "Usato se nessuna entità Tempo è disponibile."
         }
       },

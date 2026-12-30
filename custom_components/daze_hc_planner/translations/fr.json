@@ -129,6 +129,7 @@
         "data": {
           "currency": "Devise",
           "tempo_color_entity": "Entité couleur EDF Tempo (optionnel)",
+          "tempo_tomorrow_color_entity": "Entité couleur EDF Tempo demain (optionnel)",
           "tempo_default_color": "Couleur Tempo par défaut (repli)",
           "tempo_blue_hp": "Bleu HP",
           "tempo_blue_hc": "Bleu HC",
@@ -140,6 +141,7 @@
         "data_description": {
           "currency": "Devise appliquée au capteur tarif et aux coûts estimés.",
           "tempo_color_entity": "Ex. sensor.rte_tempo_couleur_actuelle (bleu, blanc, rouge).",
+          "tempo_tomorrow_color_entity": "Ex. sensor.rte_tempo_couleur_lendemain (affiche la couleur de demain dans le panneau).",
           "tempo_default_color": "Utilisée si aucune entité Tempo n’est renseignée ou disponible."
         }
       },

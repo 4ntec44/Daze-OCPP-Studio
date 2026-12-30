@@ -45,6 +45,7 @@ from .const import (
     CONF_TEMPO_DEFAULT_COLOR,
     CONF_TEMPO_RED_HC,
     CONF_TEMPO_RED_HP,
+    CONF_TEMPO_TOMORROW_COLOR_ENTITY,
     CONF_TEMPO_WHITE_HC,
     CONF_TEMPO_WHITE_HP,
     CONF_USE_TX_DEFAULT_PROFILE,
@@ -81,6 +82,7 @@ from .const import (
     DEFAULT_TEMPO_DEFAULT_COLOR,
     DEFAULT_TEMPO_RED_HC,
     DEFAULT_TEMPO_RED_HP,
+    DEFAULT_TEMPO_TOMORROW_COLOR_ENTITY,
     DEFAULT_TEMPO_WHITE_HC,
     DEFAULT_TEMPO_WHITE_HP,
     DEFAULT_USE_TX_DEFAULT_PROFILE,
@@ -457,7 +459,7 @@ class DazeHcOptionsFlow(config_entries.OptionsFlow):
         if user_input is not None:
             normalized = self._normalize_optional_entities(
                 user_input,
-                (CONF_TEMPO_COLOR_ENTITY,),
+                (CONF_TEMPO_COLOR_ENTITY, CONF_TEMPO_TOMORROW_COLOR_ENTITY),
             )
             merged = {**cur, **normalized}
             return self.async_create_entry(title="", data=merged)
@@ -468,6 +470,10 @@ class DazeHcOptionsFlow(config_entries.OptionsFlow):
             ): CURRENCY_SELECTOR,
             self._optional_entity_field(
                 CONF_TEMPO_COLOR_ENTITY, cur.get(CONF_TEMPO_COLOR_ENTITY, DEFAULT_TEMPO_COLOR_ENTITY)
+            ): TEMPO_ENTITY_SELECTOR,
+            self._optional_entity_field(
+                CONF_TEMPO_TOMORROW_COLOR_ENTITY,
+                cur.get(CONF_TEMPO_TOMORROW_COLOR_ENTITY, DEFAULT_TEMPO_TOMORROW_COLOR_ENTITY),
             ): TEMPO_ENTITY_SELECTOR,
             vol.Required(
                 CONF_TEMPO_DEFAULT_COLOR,

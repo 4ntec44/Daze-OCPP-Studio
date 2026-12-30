@@ -46,6 +46,9 @@ from .const import (
     CONF_SCHEDULER_ENABLED,
     CONF_TARGET_ENERGY_KWH,
     CONF_TARGET_SOC,
+    CONF_TEMPO_ALLOW_RED_HP,
+    CONF_TEMPO_COLOR_ENTITY,
+    CONF_TEMPO_TOMORROW_COLOR_ENTITY,
     CONF_USE_TX_DEFAULT_PROFILE,
     CONF_VOLTAGE,
     DEFAULT_ALLOW_HP_FALLBACK,
@@ -75,6 +78,9 @@ from .const import (
     DEFAULT_SCHEDULER_ENABLED,
     DEFAULT_TARGET_ENERGY_KWH,
     DEFAULT_TARGET_SOC,
+    DEFAULT_TEMPO_ALLOW_RED_HP,
+    DEFAULT_TEMPO_COLOR_ENTITY,
+    DEFAULT_TEMPO_TOMORROW_COLOR_ENTITY,
     DEFAULT_USE_TX_DEFAULT_PROFILE,
     DEFAULT_VOLTAGE,
     DOMAIN,
@@ -91,7 +97,7 @@ from .const import (
     STRATEGY_HYBRID,
     STRATEGY_SMART_PROFILE,
 )
-from .tariff import resolve_tariff
+from .tariff import async_save_tempo_color, resolve_tariff, tempo_effective_date
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -146,6 +152,12 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.external_tariff_entity: str = str(
             cfg.get(CONF_EXTERNAL_TARIFF_ENTITY, DEFAULT_EXTERNAL_TARIFF_ENTITY)
         ).strip()
+        self.tempo_color_entity: str = str(
+            cfg.get(CONF_TEMPO_COLOR_ENTITY, DEFAULT_TEMPO_COLOR_ENTITY)
+        ).strip()
+        self.tempo_tomorrow_color_entity: str = str(
+            cfg.get(CONF_TEMPO_TOMORROW_COLOR_ENTITY, DEFAULT_TEMPO_TOMORROW_COLOR_ENTITY)
+        ).strip()
 
         self.phases: int = int(cfg.get(CONF_PHASES, DEFAULT_PHASES))
         self.voltage: int = int(cfg.get(CONF_VOLTAGE, DEFAULT_VOLTAGE))
@@ -159,6 +171,9 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.force_boost: bool = bool(cfg.get(CONF_FORCE_BOOST, DEFAULT_FORCE_BOOST))
         self.allow_hp_fallback: bool = bool(
             cfg.get(CONF_ALLOW_HP_FALLBACK, DEFAULT_ALLOW_HP_FALLBACK)
+        )
+        self.tempo_allow_red_hp: bool = bool(
+            cfg.get(CONF_TEMPO_ALLOW_RED_HP, DEFAULT_TEMPO_ALLOW_RED_HP)
         )
         self.mode: str = "hc_deadline"
         self._state_store: Store[dict[str, Any]] = Store(
@@ -263,6 +278,9 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if "allow_hp_fallback" in saved:
             self.allow_hp_fallback = bool(saved["allow_hp_fallback"])
             self.persisted_keys.add("allow_hp_fallback")
+        if "tempo_allow_red_hp" in saved:
+            self.tempo_allow_red_hp = bool(saved["tempo_allow_red_hp"])
+            self.persisted_keys.add("tempo_allow_red_hp")
         if saved.get("mode") in (MODE_HC_ONLY, MODE_HC_DEADLINE, MODE_IMMEDIATE, MODE_PAUSED):
             self.mode = str(saved["mode"])
             self.persisted_keys.add("mode")
@@ -273,19 +291,22 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "enabled": bool(self.enabled),
             "force_boost": bool(self.force_boost),
             "allow_hp_fallback": bool(self.allow_hp_fallback),
+            "tempo_allow_red_hp": bool(self.tempo_allow_red_hp),
             "mode": str(self.mode),
         }
         self.persisted_keys.update(payload.keys())
         await self._state_store.async_save(payload)
 
     async def async_setup(self) -> None:
-        """S'abonner aux changements d'état de la borne et au capteur HP/HC éventuel."""
+        """S'abonner aux changements d'état de la borne et aux entités tarifaires/Tempo."""
         await self.async_load_state()
         self.discover_ocpp_entities()
         watched = [eid for eid in (
             self.entities.get("status"),
             self.entities.get("transaction_id"),
             self.external_tariff_entity or None,
+            self.tempo_color_entity or None,
+            self.tempo_tomorrow_color_entity or None,
         ) if eid]
 
         if watched:
@@ -415,12 +436,25 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         cfg = {**self.entry.data, **self.entry.options}
         tariff = resolve_tariff(self.hass, cfg, now_dt)
+        if tariff.mode == "tempo" and tariff.tempo_color:
+            await async_save_tempo_color(
+                self.hass,
+                tempo_effective_date(now_dt).isoformat(),
+                tariff.tempo_color,
+            )
         remaining_kwh = max(0.0, round(self.target_energy_kwh - session_kwh, 2))
         in_hc = tariff.is_off_peak
+        red_hp_blocked = (
+            tariff.mode == "tempo"
+            and tariff.tempo_color == "red"
+            and not in_hc
+            and not self.tempo_allow_red_hp
+        )
         deadline_hp = (
             self.mode == MODE_HC_DEADLINE
             and plugged
             and not in_hc
+            and not red_hp_blocked
             and self._needs_hp_fallback_for_deadline(now_dt, remaining_kwh)
         )
 
@@ -433,6 +467,9 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             planner_state = "Suspendu (planificateur)"
         elif not plugged:
             planner_state = "Véhicule débranché"
+        elif red_hp_blocked:
+            should_charge = False
+            planner_state = "Bloqué : HP Tempo Rouge"
         elif self.force_boost or self.mode == MODE_IMMEDIATE:
             should_charge = True
             target_amps = self.hc_amps if in_hc else self.hp_fallback_amps
@@ -459,10 +496,12 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if should_charge:
             target_amps = max(float(self.min_amps), min(float(self.max_amps), target_amps))
 
-        # Estimation simple de l'économie sur la session (vs 100 % HP)
+        # Estimation de l'économie sur la session (vs 100 % HP selon le tarif actif)
         est_savings = 0.0
         if in_hc or session_kwh > 0:
-            est_savings = round(session_kwh * max(0.0, self.price_hp - self.price_hc), 2)
+            est_savings = round(
+                session_kwh * max(0.0, tariff.hp_price - tariff.hc_price), 2
+            )
 
         return {
             "cpid": self.cpid,
@@ -481,9 +520,14 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "transaction_id": self._get_state_str("transaction_id"),
             "deadline_hp_active": deadline_hp,
             "tariff_price": tariff.price,
+            "tariff_hc_price": tariff.hc_price,
+            "tariff_hp_price": tariff.hp_price,
             "currency_symbol": tariff.currency_symbol,
             "tariff_period": tariff.period,
             "tempo_color": tariff.tempo_color,
+            "tempo_tomorrow_color": tariff.tempo_tomorrow_color,
+            "tempo_allow_red_hp": self.tempo_allow_red_hp,
+            "red_hp_blocked": red_hp_blocked,
         }
 
     async def async_evaluate_and_apply(self, force: bool = False) -> None:
@@ -710,13 +754,23 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             _LOGGER.warning("Service ocpp.set_charge_rate indisponible.")
             return
 
+        cfg = {**self.entry.data, **self.entry.options}
+        now_dt = dt_util.now()
+        tariff = resolve_tariff(self.hass, cfg, now_dt)
+        red_hp_blocked = (
+            tariff.mode == "tempo"
+            and tariff.tempo_color == "red"
+            and not self.tempo_allow_red_hp
+        )
+        hp_limit = self.hp_fallback_amps if (self.mode == MODE_IMMEDIATE and not red_hp_blocked) else 0
+
         periods: list[dict[str, Any]] = []
         prev_limit: float | None = None
         for slot in range(48):
             hh = (slot * 30) // 60
             mm = (slot * 30) % 60
-            fake_dt = dt_util.now().replace(hour=hh, minute=mm, second=0, microsecond=0)
-            limit = self.hc_amps if self.is_off_peak(fake_dt) else 0
+            fake_dt = now_dt.replace(hour=hh, minute=mm, second=0, microsecond=0)
+            limit = self.hc_amps if self.is_off_peak(fake_dt) else hp_limit
             if limit != prev_limit:
                 periods.append(
                     {

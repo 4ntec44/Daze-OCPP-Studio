@@ -25,12 +25,15 @@ class TariffResolution:
     """Tarif actif résolu à l'instant courant."""
 
     price: float
+    hc_price: float
+    hp_price: float
     currency_code: str
     currency_symbol: str
     mode: str
     period: str  # "hc" | "hp" | "fixed" | "external"
     is_off_peak: bool
     tempo_color: str | None
+    tempo_tomorrow_color: str | None = None
 
 
 def parse_hhmm_optional(raw: Any) -> time | None:
@@ -159,8 +162,11 @@ def resolve_tariff(
     mode = str(cfg.get("tariff_mode", "tou"))
 
     if mode == "fixed":
+        p_fixed = float(cfg.get("price_fixed", 0.2016))
         return TariffResolution(
-            price=float(cfg.get("price_fixed", 0.2016)),
+            price=p_fixed,
+            hc_price=p_fixed,
+            hp_price=p_fixed,
             currency_code=currency,
             currency_symbol=symbol,
             mode="fixed",
@@ -168,6 +174,9 @@ def resolve_tariff(
             is_off_peak=True,
             tempo_color=None,
         )
+
+    p_hc = float(cfg.get("price_hc", 0.1696))
+    p_hp = float(cfg.get("price_hp", 0.2146))
 
     # Vérification capteur tarifaire externe prioritaire
     ext_ent = str(cfg.get("external_tariff_entity", "")).strip()
@@ -177,9 +186,11 @@ def resolve_tariff(
         if st and st.state not in ("unknown", "unavailable"):
             is_hc = st.state.strip().lower() in ("on", "true", "hc", "heures creuses", "off_peak")
             if mode == "external":
-                price = float(cfg.get("price_hc", 0.1696) if is_hc else cfg.get("price_hp", 0.2146))
+                price = p_hc if is_hc else p_hp
                 return TariffResolution(
                     price=price,
+                    hc_price=p_hc,
+                    hp_price=p_hp,
                     currency_code=currency,
                     currency_symbol=symbol,
                     mode="external",
@@ -208,6 +219,7 @@ def resolve_tariff(
 
     if mode == "tempo":
         color_ent = str(cfg.get("tempo_color_entity", "")).strip()
+        tomorrow_ent = str(cfg.get("tempo_tomorrow_color_entity", "")).strip()
         day_key = tempo_effective_date(now_dt).isoformat()
         cache: dict[str, str] = hass.data.get(DOMAIN, {}).get("_tempo_cache", {})
         color = cache.get(day_key)
@@ -217,20 +229,33 @@ def resolve_tariff(
                 color = normalize_tempo_color(c_state.state) or color
         if not color:
             color = str(cfg.get("tempo_default_color", "blue"))
-        suffix = "hc" if is_hc else "hp"
-        price = float(cfg.get(f"tempo_{color}_{suffix}", cfg.get("price_hc", 0.1696)))
+
+        tomorrow_color = None
+        if tomorrow_ent:
+            t_state = hass.states.get(tomorrow_ent)
+            if t_state and t_state.state not in ("unknown", "unavailable"):
+                tomorrow_color = normalize_tempo_color(t_state.state)
+
+        t_hc = float(cfg.get(f"tempo_{color}_hc", p_hc))
+        t_hp = float(cfg.get(f"tempo_{color}_hp", p_hp))
+        price = t_hc if is_hc else t_hp
         return TariffResolution(
             price=price,
+            hc_price=t_hc,
+            hp_price=t_hp,
             currency_code=currency,
             currency_symbol=symbol,
             mode="tempo",
-            period=suffix,
+            period="hc" if is_hc else "hp",
             is_off_peak=is_hc,
             tempo_color=color,
+            tempo_tomorrow_color=tomorrow_color,
         )
 
     return TariffResolution(
-        price=float(cfg.get("price_hc", 0.1696) if is_hc else cfg.get("price_hp", 0.2146)),
+        price=p_hc if is_hc else p_hp,
+        hc_price=p_hc,
+        hp_price=p_hp,
         currency_code=currency,
         currency_symbol=symbol,
         mode="tou",

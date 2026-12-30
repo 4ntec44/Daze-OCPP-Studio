@@ -80,7 +80,7 @@ export function generateIntegrationFiles(config: DazeIntegrationConfig): Generat
       iot_class: 'local_push',
       issue_tracker: 'https://github.com/lbbrhzn/ocpp/issues',
       requirements: [],
-      version: '0.0.5',
+      version: '0.0.7',
     },
     null,
     2,
@@ -221,7 +221,9 @@ CONF_TEMPO_WHITE_HP = "tempo_white_hp"
 CONF_TEMPO_RED_HC = "tempo_red_hc"
 CONF_TEMPO_RED_HP = "tempo_red_hp"
 CONF_TEMPO_COLOR_ENTITY = "tempo_color_entity"
+CONF_TEMPO_TOMORROW_COLOR_ENTITY = "tempo_tomorrow_color_entity"
 CONF_TEMPO_DEFAULT_COLOR = "tempo_default_color"
+CONF_TEMPO_ALLOW_RED_HP = "tempo_allow_red_hp"
 CONF_ENABLE_SIDEBAR_PANEL = "enable_sidebar_panel"
 CONF_CARD_COMPACT = "card_compact"
 CONF_SHOW_CHART = "show_chart"
@@ -243,7 +245,9 @@ DEFAULT_TEMPO_WHITE_HP = ${config.tempoWhiteHp}
 DEFAULT_TEMPO_RED_HC = ${config.tempoRedHc}
 DEFAULT_TEMPO_RED_HP = ${config.tempoRedHp}
 DEFAULT_TEMPO_COLOR_ENTITY = "${config.tempoColorEntity}"
+DEFAULT_TEMPO_TOMORROW_COLOR_ENTITY = "${config.tempoTomorrowColorEntity}"
 DEFAULT_TEMPO_DEFAULT_COLOR = "${config.tempoDefaultColor}"
+DEFAULT_TEMPO_ALLOW_RED_HP = ${config.tempoAllowRedHp ? 'True' : 'False'}
 DEFAULT_ENABLE_SIDEBAR_PANEL = ${config.enableSidebarPanel ? 'True' : 'False'}
 DEFAULT_CARD_COMPACT = ${config.cardCompact ? 'True' : 'False'}
 DEFAULT_SHOW_CHART = ${config.showDashboardChart ? 'True' : 'False'}
@@ -459,6 +463,9 @@ from .const import (
     CONF_SCHEDULER_ENABLED,
     CONF_TARGET_ENERGY_KWH,
     CONF_TARGET_SOC,
+    CONF_TEMPO_ALLOW_RED_HP,
+    CONF_TEMPO_COLOR_ENTITY,
+    CONF_TEMPO_TOMORROW_COLOR_ENTITY,
     CONF_USE_TX_DEFAULT_PROFILE,
     CONF_VOLTAGE,
     DEFAULT_ALLOW_HP_FALLBACK,
@@ -488,6 +495,9 @@ from .const import (
     DEFAULT_SCHEDULER_ENABLED,
     DEFAULT_TARGET_ENERGY_KWH,
     DEFAULT_TARGET_SOC,
+    DEFAULT_TEMPO_ALLOW_RED_HP,
+    DEFAULT_TEMPO_COLOR_ENTITY,
+    DEFAULT_TEMPO_TOMORROW_COLOR_ENTITY,
     DEFAULT_USE_TX_DEFAULT_PROFILE,
     DEFAULT_VOLTAGE,
     DOMAIN,
@@ -504,7 +514,7 @@ from .const import (
     STRATEGY_HYBRID,
     STRATEGY_SMART_PROFILE,
 )
-from .tariff import resolve_tariff
+from .tariff import async_save_tempo_color, resolve_tariff, tempo_effective_date
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -559,6 +569,12 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.external_tariff_entity: str = str(
             cfg.get(CONF_EXTERNAL_TARIFF_ENTITY, DEFAULT_EXTERNAL_TARIFF_ENTITY)
         ).strip()
+        self.tempo_color_entity: str = str(
+            cfg.get(CONF_TEMPO_COLOR_ENTITY, DEFAULT_TEMPO_COLOR_ENTITY)
+        ).strip()
+        self.tempo_tomorrow_color_entity: str = str(
+            cfg.get(CONF_TEMPO_TOMORROW_COLOR_ENTITY, DEFAULT_TEMPO_TOMORROW_COLOR_ENTITY)
+        ).strip()
 
         self.phases: int = int(cfg.get(CONF_PHASES, DEFAULT_PHASES))
         self.voltage: int = int(cfg.get(CONF_VOLTAGE, DEFAULT_VOLTAGE))
@@ -572,6 +588,9 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.force_boost: bool = bool(cfg.get(CONF_FORCE_BOOST, DEFAULT_FORCE_BOOST))
         self.allow_hp_fallback: bool = bool(
             cfg.get(CONF_ALLOW_HP_FALLBACK, DEFAULT_ALLOW_HP_FALLBACK)
+        )
+        self.tempo_allow_red_hp: bool = bool(
+            cfg.get(CONF_TEMPO_ALLOW_RED_HP, DEFAULT_TEMPO_ALLOW_RED_HP)
         )
         self.mode: str = "${config.defaultMode}"
         self._state_store: Store[dict[str, Any]] = Store(
@@ -676,6 +695,9 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if "allow_hp_fallback" in saved:
             self.allow_hp_fallback = bool(saved["allow_hp_fallback"])
             self.persisted_keys.add("allow_hp_fallback")
+        if "tempo_allow_red_hp" in saved:
+            self.tempo_allow_red_hp = bool(saved["tempo_allow_red_hp"])
+            self.persisted_keys.add("tempo_allow_red_hp")
         if saved.get("mode") in (MODE_HC_ONLY, MODE_HC_DEADLINE, MODE_IMMEDIATE, MODE_PAUSED):
             self.mode = str(saved["mode"])
             self.persisted_keys.add("mode")
@@ -686,19 +708,22 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "enabled": bool(self.enabled),
             "force_boost": bool(self.force_boost),
             "allow_hp_fallback": bool(self.allow_hp_fallback),
+            "tempo_allow_red_hp": bool(self.tempo_allow_red_hp),
             "mode": str(self.mode),
         }
         self.persisted_keys.update(payload.keys())
         await self._state_store.async_save(payload)
 
     async def async_setup(self) -> None:
-        """S'abonner aux changements d'état de la borne et au capteur HP/HC éventuel."""
+        """S'abonner aux changements d'état de la borne et aux entités tarifaires/Tempo."""
         await self.async_load_state()
         self.discover_ocpp_entities()
         watched = [eid for eid in (
             self.entities.get("status"),
             self.entities.get("transaction_id"),
             self.external_tariff_entity or None,
+            self.tempo_color_entity or None,
+            self.tempo_tomorrow_color_entity or None,
         ) if eid]
 
         if watched:
@@ -828,12 +853,25 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         cfg = {**self.entry.data, **self.entry.options}
         tariff = resolve_tariff(self.hass, cfg, now_dt)
+        if tariff.mode == "tempo" and tariff.tempo_color:
+            await async_save_tempo_color(
+                self.hass,
+                tempo_effective_date(now_dt).isoformat(),
+                tariff.tempo_color,
+            )
         remaining_kwh = max(0.0, round(self.target_energy_kwh - session_kwh, 2))
         in_hc = tariff.is_off_peak
+        red_hp_blocked = (
+            tariff.mode == "tempo"
+            and tariff.tempo_color == "red"
+            and not in_hc
+            and not self.tempo_allow_red_hp
+        )
         deadline_hp = (
             self.mode == MODE_HC_DEADLINE
             and plugged
             and not in_hc
+            and not red_hp_blocked
             and self._needs_hp_fallback_for_deadline(now_dt, remaining_kwh)
         )
 
@@ -846,6 +884,9 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             planner_state = "Suspendu (planificateur)"
         elif not plugged:
             planner_state = "Véhicule débranché"
+        elif red_hp_blocked:
+            should_charge = False
+            planner_state = "Bloqué : HP Tempo Rouge"
         elif self.force_boost or self.mode == MODE_IMMEDIATE:
             should_charge = True
             target_amps = self.hc_amps if in_hc else self.hp_fallback_amps
@@ -872,10 +913,12 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if should_charge:
             target_amps = max(float(self.min_amps), min(float(self.max_amps), target_amps))
 
-        # Estimation simple de l'économie sur la session (vs 100 % HP)
+        # Estimation de l'économie sur la session (vs 100 % HP selon le tarif actif)
         est_savings = 0.0
         if in_hc or session_kwh > 0:
-            est_savings = round(session_kwh * max(0.0, self.price_hp - self.price_hc), 2)
+            est_savings = round(
+                session_kwh * max(0.0, tariff.hp_price - tariff.hc_price), 2
+            )
 
         return {
             "cpid": self.cpid,
@@ -894,9 +937,14 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "transaction_id": self._get_state_str("transaction_id"),
             "deadline_hp_active": deadline_hp,
             "tariff_price": tariff.price,
+            "tariff_hc_price": tariff.hc_price,
+            "tariff_hp_price": tariff.hp_price,
             "currency_symbol": tariff.currency_symbol,
             "tariff_period": tariff.period,
             "tempo_color": tariff.tempo_color,
+            "tempo_tomorrow_color": tariff.tempo_tomorrow_color,
+            "tempo_allow_red_hp": self.tempo_allow_red_hp,
+            "red_hp_blocked": red_hp_blocked,
         }
 
     async def async_evaluate_and_apply(self, force: bool = False) -> None:
@@ -1123,13 +1171,23 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             _LOGGER.warning("Service ocpp.set_charge_rate indisponible.")
             return
 
+        cfg = {**self.entry.data, **self.entry.options}
+        now_dt = dt_util.now()
+        tariff = resolve_tariff(self.hass, cfg, now_dt)
+        red_hp_blocked = (
+            tariff.mode == "tempo"
+            and tariff.tempo_color == "red"
+            and not self.tempo_allow_red_hp
+        )
+        hp_limit = self.hp_fallback_amps if (self.mode == MODE_IMMEDIATE and not red_hp_blocked) else 0
+
         periods: list[dict[str, Any]] = []
         prev_limit: float | None = None
         for slot in range(48):
             hh = (slot * 30) // 60
             mm = (slot * 30) % 60
-            fake_dt = dt_util.now().replace(hour=hh, minute=mm, second=0, microsecond=0)
-            limit = self.hc_amps if self.is_off_peak(fake_dt) else 0
+            fake_dt = now_dt.replace(hour=hh, minute=mm, second=0, microsecond=0)
+            limit = self.hc_amps if self.is_off_peak(fake_dt) else hp_limit
             if limit != prev_limit:
                 periods.append(
                     {
@@ -1214,6 +1272,7 @@ from .const import (
     CONF_TEMPO_DEFAULT_COLOR,
     CONF_TEMPO_RED_HC,
     CONF_TEMPO_RED_HP,
+    CONF_TEMPO_TOMORROW_COLOR_ENTITY,
     CONF_TEMPO_WHITE_HC,
     CONF_TEMPO_WHITE_HP,
     CONF_USE_TX_DEFAULT_PROFILE,
@@ -1250,6 +1309,7 @@ from .const import (
     DEFAULT_TEMPO_DEFAULT_COLOR,
     DEFAULT_TEMPO_RED_HC,
     DEFAULT_TEMPO_RED_HP,
+    DEFAULT_TEMPO_TOMORROW_COLOR_ENTITY,
     DEFAULT_TEMPO_WHITE_HC,
     DEFAULT_TEMPO_WHITE_HP,
     DEFAULT_USE_TX_DEFAULT_PROFILE,
@@ -1626,7 +1686,7 @@ class DazeHcOptionsFlow(config_entries.OptionsFlow):
         if user_input is not None:
             normalized = self._normalize_optional_entities(
                 user_input,
-                (CONF_TEMPO_COLOR_ENTITY,),
+                (CONF_TEMPO_COLOR_ENTITY, CONF_TEMPO_TOMORROW_COLOR_ENTITY),
             )
             merged = {**cur, **normalized}
             return self.async_create_entry(title="", data=merged)
@@ -1637,6 +1697,10 @@ class DazeHcOptionsFlow(config_entries.OptionsFlow):
             ): CURRENCY_SELECTOR,
             self._optional_entity_field(
                 CONF_TEMPO_COLOR_ENTITY, cur.get(CONF_TEMPO_COLOR_ENTITY, DEFAULT_TEMPO_COLOR_ENTITY)
+            ): TEMPO_ENTITY_SELECTOR,
+            self._optional_entity_field(
+                CONF_TEMPO_TOMORROW_COLOR_ENTITY,
+                cur.get(CONF_TEMPO_TOMORROW_COLOR_ENTITY, DEFAULT_TEMPO_TOMORROW_COLOR_ENTITY),
             ): TEMPO_ENTITY_SELECTOR,
             vol.Required(
                 CONF_TEMPO_DEFAULT_COLOR,
@@ -1725,6 +1789,7 @@ async def async_setup_entry(
             DazeSchedulerEnabledSwitch(coordinator, entry),
             DazeBoostSwitch(coordinator, entry),
             DazeHpFallbackSwitch(coordinator, entry),
+            DazeTempoAllowRedHpSwitch(coordinator, entry),
         ]
     )
 
@@ -1800,6 +1865,15 @@ class DazeHpFallbackSwitch(_BaseDazeSwitch):
 
     def __init__(self, coordinator: DazeHcCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator, entry, "allow_hp_fallback", "Autoriser complément HP")
+
+
+class DazeTempoAllowRedHpSwitch(_BaseDazeSwitch):
+    """Autorise la charge en Heures Pleines les jours Tempo Rouge (off par défaut)."""
+
+    _coord_attr = "tempo_allow_red_hp"
+
+    def __init__(self, coordinator: DazeHcCoordinator, entry: ConfigEntry) -> None:
+        super().__init__(coordinator, entry, "tempo_allow_red_hp", "Autoriser HP jours Rouges")
 `;
 
   const numberPy = `"""Entités numériques réglables (ampérages HC/HP et cible énergie kWh)."""
@@ -2062,6 +2136,9 @@ class DazeSimpleSensor(CoordinatorEntity[DazeHcCoordinator], SensorEntity):
             "in_hc": self.coordinator.data.get("in_hc"),
             "transaction_id": self.coordinator.data.get("transaction_id"),
             "deadline_hp_active": self.coordinator.data.get("deadline_hp_active"),
+            "tempo_color": self.coordinator.data.get("tempo_color"),
+            "tempo_tomorrow_color": self.coordinator.data.get("tempo_tomorrow_color"),
+            "red_hp_blocked": self.coordinator.data.get("red_hp_blocked"),
         }
 `;
 
@@ -2223,7 +2300,7 @@ apply_daily_schedule:
   <img src="./images/logo.png" alt="${config.integrationName}" width="100%" />
 </p>
 
-# ${config.integrationName} (\`${domain}\`) — v0.0.5
+# ${config.integrationName} (\`${domain}\`) — v0.0.7
 
 Intégration personnalisée Home Assistant pour piloter une borne **Daze Home (OCPP 1.6)** en local via **[` + '`lbbrhzn/ocpp`' + `](https://github.com/lbbrhzn/ocpp)** avec tableau de bord complet à **4 onglets**, suivi tarifaire multi-modes (**HP/HC**, **EDF Tempo**, fixe, externe) et planificateur interactif 24h.
 
@@ -2236,15 +2313,15 @@ Intégration personnalisée Home Assistant pour piloter une borne **Daze Home (O
 - **Pilotage local OCPP 1.6 & multi-bornes sans cloud** : prise en charge native de plusieurs bornes Daze (ou multi-connecteurs) via le bus Home Assistant (\`after_dependencies: ["ocpp", "recorder"]\`), avec ciblage optionnel \`cpid\` sur les services.
 - **Protection OCPP & mémoire flash** : envoi de \`TxProfile\` uniquement en charge active avec repli automatique (\`limit_amps\` → \`conn_id=0\` → \`maximum_current\`), sans envoi superflu véhicule débranché et avec capture sûre des rejets (\`Rejected\`), cooldown \`60 s\` et hystérésis ≥ \`1 A\`.
 - **Tableau de bord latéral à 4 onglets (\`/${panelUrlPath}\`) avec barre multi-bornes** :
-  - **Aperçu** : sélecteur/flotte multi-bornes en direct, jauge de puissance, KPI session/consigne/prochaine HC, commandes rapides, courbe 30 min et détail L1/L2/L3.
+  - **Aperçu** : sélecteur/flotte multi-bornes en direct, jauge de puissance, KPI session/consigne/prochaine HC, bandeau Tempo Rouge avec déblocage HP en 1 clic, commandes rapides, courbe 30 min et détail L1/L2/L3.
   - **Historiques** : sessions réelles issues de l'enregistreur Home Assistant (\`recorder\`) sur **7 / 30 / 90 jours** avec recherche et totaux kWh / coûts.
-  - **Planificateur** : simulateur complet fidèle à l'aperçu (KPI énergie/durée/coût/économie, frise 48 pas sur une ligne avec cliquer-glisser, simulation de charge HC/HP en temps réel, capacité batterie, SoC actuel/cible, forfaits tarifaires, aperçu JSON \`ocpp.set_charge_rate\`) avec sauvegarde directe dans Home Assistant.
+  - **Planificateur** : simulateur complet fidèle à l'aperçu (KPI énergie/durée/coût/économie, frise 48 pas sur une ligne avec cliquer-glisser, simulation de charge HC/HP en temps réel, sélecteur de couleur EDF Tempo Bleu/Blanc/Rouge & sécurité HP Rouge, capacité batterie, SoC actuel/cible, forfaits tarifaires, aperçu JSON \`ocpp.set_charge_rate\`) avec sauvegarde directe dans Home Assistant.
   - **Diagnostiques** : récapitulatif de configuration, états en direct des entités \`lbbrhzn/ocpp\` et actions de purge/réévaluation.
 - **Configuration épurée (\`ConfigFlow\` 2 étapes & Options)** :
   1. Paramètres OCPP et caractéristiques électriques de la borne (aucune plage horaire HC dans l'installation ni dans les options : tout se règle dans l'onglet **Planificateur**). Ajoutez autant de bornes que souhaité via **Ajouter une entrée**.
   2. **Options du panneau latéral généré & carte Lovelace** (titre, thème, langue, mode compact, courbe 30 min, phases L1/L2/L3, historique, statistiques, diagnostics).
-- **Interrupteurs persistants** : *Autoriser complément HP* et *Charge forcée immédiate* démarrent sur \`off\` par défaut à l'installation et conservent leur état (\`on\`/\`off\`) lors des mises à jour ou redémarrages.
-- **Moteur tarifaire multi-modes (\`tariff.py\`)** : HP/HC, **EDF Tempo** (6 tarifs, journée \`06:00 → 06:00\`, persistance \`.storage\`), tarif fixe ou capteur externe.
+- **Interrupteurs persistants** : *Autoriser complément HP*, *Charge forcée immédiate* et *Autoriser HP jours Rouges* démarrent sur \`off\` par défaut à l'installation et conservent leur état (\`on\`/\`off\`) lors des mises à jour ou redémarrages.
+- **Moteur tarifaire multi-modes (\`tariff.py\`)** : HP/HC, **EDF Tempo** (6 tarifs, journée \`06:00 → 06:00\`, entité couleur du jour et du lendemain optionnelle, blocage automatique des HP jours Rouges par défaut, persistance \`.storage\`), tarif fixe ou capteur externe.
 - **Carte Lovelace recto-verso** : \`custom:${cardTag}\` auto-enregistrée avec retour d'état et puissance en temps réel.
 - **Multilingue & multi-devises** : 7 langues (\`fr\`, \`en\`, \`es\`, \`it\`, \`ja\`, \`zh-Hans\`, \`pt\`) et 7 devises (\`EUR €\`, \`GBP £\`, \`USD $\`, \`JPY ¥\`, \`CNY ¥\`, \`BRL R$\`, \`CHF\`).
 - **Identité visuelle incluse** : icônes RGBA transparentes et bannières inspirées de Daze dans \`images/\` et \`${basePath}/brand/\`.
@@ -2252,7 +2329,7 @@ Intégration personnalisée Home Assistant pour piloter une borne **Daze Home (O
 ## Installation & mise à jour
 
 1. Copiez \`${basePath}/\` dans \`/config/custom_components/\` (ou mettez à jour via HACS en tant que dépôt personnalisé).
-2. Redémarrez Home Assistant, puis faites un rafraîchissement forcé (\`Ctrl+F5\`) dans votre navigateur pour charger les nouveaux scripts du panneau (\`?v=0.0.5\`).
+2. Redémarrez Home Assistant, puis faites un rafraîchissement forcé (\`Ctrl+F5\`) dans votre navigateur pour charger les nouveaux scripts du panneau (\`?v=0.0.7\`).
 3. Lors d'une nouvelle installation, ajoutez **${config.integrationName}** dans **Paramètres → Appareils et services** et complétez les 2 étapes de l’assistant.
 
 ## Documentation complète
@@ -2266,7 +2343,7 @@ Journal des versions : **[CHANGELOG.md](./CHANGELOG.md)**.
   <img src="./images/icon.png" alt="Icône ${config.integrationName}" width="88" />
 </p>
 
-# Documentation complète — ${config.integrationName} (\`${domain}\`) — v0.0.5
+# Documentation complète — ${config.integrationName} (\`${domain}\`) — v0.0.7
 
 Référence exhaustive de l'intégration Home Assistant **\`${domain}\`** (**${config.integrationName}**) : **Architecture OCPP**, **configuration de la borne Daze Home**, assistant d'installation en 2 étapes, moteur tarifaire, entités persistantes, tableau de bord à 4 onglets et dépannage.
 
@@ -2302,16 +2379,16 @@ Intégration ${domain} (after_dependencies: ["ocpp", "recorder"])
 
 - **Mode actif par défaut** : \`${config.tariffMode}\` (${config.currency}) — tarifs configurables dans **Options** (*Tarif fixe*, *HP / HC*, *EDF Tempo*, *Capteur externe*).
 - **Tarifs de référence** : \`${config.priceHc}\` (HC) / \`${config.priceHp}\` (HP) ${config.currency}/kWh.
-- **EDF Tempo** : 6 tarifs Bleu/Blanc/Rouge × HC/HP, journée tarifaire **06:00 → 06:00**, persistance dans \`.storage/${domain}.tempo_colors\`.
+- **EDF Tempo** : 6 tarifs Bleu/Blanc/Rouge × HC/HP, journée tarifaire **06:00 → 06:00**, entités couleur du jour (\`tempo_color_entity\`) et de demain (\`tempo_tomorrow_color_entity\`), blocage automatique des Heures Pleines les jours Rouges par défaut (déblocable via l'interrupteur *Autoriser HP jours Rouges* ou dans le panneau) et persistance dans \`.storage/${domain}.tempo_colors\`.
 - **Plages Heures Creuses** : configurées **exclusivement dans l'onglet Planificateur du tableau de bord** (frise interactive 48 pas de 30 min, 1re et 2e plages, heure de départ et consignes sauvegardées dans Home Assistant).
-- **Interrupteurs persistants** : *Autoriser complément HP* et *Charge forcée immédiate* sont initialisés sur \`off\` lors de l'installation et conservent leur état (\`on\`/\`off\`, ainsi que le mode de charge) via \`.storage\` et \`RestoreEntity\` lors des mises à jour et redémarrages.
+- **Interrupteurs persistants** : *Autoriser complément HP*, *Charge forcée immédiate* et *Autoriser HP jours Rouges* sont initialisés sur \`off\` lors de l'installation et conservent leur état (\`on\`/\`off\`, ainsi que le mode de charge) via \`.storage\` et \`RestoreEntity\` lors des mises à jour et redémarrages.
 
 ## 4. Entités et services exposés
 
 - **Capteurs (\`sensor.py\`)** : *Statut planificateur*, *Prochaine fenêtre HC*, *Consigne courant OCPP*, *Énergie session*, *Énergie restante cible*, *Économie estimée session*.
 - **Capteurs binaires (\`binary_sensor.py\`)** : *Charge en cours*, *Charge en pause*, *Heures Creuses actives*, *Complément HP imminent*, *Problème OCPP détecté*, *Borne connectée*.
 - **Commandes** :
-  - \`switch.py\` : *Planificateur Heures Creuses*, *Charge forcée immédiate* (\`off\` par défaut), *Autoriser complément HP* (\`off\` par défaut).
+  - \`switch.py\` : *Planificateur Heures Creuses*, *Charge forcée immédiate* (\`off\` par défaut), *Autoriser complément HP* (\`off\` par défaut), *Autoriser HP jours Rouges* (\`off\` par défaut).
   - \`number.py\` : *Courant charge HC*, *Courant secours HP*, *Énergie cible session*.
   - \`select.py\` : *Mode de charge* (\`hc_only\`, \`hc_deadline\`, \`immediate\`, \`paused\`).
   - \`time.py\` : *Heure de départ véhicule*.
@@ -2325,7 +2402,7 @@ Intégration ${domain} (after_dependencies: ["ocpp", "recorder"])
   - \`${domain}/get_state\` : état temps réel de la borne, puissances normalisées W/kW, paramètres du planificateur et options UI.
   - \`${domain}/get_history\` : extraction asynchrone des sessions réelles (\`7\`, \`30\` ou \`90\` jours) et de la courbe 30 min depuis \`recorder\`.
   - \`${domain}/action\` (protégé \`POLICY_CONTROL\`) : \`start\`, \`resume\`, \`pause\`, \`stop\`, \`clear_profile\`, \`refresh_plan\`, \`apply_daily_schedule\`.
-  - \`${domain}/update_planner\` (protégé \`POLICY_CONTROL\`) : sauvegarde persistante des plages HC, du mode, des ampérages et de la cible kWh.
+  - \`${domain}/update_planner\` (protégé \`POLICY_CONTROL\`) : sauvegarde persistante des plages HC, du mode, des ampérages, de la cible kWh et du déblocage HP Tempo Rouge.
 - **Carte Lovelace recto-verso** :
 
 \`\`\`yaml
@@ -2341,8 +2418,8 @@ show_history: ${config.showDashboardHistory}
 
 ## 6. Dépannage Daze Home
 
-- **Erreur \`Failed to set charging current limit: custom profile: Rejected\`** : vérifiez la mise à jour en **v0.0.5** (repli automatique \`TxProfile\` → \`limit_amps\` → \`conn_id=0\` → \`maximum_current\`, aucun envoi véhicule débranché) et activez **Force Smart Charging feature profile** dans \`lbbrhzn/ocpp\`.
-- **Ancien tableau de bord affiché après mise à jour** : videz le cache navigateur (\`Ctrl+F5\` ou rafraîchissement de l'application Companion) afin de charger \`?v=0.0.5\`.
+- **Erreur \`Failed to set charging current limit: custom profile: Rejected\`** : vérifiez la mise à jour en **v0.0.7** (repli automatique \`TxProfile\` → \`limit_amps\` → \`conn_id=0\` → \`maximum_current\`, aucun envoi véhicule débranché) et activez **Force Smart Charging feature profile** dans \`lbbrhzn/ocpp\`.
+- **Ancien tableau de bord affiché après mise à jour** : videz le cache navigateur (\`Ctrl+F5\` ou rafraîchissement de l'application Companion) afin de charger \`?v=0.0.7\`.
 - **Reconnexion après reboot HA** (\`Unknown feature profile detected ignoring [Core\`, \`lbbrhzn/ocpp\` #2089) : désactiver puis réactiver le commutateur OCPP dans l'application mobile Daze.
 - **Borne bloquée à 0 A / 7 A** : appeler \`${domain}.clear_ocpp_profile\` (ou \`ocpp.clear_profile\` avec \`devid: ${config.cpid}\`).
 `;

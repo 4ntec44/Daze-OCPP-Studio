@@ -61,7 +61,26 @@ export function deriveTariffWindows(slots: boolean[]): TariffWindow[] {
   return windows;
 }
 
+export function getActiveTempoRates(config: DazeIntegrationConfig): { priceHc: number; priceHp: number } {
+  if (config.tempoDefaultColor === 'red') {
+    return { priceHc: config.tempoRedHc, priceHp: config.tempoRedHp };
+  }
+  if (config.tempoDefaultColor === 'white') {
+    return { priceHc: config.tempoWhiteHc, priceHp: config.tempoWhiteHp };
+  }
+  return { priceHc: config.tempoBlueHc, priceHp: config.tempoBlueHp };
+}
+
 export function simulateChargingPlan(config: DazeIntegrationConfig): SimulationResult {
+  const isTempoMode = config.tariffMode === 'tempo';
+  const redHpBlocked =
+    isTempoMode && config.tempoDefaultColor === 'red' && !config.tempoAllowRedHp;
+  const activePrices = isTempoMode
+    ? getActiveTempoRates(config)
+    : config.tariffMode === 'fixed'
+      ? { priceHc: config.priceFixed, priceHp: config.priceFixed }
+      : { priceHc: config.priceHc, priceHp: config.priceHp };
+
   const socDelta = Math.max(0, config.targetSoc - config.currentSoc);
   const energyNeededBatteryKwh = (config.batteryCapacityKwh * socDelta) / 100;
   const energyNeededGridKwh = config.chargingEfficiency > 0
@@ -111,10 +130,11 @@ export function simulateChargingPlan(config: DazeIntegrationConfig): SimulationR
 
   if (config.defaultMode !== 'paused' && remainingKwh > 0.001) {
     if (config.defaultMode === 'immediate') {
-      // Fill from plug-in time onwards immediately
+      // Fill from plug-in time onwards immediately (except blocked Tempo Red HP)
       for (const s of orderedWindow) {
         if (remainingKwh <= 0.001) break;
         const alloc = slotMap.get(s)!;
+        if (redHpBlocked && !alloc.isHc) continue;
         const pKw = alloc.isHc ? hcPowerKw : hpPowerKw;
         const maxSlotKwh = pKw * 0.5;
         const used = Math.min(remainingKwh, maxSlotKwh);
@@ -143,8 +163,8 @@ export function simulateChargingPlan(config: DazeIntegrationConfig): SimulationR
         hcEnergyKwh += used;
       }
 
-      // Phase 2: if hc_deadline and energy remains, backfill HP slots closest to departure
-      if (config.defaultMode === 'hc_deadline' && remainingKwh > 0.001) {
+      // Phase 2: if hc_deadline and energy remains, backfill HP slots unless Tempo Red HP is blocked
+      if (config.defaultMode === 'hc_deadline' && !redHpBlocked && remainingKwh > 0.001) {
         const reversedHp = [...orderedWindow].reverse().filter((s) => !slotMap.get(s)!.isHc);
         for (const s of reversedHp) {
           if (remainingKwh <= 0.001) break;
@@ -164,7 +184,26 @@ export function simulateChargingPlan(config: DazeIntegrationConfig): SimulationR
   }
 
   const slotAllocations = Array.from({ length: 48 }, (_, i) => slotMap.get(i)!);
-  const totalDelivered = hcEnergyKwh + hpEnergyKwh;
+  let metricHcEnergy = hcEnergyKwh;
+  let metricHpEnergy = hpEnergyKwh;
+
+  // When paused, the timeline shows 0 A (suspended), while KPIs still estimate the session on HC
+  if (config.defaultMode === 'paused' && energyNeededGridKwh > 0.001) {
+    let simRem = energyNeededGridKwh;
+    let simHc = 0;
+    for (const s of orderedWindow) {
+      if (simRem <= 0.001) break;
+      const alloc = slotMap.get(s)!;
+      if (!alloc.isHc) continue;
+      const used = Math.min(simRem, hcPowerKw * 0.5);
+      simRem -= used;
+      simHc += used;
+    }
+    metricHcEnergy = simHc;
+    metricHpEnergy = 0;
+  }
+
+  const totalDelivered = config.defaultMode === 'paused' ? 0 : hcEnergyKwh + hpEnergyKwh;
   const shortfallKwh = Math.max(0, energyNeededGridKwh - totalDelivered);
 
   let firstChargeSlot: string | null = null;
@@ -180,12 +219,16 @@ export function simulateChargingPlan(config: DazeIntegrationConfig): SimulationR
   }
 
   const totalDurationMinutes = hcPowerKw > 0
-    ? Math.round((hcEnergyKwh / hcPowerKw + (hpPowerKw > 0 ? hpEnergyKwh / hpPowerKw : 0)) * 60)
+    ? Math.round((metricHcEnergy / hcPowerKw + (hpPowerKw > 0 ? metricHpEnergy / hpPowerKw : 0)) * 60)
     : 0;
 
-  const estimatedCostPlanned = hcEnergyKwh * config.priceHc + hpEnergyKwh * config.priceHp;
-  const estimatedCostImmediateHp = energyNeededGridKwh * config.priceHp;
-  const savingsEur = Math.max(0, estimatedCostImmediateHp - estimatedCostPlanned);
+  const metricDelivered = metricHcEnergy + metricHpEnergy;
+  const estimatedCostPlanned =
+    metricHcEnergy * activePrices.priceHc + metricHpEnergy * activePrices.priceHp;
+  const estimatedCostImmediateHp = metricDelivered * activePrices.priceHp;
+  const savingsEur = metricDelivered > 0
+    ? Math.max(0, estimatedCostImmediateHp - estimatedCostPlanned)
+    : 0;
   const savingsPercent = estimatedCostImmediateHp > 0
     ? (savingsEur / estimatedCostImmediateHp) * 100
     : 0;
@@ -200,6 +243,7 @@ export function simulateChargingPlan(config: DazeIntegrationConfig): SimulationR
     hpEnergyKwh,
     shortfallKwh,
     targetReached: shortfallKwh < 0.05 && chargingSlotCount >= 0,
+    redHpBlocked,
     estimatedCostPlanned,
     estimatedCostImmediateHp,
     savingsEur,
@@ -219,11 +263,16 @@ export function buildOcppChargingProfilePayload(
   const periods: Array<{ startPeriod: number; limit: number; numberPhases?: number }> = [];
   let prevLimit: number | null = null;
 
+  const redHpBlocked =
+    config.tariffMode === 'tempo' &&
+    config.tempoDefaultColor === 'red' &&
+    !config.tempoAllowRedHp;
+
   for (let i = 0; i < 48; i += 1) {
     const isHc = Boolean(config.hcSlots[i]);
     const limit = isHc
       ? config.hcAmps
-      : config.defaultMode === 'immediate'
+      : config.defaultMode === 'immediate' && !redHpBlocked
         ? config.hpFallbackAmps
         : 0;
     if (limit !== prevLimit) {

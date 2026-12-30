@@ -5,6 +5,7 @@ import {
   buildOcppChargingProfilePayload,
   formatDurationFr,
   formatSlotTime,
+  getActiveTempoRates,
   simulateChargingPlan,
 } from '../utils/simulation';
 import { CopyButton } from './CopyButton';
@@ -60,11 +61,48 @@ export function SchedulerView({ config, onChangeConfig, onNavigate, onOpenOvervi
     onChangeConfig({ hcSlots: next, presetId: 'custom' });
   };
 
+  const activeTempoRates = useMemo(() => getActiveTempoRates(config), [config]);
+  const activeHcPrice = config.tariffMode === 'tempo' ? activeTempoRates.priceHc : config.priceHc;
+  const activeHpPrice = config.tariffMode === 'tempo' ? activeTempoRates.priceHp : config.priceHp;
+
+  const updateActiveRate = (kind: 'hc' | 'hp', value: number) => {
+    const clean = Math.max(0, value);
+    if (config.tariffMode !== 'tempo') {
+      onChangeConfig(kind === 'hc' ? { priceHc: clean } : { priceHp: clean });
+      return;
+    }
+    const patch: Partial<DazeIntegrationConfig> =
+      kind === 'hc' ? { priceHc: clean } : { priceHp: clean };
+    if (config.tempoDefaultColor === 'red') {
+      if (kind === 'hc') patch.tempoRedHc = clean;
+      else patch.tempoRedHp = clean;
+    } else if (config.tempoDefaultColor === 'white') {
+      if (kind === 'hc') patch.tempoWhiteHc = clean;
+      else patch.tempoWhiteHp = clean;
+    } else {
+      if (kind === 'hc') patch.tempoBlueHc = clean;
+      else patch.tempoBlueHp = clean;
+    }
+    onChangeConfig(patch);
+  };
+
   const applyPreset = (presetId: string) => {
     const preset = TARIFF_PRESETS.find((p) => p.id === presetId);
     if (!preset) return;
+    if (preset.id === 'edf_tempo') {
+      const rates = getActiveTempoRates({ ...config, tariffMode: 'tempo' });
+      onChangeConfig({
+        presetId: preset.id,
+        tariffMode: 'tempo',
+        hcSlots: [...preset.slots],
+        priceHc: rates.priceHc,
+        priceHp: rates.priceHp,
+      });
+      return;
+    }
     onChangeConfig({
       presetId: preset.id,
+      tariffMode: 'tou',
       hcSlots: [...preset.slots],
       priceHc: preset.priceHc,
       priceHp: preset.priceHp,
@@ -164,6 +202,57 @@ export function SchedulerView({ config, onChangeConfig, onNavigate, onOpenOvervi
           </div>
         </div>
 
+        {/* Tempo live simulation & Red HP safety bar */}
+        {config.tariffMode === 'tempo' && (
+          <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 flex flex-wrap items-center justify-between gap-3 select-text">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-medium text-slate-600">
+                Simulation jour Tempo (cycle 06:00 → 06:00) :
+              </span>
+              {(
+                [
+                  { id: 'blue' as TempoColor, label: 'Jour Bleu', activeCls: 'bg-blue-600 border-blue-600 text-white' },
+                  { id: 'white' as TempoColor, label: 'Jour Blanc', activeCls: 'bg-slate-700 border-slate-700 text-white' },
+                  { id: 'red' as TempoColor, label: 'Jour Rouge', activeCls: 'bg-rose-600 border-rose-600 text-white' },
+                ] as const
+              ).map((item) => {
+                const isSelected = config.tempoDefaultColor === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      const rates = getActiveTempoRates({ ...config, tempoDefaultColor: item.id });
+                      onChangeConfig({
+                        tempoDefaultColor: item.id,
+                        priceHc: rates.priceHc,
+                        priceHp: rates.priceHp,
+                      });
+                    }}
+                    className={`rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                      isSelected
+                        ? item.activeCls
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-800 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={config.tempoAllowRedHp}
+                onChange={(e) => onChangeConfig({ tempoAllowRedHp: e.target.checked })}
+                className="h-4 w-4 rounded border-slate-300 accent-rose-600"
+              />
+              <span>Autoriser HP les jours Rouges</span>
+            </label>
+          </div>
+        )}
+
         {/* Mode segmented buttons */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 select-text">
           {MODE_OPTIONS.map((opt) => {
@@ -196,7 +285,13 @@ export function SchedulerView({ config, onChangeConfig, onNavigate, onOpenOvervi
                 <button
                   key={`tariff-${idx}`}
                   type="button"
-                  title={`${formatSlotTime(idx)}–${formatSlotTime(idx + 1)} : ${isHc ? 'Heures Creuses' : 'Heures Pleines'}`}
+                  title={`${formatSlotTime(idx)}–${formatSlotTime(idx + 1)} : ${
+                    isHc
+                      ? 'Heures Creuses'
+                      : sim.redHpBlocked
+                        ? 'Heures Pleines bloquées (Tempo Rouge)'
+                        : 'Heures Pleines'
+                  }`}
                   onPointerDown={() => {
                     const nextVal = !isHc;
                     setDragValue(nextVal);
@@ -210,7 +305,9 @@ export function SchedulerView({ config, onChangeConfig, onNavigate, onOpenOvervi
                   className={`h-8 rounded-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 ${
                     isHc
                       ? 'bg-teal-600 hover:bg-teal-700'
-                      : 'bg-slate-200 hover:bg-slate-300'
+                      : sim.redHpBlocked
+                        ? 'bg-rose-200 hover:bg-rose-300'
+                        : 'bg-slate-200 hover:bg-slate-300'
                   }`}
                 />
               ))}
@@ -230,6 +327,9 @@ export function SchedulerView({ config, onChangeConfig, onNavigate, onOpenOvervi
                 } else if (slot.charging) {
                   bg = 'bg-teal-800';
                   title = `${slot.timeLabel} : charge HC (${slot.amps} A · ${slot.energyKwh.toFixed(2)} kWh)`;
+                } else if (slot.inWindow && !slot.isHc && sim.redHpBlocked) {
+                  bg = 'bg-rose-100';
+                  title = `${slot.timeLabel} : HP bloquée (sécurité Tempo Rouge)`;
                 } else if (slot.inWindow) {
                   bg = 'bg-slate-200/80';
                   title = `${slot.timeLabel} : branché en attente (0 A)`;
@@ -274,6 +374,12 @@ export function SchedulerView({ config, onChangeConfig, onNavigate, onOpenOvervi
               <span className="h-2.5 w-2.5 rounded-xs bg-amber-500" aria-hidden="true" />
               Secours HP ({sim.hpEnergyKwh.toFixed(1)} kWh)
             </span>
+            {sim.redHpBlocked && (
+              <span className="inline-flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-xs bg-rose-200" aria-hidden="true" />
+                HP Rouge bloquées
+              </span>
+            )}
             <span className="inline-flex items-center gap-2">
               <span className="h-2.5 w-2.5 rounded-xs bg-slate-200" aria-hidden="true" />
               Attente / HP
@@ -282,14 +388,26 @@ export function SchedulerView({ config, onChangeConfig, onNavigate, onOpenOvervi
 
           <div
             className={`font-medium ${
-              sim.shortfallKwh >= 0.05 ? 'text-amber-800' : 'text-teal-800'
+              config.defaultMode === 'paused'
+                ? 'text-slate-600'
+                : sim.shortfallKwh >= 0.05
+                  ? sim.redHpBlocked
+                    ? 'text-rose-700'
+                    : 'text-amber-800'
+                  : 'text-teal-800'
             }`}
           >
-            {sim.shortfallKwh >= 0.05
-              ? `Manque ${sim.shortfallKwh.toFixed(1)} kWh avant ${config.departureTime} (passer en « HC + départ assuré »)`
-              : sim.firstChargeSlot
-                ? `Cible atteinte · Charge de ${sim.firstChargeSlot} à ${sim.lastChargeSlot}`
-                : 'Aucune charge nécessaire pour cet écart de SoC'}
+            {config.defaultMode === 'paused'
+              ? 'Mode Arrêt (0 A) · Estimation KPI basée sur vos plages HC'
+              : sim.shortfallKwh >= 0.05
+                ? sim.redHpBlocked
+                  ? `Manque ${sim.shortfallKwh.toFixed(1)} kWh avant ${config.departureTime} (HP Rouge bloquées · autoriser si besoin)`
+                  : `Manque ${sim.shortfallKwh.toFixed(1)} kWh avant ${config.departureTime} (passer en « HC + départ assuré »)`
+                : sim.firstChargeSlot
+                  ? sim.redHpBlocked
+                    ? `Cible atteinte · Charge de ${sim.firstChargeSlot} à ${sim.lastChargeSlot} · HP bloquées (Tempo Rouge)`
+                    : `Cible atteinte · Charge de ${sim.firstChargeSlot} à ${sim.lastChargeSlot}`
+                  : 'Aucune charge nécessaire pour cet écart de SoC'}
           </div>
         </div>
       </section>
@@ -427,10 +545,8 @@ export function SchedulerView({ config, onChangeConfig, onNavigate, onOpenOvervi
                   type="number"
                   step={0.001}
                   min={0}
-                  value={config.priceHc}
-                  onChange={(e) =>
-                    onChangeConfig({ priceHc: Math.max(0, Number.parseFloat(e.target.value) || 0) })
-                  }
+                  value={activeHcPrice}
+                  onChange={(e) => updateActiveRate('hc', Number.parseFloat(e.target.value) || 0)}
                   className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-mono tabular-nums text-slate-900 focus:border-teal-600 focus:outline-none"
                 />
               </label>
@@ -441,10 +557,8 @@ export function SchedulerView({ config, onChangeConfig, onNavigate, onOpenOvervi
                   type="number"
                   step={0.001}
                   min={0}
-                  value={config.priceHp}
-                  onChange={(e) =>
-                    onChangeConfig({ priceHp: Math.max(0, Number.parseFloat(e.target.value) || 0) })
-                  }
+                  value={activeHpPrice}
+                  onChange={(e) => updateActiveRate('hp', Number.parseFloat(e.target.value) || 0)}
                   className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-mono tabular-nums text-slate-900 focus:border-teal-600 focus:outline-none"
                 />
               </label>
@@ -593,10 +707,10 @@ export function SchedulerView({ config, onChangeConfig, onNavigate, onOpenOvervi
 
         {config.tariffMode === 'tempo' && (
           <div className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <label className="block space-y-1">
                 <span className="text-xs font-medium text-slate-600">
-                  Entité couleur Tempo du jour (ex. RTE Tempo)
+                  Entité couleur Tempo du jour (RTE)
                 </span>
                 <input
                   type="text"
@@ -608,12 +722,31 @@ export function SchedulerView({ config, onChangeConfig, onNavigate, onOpenOvervi
               </label>
 
               <label className="block space-y-1">
+                <span className="text-xs font-medium text-slate-600">
+                  Entité couleur Tempo demain (optionnelle)
+                </span>
+                <input
+                  type="text"
+                  value={config.tempoTomorrowColorEntity}
+                  onChange={(e) => onChangeConfig({ tempoTomorrowColorEntity: e.target.value })}
+                  placeholder="sensor.rte_tempo_prochaine_couleur"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-mono text-slate-900 focus:border-teal-600 focus:outline-none"
+                />
+              </label>
+
+              <label className="block space-y-1">
                 <span className="text-xs font-medium text-slate-600">Couleur par défaut (repli)</span>
                 <select
                   value={config.tempoDefaultColor}
-                  onChange={(e) =>
-                    onChangeConfig({ tempoDefaultColor: e.target.value as TempoColor })
-                  }
+                  onChange={(e) => {
+                    const col = e.target.value as TempoColor;
+                    const rates = getActiveTempoRates({ ...config, tempoDefaultColor: col });
+                    onChangeConfig({
+                      tempoDefaultColor: col,
+                      priceHc: rates.priceHc,
+                      priceHp: rates.priceHp,
+                    });
+                  }}
                   className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-teal-600 focus:outline-none"
                 >
                   <option value="blue">Bleu</option>
@@ -622,6 +755,16 @@ export function SchedulerView({ config, onChangeConfig, onNavigate, onOpenOvervi
                 </select>
               </label>
             </div>
+
+            <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={config.tempoAllowRedHp}
+                onChange={(e) => onChangeConfig({ tempoAllowRedHp: e.target.checked })}
+                className="h-4 w-4 rounded border-slate-300 accent-rose-600"
+              />
+              <span>Autoriser la charge en Heures Pleines les jours Rouges (dérogation au blocage par défaut)</span>
+            </label>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
               {(
