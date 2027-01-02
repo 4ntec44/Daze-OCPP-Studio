@@ -476,11 +476,14 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             elif tx_id and not self._session_tx_id:
                 self._session_tx_id = tx_id
                 state_dirty = True
-        elif not status_unknown and not plugged:
-            if self._session_start_kwh is not None or self._session_tx_id is not None:
-                self._session_start_kwh = None
-                self._session_tx_id = None
-                state_dirty = True
+        elif (
+            not status_unknown
+            and not plugged
+            and (self._session_start_kwh is not None or self._session_tx_id is not None)
+        ):
+            self._session_start_kwh = None
+            self._session_tx_id = None
+            state_dirty = True
         if state_dirty:
             await self.async_save_state()
 
