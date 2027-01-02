@@ -93,6 +93,8 @@ from .const import (
     OCPP_DOMAIN,
     OCPP_PLUGGED_STATUSES,
     OCPP_STATUS_CHARGING,
+    OCPP_STATUS_FINISHING,
+    OCPP_STATUS_PREPARING,
     STRATEGY_CHARGE_CONTROL,
     STRATEGY_HYBRID,
     STRATEGY_SMART_PROFILE,
@@ -205,11 +207,15 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
 
         # Suivi de session et anti-spam OCPP
+        self.mode_before_pause: str | None = None
         self._session_start_kwh: float | None = None
+        self._session_tx_id: str | None = None
         self._last_sent_amps: float | None = None
         self._last_sent_enabled: bool | None = None
         self._last_command_ts: datetime | None = None
         self._unsub_callbacks: list[Any] = []
+        self._state_unsub: Any | None = None
+        self._watched_entities: tuple[str, ...] = ()
 
         # Entités découvertes dans lbbrhzn/ocpp
         self.entities: dict[str, str | None] = {}
@@ -265,7 +271,7 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         _LOGGER.debug("Entités OCPP associées à %s : %s", self.cpid, self.entities)
 
     async def async_load_state(self) -> None:
-        """Restaure les états persistés (interrupteurs et mode) lors d'un reboot ou mise à jour."""
+        """Restaure les états persistés (interrupteurs, mode et session active) lors d'un reboot."""
         saved = await self._state_store.async_load()
         if not isinstance(saved, dict):
             return
@@ -284,37 +290,57 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if saved.get("mode") in (MODE_HC_ONLY, MODE_HC_DEADLINE, MODE_IMMEDIATE, MODE_PAUSED):
             self.mode = str(saved["mode"])
             self.persisted_keys.add("mode")
+        if saved.get("mode_before_pause") in (MODE_HC_ONLY, MODE_HC_DEADLINE, MODE_IMMEDIATE):
+            self.mode_before_pause = str(saved["mode_before_pause"])
+        if isinstance(saved.get("session_start_kwh"), (int, float)):
+            self._session_start_kwh = float(saved["session_start_kwh"])
+        if isinstance(saved.get("session_tx_id"), str) and saved["session_tx_id"].strip():
+            self._session_tx_id = saved["session_tx_id"].strip()
 
     async def async_save_state(self) -> None:
-        """Sauvegarde les interrupteurs et le mode sans recharger l'intégration."""
+        """Sauvegarde les interrupteurs, le mode et l'index de session sans recharger l'intégration."""
         payload = {
             "enabled": bool(self.enabled),
             "force_boost": bool(self.force_boost),
             "allow_hp_fallback": bool(self.allow_hp_fallback),
             "tempo_allow_red_hp": bool(self.tempo_allow_red_hp),
             "mode": str(self.mode),
+            "mode_before_pause": self.mode_before_pause,
+            "session_start_kwh": self._session_start_kwh,
+            "session_tx_id": self._session_tx_id,
         }
-        self.persisted_keys.update(payload.keys())
+        self.persisted_keys.update({"enabled", "force_boost", "allow_hp_fallback", "tempo_allow_red_hp", "mode"})
         await self._state_store.async_save(payload)
+
+    def _sync_watched_entities(self) -> None:
+        """Met à jour les abonnements d'état si de nouvelles entités OCPP apparaissent après boot."""
+        watched = tuple(
+            eid
+            for eid in (
+                self.entities.get("status"),
+                self.entities.get("transaction_id"),
+                self.external_tariff_entity or None,
+                self.tempo_color_entity or None,
+                self.tempo_tomorrow_color_entity or None,
+            )
+            if eid
+        )
+        if watched == self._watched_entities:
+            return
+        if self._state_unsub is not None:
+            self._state_unsub()
+            self._state_unsub = None
+        self._watched_entities = watched
+        if watched:
+            self._state_unsub = async_track_state_change_event(
+                self.hass, list(watched), self._handle_watched_state_change
+            )
 
     async def async_setup(self) -> None:
         """S'abonner aux changements d'état de la borne et aux entités tarifaires/Tempo."""
         await self.async_load_state()
         self.discover_ocpp_entities()
-        watched = [eid for eid in (
-            self.entities.get("status"),
-            self.entities.get("transaction_id"),
-            self.external_tariff_entity or None,
-            self.tempo_color_entity or None,
-            self.tempo_tomorrow_color_entity or None,
-        ) if eid]
-
-        if watched:
-            self._unsub_callbacks.append(
-                async_track_state_change_event(
-                    self.hass, watched, self._handle_watched_state_change
-                )
-            )
+        self._sync_watched_entities()
 
         self._unsub_callbacks.append(
             async_track_time_interval(
@@ -326,6 +352,9 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def async_shutdown(self) -> None:
         """Nettoyer les listeners à la désactivation."""
+        if self._state_unsub is not None:
+            self._state_unsub()
+            self._state_unsub = None
         for unsub in self._unsub_callbacks:
             unsub()
         self._unsub_callbacks.clear()
@@ -418,17 +447,42 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Calculer l'état exposé par les entités capteurs de l'intégration."""
         now_dt = dt_util.now()
         self.discover_ocpp_entities()
+        self._sync_watched_entities()
 
-        status = self._get_state_str("status") or "Inconnu"
-        plugged = status in OCPP_PLUGGED_STATUSES
+        raw_status = self._get_state_str("status")
+        status_unknown = raw_status is None
+        status = raw_status or "Inconnu"
+        plugged = (status in OCPP_PLUGGED_STATUSES) or (
+            self.force_boost and status == OCPP_STATUS_FINISHING
+        )
         energy_total = self._get_float_state("energy")
         power_raw = self._get_float_state("power") or 0.0
+        tx_id = self._get_state_str("transaction_id")
 
-        # Gestion du compteur d'énergie par session
-        if plugged and energy_total is not None and self._session_start_kwh is None:
-            self._session_start_kwh = energy_total
-        elif not plugged:
-            self._session_start_kwh = None
+        # Gestion persistante du compteur d'énergie par session (survit au reboot HA)
+        state_dirty = False
+        if plugged and energy_total is not None:
+            new_tx = bool(
+                tx_id
+                and self._session_tx_id
+                and tx_id != self._session_tx_id
+                and tx_id.isdigit()
+                and int(tx_id) > 0
+            )
+            if self._session_start_kwh is None or new_tx:
+                self._session_start_kwh = energy_total
+                self._session_tx_id = tx_id
+                state_dirty = True
+            elif tx_id and not self._session_tx_id:
+                self._session_tx_id = tx_id
+                state_dirty = True
+        elif not status_unknown and not plugged:
+            if self._session_start_kwh is not None or self._session_tx_id is not None:
+                self._session_start_kwh = None
+                self._session_tx_id = None
+                state_dirty = True
+        if state_dirty:
+            await self.async_save_state()
 
         session_kwh = 0.0
         if energy_total is not None and self._session_start_kwh is not None:
@@ -463,8 +517,13 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         target_amps = 0.0
         planner_state = "En attente véhicule"
 
-        if not self.enabled or self.mode == MODE_PAUSED:
+        if not self.enabled:
             planner_state = "Suspendu (planificateur)"
+        elif self.mode == MODE_PAUSED and not self.force_boost:
+            planner_state = "Suspendu (mode Arrêt)"
+        elif status_unknown:
+            should_charge = False
+            planner_state = "Initialisation OCPP"
         elif not plugged:
             planner_state = "Véhicule débranché"
         elif red_hp_blocked:
@@ -485,9 +544,6 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             should_charge = True
             target_amps = self.hp_fallback_amps
             planner_state = "Secours HP (départ imminent)"
-        elif self.mode == MODE_HC_ONLY:
-            should_charge = False
-            planner_state = "En attente Heures Creuses"
         else:
             should_charge = False
             planner_state = "En attente Heures Creuses"
@@ -503,9 +559,23 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 session_kwh * max(0.0, tariff.hp_price - tariff.hc_price), 2
             )
 
+        # Estimation durée restante/totale et coût estimé pour l'aperçu du tableau de bord
+        nom_amps = target_amps if should_charge else self.hc_amps
+        nom_kw = (float(nom_amps) * float(self.voltage) * float(self.phases)) / 1000.0
+        planned_kwh = remaining_kwh if remaining_kwh > 0 else session_kwh
+        est_duration_min = (
+            round((planned_kwh / nom_kw) * 60)
+            if nom_kw > 0 and planned_kwh > 0
+            else 0
+        )
+        est_cost = round(
+            (session_kwh if session_kwh > 0 else planned_kwh) * float(tariff.price), 2
+        )
+
         return {
             "cpid": self.cpid,
             "ocpp_status": status,
+            "status_unknown": status_unknown,
             "plugged": plugged,
             "charging": status == OCPP_STATUS_CHARGING,
             "in_hc": in_hc,
@@ -517,7 +587,9 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "remaining_kwh": remaining_kwh,
             "next_hc_start": self._next_hc_start_iso(now_dt),
             "estimated_savings_eur": est_savings,
-            "transaction_id": self._get_state_str("transaction_id"),
+            "estimated_duration_min": est_duration_min,
+            "estimated_cost": est_cost,
+            "transaction_id": tx_id,
             "deadline_hp_active": deadline_hp,
             "tariff_price": tariff.price,
             "tariff_hc_price": tariff.hc_price,
@@ -535,12 +607,17 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         data = await self._async_update_data()
         self.async_set_updated_data(data)
 
+        # Au démarrage HA, ne jamais couper une session en cours tant que l'entité OCPP est indisponible
+        if data.get("status_unknown"):
+            return
+
         now_dt = dt_util.now()
         plugged: bool = bool(data["plugged"])
         charging: bool = bool(data["charging"])
         should_charge: bool = bool(data["should_charge"])
         target_amps: float = data["target_amps"]
         tx_id: str | None = data["transaction_id"]
+        raw_status: str = str(data.get("ocpp_status") or "")
 
         # Ne pas envoyer de profil OCPP si aucun véhicule n'est branché
         if not plugged:
@@ -571,7 +648,9 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     return
 
         try:
-            await self._async_apply_ocpp_command(should_charge, target_amps, tx_id, charging)
+            await self._async_apply_ocpp_command(
+                should_charge, target_amps, tx_id, charging, raw_status=raw_status
+            )
         except HomeAssistantError as err:
             _LOGGER.warning("Échec commande OCPP pour %s : %s", self.cpid, err)
         self._last_sent_enabled = should_charge
@@ -584,6 +663,7 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         target_amps: float,
         tx_id: str | None,
         charging: bool = False,
+        raw_status: str = "",
     ) -> None:
         """Traduit la décision en appels de services compatibles lbbrhzn/ocpp."""
         charge_switch = self.entities.get("charge_control")
@@ -608,16 +688,23 @@ class DazeHcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         # Stratégie 2 & 3 : Smart Charging via ocpp.set_charge_rate (évite d'user la flash)
         if should_charge:
-            if self.control_strategy == STRATEGY_HYBRID and charge_switch:
+            await self._async_send_limit_amps(target_amps, tx_id, charging=charging)
+            if charge_switch and (
+                self.control_strategy == STRATEGY_HYBRID
+                or (self.force_boost and not charging)
+            ):
                 sw_state = self.hass.states.get(charge_switch)
-                if sw_state and sw_state.state != "on":
+                needs_remote_start = (not charging) and raw_status in (
+                    OCPP_STATUS_PREPARING,
+                    OCPP_STATUS_FINISHING,
+                )
+                if sw_state is not None and (sw_state.state != "on" or needs_remote_start):
                     try:
                         await self.hass.services.async_call(
                             "switch", "turn_on", {"entity_id": charge_switch}, blocking=True
                         )
                     except HomeAssistantError as err:
                         _LOGGER.warning("Démarrage switch %s refusé : %s", charge_switch, err)
-            await self._async_send_limit_amps(target_amps, tx_id, charging=charging)
             return
 
         # Mise en pause / arrêt (should_charge=False)

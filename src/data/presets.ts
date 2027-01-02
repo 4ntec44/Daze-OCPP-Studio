@@ -132,7 +132,7 @@ export const DEFAULT_CONFIG: DazeIntegrationConfig = {
   targetSoc: 80,
   departureTime: '07:30',
   plugInTime: '19:00',
-  chargingEfficiency: 0.9,
+  chargingEfficiency: 1.0,
   defaultMode: 'hc_deadline',
 };
 

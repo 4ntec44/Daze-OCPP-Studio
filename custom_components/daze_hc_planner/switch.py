@@ -10,7 +10,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN
+from .const import DOMAIN, MODE_HC_DEADLINE, MODE_PAUSED
 from .coordinator import DazeHcCoordinator
 
 
@@ -67,6 +67,12 @@ class _BaseDazeSwitch(CoordinatorEntity[DazeHcCoordinator], SwitchEntity, Restor
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         setattr(self.coordinator, self._coord_attr, True)
+        if self._coord_attr == "force_boost":
+            self.coordinator.enabled = True
+            if self.coordinator.mode == MODE_PAUSED:
+                self.coordinator.mode = (
+                    self.coordinator.mode_before_pause or MODE_HC_DEADLINE
+                )
         await self.coordinator.async_save_state()
         await self.coordinator.async_evaluate_and_apply(force=True)
 

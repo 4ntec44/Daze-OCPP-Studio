@@ -1,0 +1,236 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Daze OCPP Studio konfigurieren",
+        "description": "Verknüpfen Sie diesen Planer mit Ihrer Daze Home Wallbox über die Integration lbbrhzn/ocpp.",
+        "data": {
+          "cpid": "ChargePointID (cpid in lbbrhzn/ocpp)",
+          "connector_id": "Anschlussnummer (Standard: 1)",
+          "control_strategy": "OCPP-Steuerungsstrategie",
+          "phases": "Anzahl der Phasen (1 oder 3)",
+          "voltage": "Netzspannung (V)",
+          "min_amps": "Minimaler Ladestrom (A)",
+          "max_amps": "Maximaler Ladestrom (A)",
+          "hc_amps": "Ladestrom Niedertarif (A)",
+          "hp_fallback_amps": "Notstrom Hochtarif (A)",
+          "target_energy_kwh": "Zielenergie pro Sitzung (kWh)",
+          "price_hc": "Niedertarifpreis",
+          "price_hp": "Hochtarifpreis",
+          "external_tariff_entity": "Externe Tarif-Sensor-Entität (optional)",
+          "use_tx_default_profile": "TxDefaultProfile verwenden (conn_id=0)",
+          "clear_profile_on_stop": "OCPP-Profile beim Stopp löschen"
+        }
+      },
+      "dashboard": {
+        "title": "Seitenleiste & Lovelace-Karte",
+        "description": "Passen Sie Titel, Sprache, Design und sichtbare Module in Home Assistant an.",
+        "data": {
+          "enable_sidebar_panel": "Seitenleisten-Panel aktivieren",
+          "panel_title": "Panel-Titel",
+          "dashboard_theme": "Design",
+          "dashboard_language": "Sprache",
+          "card_compact": "Kompakte Lovelace-Karte",
+          "show_chart": "Leistungskurve (30 Min.) anzeigen",
+          "show_phases": "Phasen L1 / L2 / L3 anzeigen",
+          "show_history": "Verlaufs-Tab anzeigen",
+          "show_session_stats": "Sitzungsstatistiken anzeigen",
+          "show_diagnostics": "Diagnose-Tab anzeigen"
+        },
+        "data_description": {
+          "enable_sidebar_panel": "Zeigt das 4-Tab-Dashboard im Seitenmenü von Home Assistant an.",
+          "panel_title": "Titel in der Seitenleiste und auf der Lovelace-Karte.",
+          "dashboard_theme": "Hell, Dunkel oder automatisch nach Home Assistant.",
+          "dashboard_language": "Anzeigesprache des Panels und der Lovelace-Karte.",
+          "card_compact": "Blendet die Aktionsschaltflächen auf der Vorderseite aus.",
+          "show_chart": "Zeigt den Echtzeit-Leistungsverlauf in der Übersicht an.",
+          "show_phases": "Zeigt Stromstärke und Spannung je Phase an.",
+          "show_history": "Aktiviert den Recorder-Verlauf (7 / 30 / 90 Tage).",
+          "show_session_stats": "Zeigt Energie, Dauer und geschätzte Kosten an.",
+          "show_diagnostics": "Zeigt beobachtete lbbrhzn/ocpp-Entitäten und Steuerparameter."
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Diese Daze-Wallbox ist bereits konfiguriert."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Integration & Dashboard-Einstellungen",
+        "description": "Wählen Sie zwischen Festtarif, HT/NT, EDF Tempo oder einem externen Sensor.",
+        "data": {
+          "tariff_mode": "Tarifquelle",
+          "enable_sidebar_panel": "Seitenleisten-Panel aktivieren",
+          "panel_title": "Panel-Titel",
+          "dashboard_theme": "Design",
+          "dashboard_language": "Sprache",
+          "card_compact": "Kompakte Lovelace-Karte",
+          "show_chart": "Leistungskurve (30 Min.) anzeigen",
+          "show_phases": "Phasen L1 / L2 / L3 anzeigen",
+          "show_history": "Verlaufs-Tab anzeigen",
+          "show_session_stats": "Sitzungsstatistiken anzeigen",
+          "show_diagnostics": "Diagnose-Tab anzeigen",
+          "control_strategy": "OCPP-Steuerungsstrategie",
+          "hc_amps": "Ladestrom Niedertarif (A)",
+          "hp_fallback_amps": "Notstrom Hochtarif (A)",
+          "use_tx_default_profile": "TxDefaultProfile verwenden (conn_id=0)",
+          "clear_profile_on_stop": "OCPP-Profil beim Stopp löschen"
+        },
+        "data_description": {
+          "tariff_mode": "Wählen Sie zwischen Festtarif, HT/NT, EDF Tempo oder einem externen Sensor.",
+          "enable_sidebar_panel": "Zeigt das 4-Tab-Dashboard im Seitenmenü von Home Assistant an.",
+          "panel_title": "Titel in der Seitenleiste und auf der Lovelace-Karte.",
+          "dashboard_theme": "Hell, Dunkel oder automatisch nach Home Assistant.",
+          "dashboard_language": "Anzeigesprache des Panels und der Lovelace-Karte.",
+          "card_compact": "Blendet die Aktionsschaltflächen auf der Vorderseite aus.",
+          "show_chart": "Zeigt den Echtzeit-Leistungsverlauf in der Übersicht an.",
+          "show_phases": "Zeigt Stromstärke und Spannung je Phase an.",
+          "show_history": "Aktiviert den Recorder-Verlauf (7 / 30 / 90 Tage).",
+          "show_session_stats": "Zeigt Energie, Dauer und geschätzte Kosten an.",
+          "show_diagnostics": "Zeigt beobachtete lbbrhzn/ocpp-Entitäten und Steuerparameter.",
+          "control_strategy": "Empfohlen: Hybrid (TxProfile + switch.charge_control).",
+          "hc_amps": "Maximaler Sollstrom während der Niedertarifzeiten.",
+          "hp_fallback_amps": "Sollstrom für die Auffüllung vor der Abfahrt im Hochtarif.",
+          "use_tx_default_profile": "Hinterlegt einen täglichen Zeitplan direkt in der Wallbox.",
+          "clear_profile_on_stop": "Sendet ocpp.clear_profile beim Stoppen oder Abstecken."
+        }
+      },
+      "tariff_fixed": {
+        "title": "Festtarif",
+        "description": "Wählen Sie Währung und Einheitspreis pro kWh.",
+        "data": {
+          "currency": "Währung",
+          "price_fixed": "Einheitspreis pro kWh"
+        },
+        "data_description": {
+          "currency": "Währung für alle angezeigten Tarife und Kosten.",
+          "price_fixed": "Fester Brutto-Strompreis pro kWh."
+        }
+      },
+      "tariff_tou": {
+        "title": "HT / NT (Zeitvariabel)",
+        "description": "Geben Sie Ihre HT/NT-Tarife pro kWh ein.",
+        "data": {
+          "currency": "Währung",
+          "price_hp": "Hochtarif (HT)",
+          "price_hc": "Niedertarif (NT)"
+        },
+        "data_description": {
+          "currency": "Währung für alle angezeigten Tarife und Kosten.",
+          "price_hp": "Bruttopreis pro kWh im Hochtarif.",
+          "price_hc": "Bruttopreis pro kWh im Niedertarif."
+        }
+      },
+      "tariff_tempo": {
+        "title": "EDF Tempo (Blau / Weiß / Rot)",
+        "description": "Konfigurieren Sie die Tempo-Entitäten (06:00 → 06:00) und die 6 Tarife.",
+        "data": {
+          "currency": "Währung",
+          "tempo_color_entity": "EDF-Tempo-Farbentität (optional)",
+          "tempo_tomorrow_color_entity": "EDF-Tempo-Entität morgen (optional)",
+          "tempo_default_color": "Standard-Tempo-Farbe",
+          "tempo_blue_hp": "Blau HT",
+          "tempo_blue_hc": "Blau NT",
+          "tempo_white_hp": "Weiß HT",
+          "tempo_white_hc": "Weiß NT",
+          "tempo_red_hp": "Rot HT",
+          "tempo_red_hc": "Rot NT"
+        },
+        "data_description": {
+          "currency": "Währung für alle angezeigten Tarife und Kosten.",
+          "tempo_color_entity": "Z. B. sensor.rte_tempo_couleur_actuelle.",
+          "tempo_tomorrow_color_entity": "Z. B. sensor.rte_tempo_couleur_lendemain.",
+          "tempo_default_color": "Wird verwendet, wenn keine Tempo-Entität verfügbar ist."
+        }
+      },
+      "tariff_external": {
+        "title": "Externe Tarif-Entität",
+        "description": "Steuert die Niedertarifzeit über eine externe Home-Assistant-Entität.",
+        "data": {
+          "currency": "Währung",
+          "external_tariff_entity": "Externe Tarif-Sensor-Entität",
+          "price_hp": "Hochtarif (HT)",
+          "price_hc": "Niedertarif (NT)"
+        },
+        "data_description": {
+          "currency": "Währung für alle angezeigten Tarife und Kosten.",
+          "external_tariff_entity": "Z. B. binary_sensor.off_peak_tariff.",
+          "price_hp": "Bruttopreis pro kWh im Hochtarif.",
+          "price_hc": "Bruttopreis pro kWh im Niedertarif."
+        }
+      }
+    },
+    "error": {
+      "invalid_time_range": "Start- und Endzeit dürfen nicht identisch sein."
+    }
+  },
+  "selector": {
+    "currency": {
+      "options": {
+        "eur": "EUR (€) — Euro",
+        "gbp": "GBP (£) — Britisches Pfund",
+        "usd": "USD ($) — US-Dollar",
+        "jpy": "JPY (¥) — Japanischer Yen",
+        "cny": "CNY (¥) — Chinesischer Yuan",
+        "brl": "BRL (R$) — Brasilianischer Real",
+        "chf": "CHF — Schweizer Franken"
+      }
+    },
+    "tariff_mode": {
+      "options": {
+        "fixed": "Festtarif",
+        "tou": "HT / NT (Zeitvariabel)",
+        "tempo": "EDF Tempo (Blau / Weiß / Rot)",
+        "external": "Externe Tarif-Entität"
+      }
+    },
+    "tempo_color": {
+      "options": {
+        "blue": "Blau",
+        "white": "Weiß",
+        "red": "Rot"
+      }
+    },
+    "dashboard_theme": {
+      "options": {
+        "auto": "Automatisch (Home Assistant)",
+        "light": "Hell",
+        "dark": "Dunkel"
+      }
+    },
+    "dashboard_language": {
+      "options": {
+        "auto": "Automatisch (Home Assistant)",
+        "fr": "Français",
+        "en": "English",
+        "de": "Deutsch",
+        "es": "Español",
+        "it": "Italiano",
+        "pt": "Português",
+        "ja": "日本語",
+        "zh": "简体中文",
+        "da": "Dansk",
+        "nl": "Nederlands",
+        "fi": "Suomi",
+        "sv": "Svenska",
+        "el": "Ελληνικά",
+        "tr": "Türkçe",
+        "ar": "العربية"
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "charge_mode": {
+        "state": {
+          "hc_only": "Nur Niedertarif",
+          "hc_deadline": "NT + Abfahrtsgarantie",
+          "immediate": "Sofort",
+          "paused": "Pausiert"
+        }
+      }
+    }
+  }
+}

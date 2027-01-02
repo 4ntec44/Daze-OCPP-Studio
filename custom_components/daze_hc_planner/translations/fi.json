@@ -1,0 +1,236 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Määritä Daze OCPP Studio",
+        "description": "Yhdistä tämä ajastin Daze Home -laturiisi lbbrhzn/ocpp-integraation kautta.",
+        "data": {
+          "cpid": "ChargePointID (cpid lbbrhzn/ocpp:ssä)",
+          "connector_id": "Liittimen numero (oletus: 1)",
+          "control_strategy": "OCPP-ohjausstrategia",
+          "phases": "Vaiheiden määrä (1 tai 3)",
+          "voltage": "Verkkojännite (V)",
+          "min_amps": "Laturin minimivirta (A)",
+          "max_amps": "Laturin maksimivirta (A)",
+          "hc_amps": "Edullisen jakson virta (A)",
+          "hp_fallback_amps": "Huipputunnin varavirta (A)",
+          "target_energy_kwh": "Tavoite-energia per istunto (kWh)",
+          "price_hc": "Edullisen jakson hinta",
+          "price_hp": "Huipputunnin hinta",
+          "external_tariff_entity": "Ulkoinen tariffianturi (valinnainen)",
+          "use_tx_default_profile": "Käytä TxDefaultProfilea (conn_id=0)",
+          "clear_profile_on_stop": "Tyhjennä OCPP-profiilit pysäytyksessä"
+        }
+      },
+      "dashboard": {
+        "title": "Sivupaneeli & Lovelace-kortti",
+        "description": "Mukauta otsikkoa, kieltä, teemaa ja näkyviä moduuleja.",
+        "data": {
+          "enable_sidebar_panel": "Ota sivupaneeli käyttöön",
+          "panel_title": "Paneelin otsikko",
+          "dashboard_theme": "Teema",
+          "dashboard_language": "Kieli",
+          "card_compact": "Tiivis Lovelace-kortti",
+          "show_chart": "Näytä tehokäyrä (30 min)",
+          "show_phases": "Näytä vaiheet L1 / L2 / L3",
+          "show_history": "Näytä historia-välilehti",
+          "show_session_stats": "Näytä istuntotilastot",
+          "show_diagnostics": "Näytä diagnostiikka-välilehti"
+        },
+        "data_description": {
+          "enable_sidebar_panel": "Näyttää 4 välilehden paneelin sivupalkissa.",
+          "panel_title": "Sivupalkin ja kortin otsikko.",
+          "dashboard_theme": "Vaalea, tumma tai automaattinen Home Assistantin mukaan.",
+          "dashboard_language": "Paneelin ja Lovelace-kortin kieli.",
+          "card_compact": "Piilottaa toimintopainikkeet etupuolelta.",
+          "show_chart": "Näyttää reaaliaikaisen tehokäyrän yleiskatsauksessa.",
+          "show_phases": "Näyttää virran ja jännitteen vaiheittain.",
+          "show_history": "Ottaa recorder-historian käyttöön (7 / 30 / 90 pv).",
+          "show_session_stats": "Näyttää energian, keston ja arvioidun hinnan.",
+          "show_diagnostics": "Näyttää lbbrhzn/ocpp-entiteetit ja asetukset."
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Tämä Daze-laturi on jo määritetty."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Integraation & paneelin asetukset",
+        "description": "Valitse kiinteä, yö/päivä, EDF Tempo tai ulkoinen anturi.",
+        "data": {
+          "tariff_mode": "Tariffilähde",
+          "enable_sidebar_panel": "Ota sivupaneeli käyttöön",
+          "panel_title": "Paneelin otsikko",
+          "dashboard_theme": "Teema",
+          "dashboard_language": "Kieli",
+          "card_compact": "Tiivis Lovelace-kortti",
+          "show_chart": "Näytä tehokäyrä (30 min)",
+          "show_phases": "Näytä vaiheet L1 / L2 / L3",
+          "show_history": "Näytä historia-välilehti",
+          "show_session_stats": "Näytä istuntotilastot",
+          "show_diagnostics": "Näytä diagnostiikka-välilehti",
+          "control_strategy": "OCPP-ohjausstrategia",
+          "hc_amps": "Edullisen jakson latausvirta (A)",
+          "hp_fallback_amps": "Huipputunnin varavirta (A)",
+          "use_tx_default_profile": "Käytä TxDefaultProfilea (conn_id=0)",
+          "clear_profile_on_stop": "Tyhjennä OCPP-profiili pysäytettäessä"
+        },
+        "data_description": {
+          "tariff_mode": "Valitse kiinteä, yö/päivä, EDF Tempo tai ulkoinen anturi.",
+          "enable_sidebar_panel": "Näyttää 4 välilehden paneelin sivupalkissa.",
+          "panel_title": "Sivupalkin ja kortin otsikko.",
+          "dashboard_theme": "Vaalea, tumma tai automaattinen Home Assistantin mukaan.",
+          "dashboard_language": "Paneelin ja Lovelace-kortin kieli.",
+          "card_compact": "Piilottaa toimintopainikkeet etupuolelta.",
+          "show_chart": "Näyttää reaaliaikaisen tehokäyrän yleiskatsauksessa.",
+          "show_phases": "Näyttää virran ja jännitteen vaiheittain.",
+          "show_history": "Ottaa recorder-historian käyttöön (7 / 30 / 90 pv).",
+          "show_session_stats": "Näyttää energian, keston ja arvioidun hinnan.",
+          "show_diagnostics": "Näyttää lbbrhzn/ocpp-entiteetit ja asetukset.",
+          "control_strategy": "Suositus: Hybridi (TxProfile + switch.charge_control).",
+          "hc_amps": "Enimmäisvirta edullisella jaksolla.",
+          "hp_fallback_amps": "Virta ennen lähtöä tehtävään lisälataukseen.",
+          "use_tx_default_profile": "Tallentaa päivittäisen aikataulun laturiin.",
+          "clear_profile_on_stop": "Lähettää ocpp.clear_profile pysäytettäessä."
+        }
+      },
+      "tariff_fixed": {
+        "title": "Kiinteä tariffi",
+        "description": "Valitse valuutta ja kiinteä kWh-hinta.",
+        "data": {
+          "currency": "Valuutta",
+          "price_fixed": "Kiinteä hinta per kWh"
+        },
+        "data_description": {
+          "currency": "Kaikkien tariffien ja hintojen valuutta.",
+          "price_fixed": "Yksittäinen kiinteä sähkön hinta."
+        }
+      },
+      "tariff_tou": {
+        "title": "Yö / Päivä (TOU)",
+        "description": "Syötä edullisen ja kalliin jakson hinnat per kWh.",
+        "data": {
+          "currency": "Valuutta",
+          "price_hp": "Huipputunnin hinta",
+          "price_hc": "Edullisen jakson hinta"
+        },
+        "data_description": {
+          "currency": "Kaikkien tariffien ja hintojen valuutta.",
+          "price_hp": "Hinta per kWh kalliilla jaksolla.",
+          "price_hc": "Hinta per kWh edullisella jaksolla."
+        }
+      },
+      "tariff_tempo": {
+        "title": "EDF Tempo (Sininen / Valkoinen / Punainen)",
+        "description": "Määritä Tempo-entiteetit (06:00 → 06:00) ja 6 tariffia.",
+        "data": {
+          "currency": "Valuutta",
+          "tempo_color_entity": "EDF Tempo -värientiteetti (valinnainen)",
+          "tempo_tomorrow_color_entity": "EDF Tempo -huominen entiteetti (valinnainen)",
+          "tempo_default_color": "Oletus Tempo-väri",
+          "tempo_blue_hp": "Sininen Huippu",
+          "tempo_blue_hc": "Sininen Edullinen",
+          "tempo_white_hp": "Valkoinen Huippu",
+          "tempo_white_hc": "Valkoinen Edullinen",
+          "tempo_red_hp": "Punainen Huippu",
+          "tempo_red_hc": "Punainen Edullinen"
+        },
+        "data_description": {
+          "currency": "Kaikkien tariffien ja hintojen valuutta.",
+          "tempo_color_entity": "Esim. sensor.rte_tempo_couleur_actuelle.",
+          "tempo_tomorrow_color_entity": "Esim. sensor.rte_tempo_couleur_lendemain.",
+          "tempo_default_color": "Käytetään jos entiteettiä ei ole saatavilla."
+        }
+      },
+      "tariff_external": {
+        "title": "Ulkoinen tariffientiteetti",
+        "description": "Ohjaa edullista jaksoa ulkoisella Home Assistant -entiteetillä.",
+        "data": {
+          "currency": "Valuutta",
+          "external_tariff_entity": "Ulkoinen tariffianturi",
+          "price_hp": "Huipputunnin hinta",
+          "price_hc": "Edullisen jakson hinta"
+        },
+        "data_description": {
+          "currency": "Kaikkien tariffien ja hintojen valuutta.",
+          "external_tariff_entity": "Esim. binary_sensor.edullinen_sahko.",
+          "price_hp": "Hinta per kWh kalliilla jaksolla.",
+          "price_hc": "Hinta per kWh edullisella jaksolla."
+        }
+      }
+    },
+    "error": {
+      "invalid_time_range": "Alku- ja loppuaika eivät voi olla samat."
+    }
+  },
+  "selector": {
+    "currency": {
+      "options": {
+        "eur": "EUR (€) — Euro",
+        "gbp": "GBP (£) — Englannin punta",
+        "usd": "USD ($) — Yhdysvaltain dollari",
+        "jpy": "JPY (¥) — Japanin jeni",
+        "cny": "CNY (¥) — Kiinan juan",
+        "brl": "BRL (R$) — Brasilian real",
+        "chf": "CHF — Sveitsin frangi"
+      }
+    },
+    "tariff_mode": {
+      "options": {
+        "fixed": "Kiinteä tariffi",
+        "tou": "Yö / Päivä (TOU)",
+        "tempo": "EDF Tempo (Sininen / Valkoinen / Punainen)",
+        "external": "Ulkoinen tariffientiteetti"
+      }
+    },
+    "tempo_color": {
+      "options": {
+        "blue": "Sininen",
+        "white": "Valkoinen",
+        "red": "Punainen"
+      }
+    },
+    "dashboard_theme": {
+      "options": {
+        "auto": "Automaattinen (Home Assistant)",
+        "light": "Vaalea",
+        "dark": "Tumma"
+      }
+    },
+    "dashboard_language": {
+      "options": {
+        "auto": "Automaattinen (Home Assistant)",
+        "fr": "Français",
+        "en": "English",
+        "de": "Deutsch",
+        "es": "Español",
+        "it": "Italiano",
+        "pt": "Português",
+        "ja": "日本語",
+        "zh": "简体中文",
+        "da": "Dansk",
+        "nl": "Nederlands",
+        "fi": "Suomi",
+        "sv": "Svenska",
+        "el": "Ελληνικά",
+        "tr": "Türkçe",
+        "ar": "العربية"
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "charge_mode": {
+        "state": {
+          "hc_only": "Vain edullinen jakso",
+          "hc_deadline": "Edullinen + lähtötakuu",
+          "immediate": "Välitön",
+          "paused": "Tauolla"
+        }
+      }
+    }
+  }
+}

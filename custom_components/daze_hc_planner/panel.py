@@ -1,6 +1,7 @@
 """Enregistrement du panneau latéral 4 onglets et de la carte Lovelace custom:daze-hc-planner-card."""
 from __future__ import annotations
 
+import logging
 from datetime import time, timedelta
 from pathlib import Path
 from typing import Any
@@ -10,7 +11,8 @@ from homeassistant.auth.permissions.const import POLICY_CONTROL
 from homeassistant.components import frontend, websocket_api
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.components.panel_custom import async_register_panel
-from homeassistant.core import HomeAssistant
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.core import Event, HomeAssistant
 from homeassistant.exceptions import Unauthorized
 from homeassistant.util import dt as dt_util
 
@@ -32,7 +34,9 @@ from .const import (
     CONF_HC_START_2,
     CONF_HP_FALLBACK_AMPS,
     CONF_PANEL_TITLE,
+    CONF_PHASES,
     CONF_PLUG_IN_TIME,
+    CONF_PRICE_FIXED,
     CONF_PRICE_HC,
     CONF_PRICE_HP,
     CONF_SHOW_CHART,
@@ -50,6 +54,7 @@ from .const import (
     CONF_TEMPO_RED_HP,
     CONF_TEMPO_WHITE_HC,
     CONF_TEMPO_WHITE_HP,
+    CONF_VOLTAGE,
     DEFAULT_TEMPO_BLUE_HC,
     DEFAULT_TEMPO_BLUE_HP,
     DEFAULT_TEMPO_DEFAULT_COLOR,
@@ -58,16 +63,19 @@ from .const import (
     DEFAULT_TEMPO_WHITE_HC,
     DEFAULT_TEMPO_WHITE_HP,
     DOMAIN,
+    MODE_HC_DEADLINE,
     MODE_PAUSED,
     OCPP_STATUS_CHARGING,
 )
 from .tariff import tempo_effective_date
 
+_LOGGER = logging.getLogger(__name__)
+
 STATIC_URL = f"/{DOMAIN}_static"
 PANEL_URL = f"{DOMAIN.replace('_', '-')}"
 PANEL_JS = "daze_hc_planner-panel.js"
 CARD_JS = "daze_hc_planner-card.js"
-ASSET_VERSION = "0.0.7"
+ASSET_VERSION = "0.0.9"
 
 
 def _parse_hhmm(raw: Any) -> time | None:
@@ -122,6 +130,41 @@ def _format_hhmm(val: time | None) -> str:
     return val.strftime("%H:%M") if val is not None else ""
 
 
+async def _async_ensure_lovelace_resource(hass: HomeAssistant, card_url: str) -> bool:
+    """Enregistre ou met à jour la carte Lovelace comme ressource module (mode storage)."""
+    lovelace = hass.data.get("lovelace")
+    if lovelace is None:
+        return False
+    resources = (
+        lovelace.get("resources")
+        if isinstance(lovelace, dict)
+        else getattr(lovelace, "resources", None)
+    )
+    if resources is None or not hasattr(resources, "async_create_item"):
+        return False
+    try:
+        if not getattr(resources, "loaded", True) and hasattr(resources, "async_load"):
+            await resources.async_load()
+        base_url = f"{STATIC_URL}/{CARD_JS}"
+        items = list(resources.async_items()) if hasattr(resources, "async_items") else []
+        for item in items:
+            url = str(item.get("url", ""))
+            if url.split("?", 1)[0] == base_url:
+                if url == card_url:
+                    return True
+                if hasattr(resources, "async_update_item"):
+                    await resources.async_update_item(
+                        item["id"], {"res_type": "module", "url": card_url}
+                    )
+                    return True
+                return False
+        await resources.async_create_item({"res_type": "module", "url": card_url})
+        return True
+    except Exception as err:  # noqa: BLE001
+        _LOGGER.warning("Impossible d'enregistrer la ressource Lovelace %s : %s", card_url, err)
+        return False
+
+
 async def async_register_dashboard(hass: HomeAssistant, panel_title: str, enable_panel: bool) -> None:
     """Enregistre les fichiers JS statiques, la carte Lovelace et le panneau latéral."""
     flags = hass.data.setdefault(DOMAIN, {})
@@ -133,9 +176,23 @@ async def async_register_dashboard(hass: HomeAssistant, panel_title: str, enable
         )
         flags["_static_registered"] = True
 
-    if not flags.get("_card_registered"):
-        frontend.add_extra_js_url(hass, f"{STATIC_URL}/{CARD_JS}?v={ASSET_VERSION}")
-        flags["_card_registered"] = True
+    card_url = f"{STATIC_URL}/{CARD_JS}?v={ASSET_VERSION}"
+    if flags.get("_card_registered_version") != ASSET_VERSION:
+        frontend.add_extra_js_url(hass, card_url)
+        flags["_card_registered_version"] = ASSET_VERSION
+
+    if flags.get("_lovelace_resource_version") != ASSET_VERSION:
+        if await _async_ensure_lovelace_resource(hass, card_url):
+            flags["_lovelace_resource_version"] = ASSET_VERSION
+        elif not hass.is_running and not flags.get("_lovelace_listener_registered"):
+
+            async def _on_ha_started(_event: Event) -> None:
+                flags["_lovelace_listener_registered"] = False
+                if await _async_ensure_lovelace_resource(hass, card_url):
+                    flags["_lovelace_resource_version"] = ASSET_VERSION
+
+            hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, _on_ha_started)
+            flags["_lovelace_listener_registered"] = True
 
     if enable_panel and not flags.get("_panel_registered"):
         await async_register_panel(
@@ -320,6 +377,7 @@ async def ws_get_state(
                 "charging_efficiency": coord.charging_efficiency,
                 "price_hc": coord.price_hc,
                 "price_hp": coord.price_hp,
+                "price_fixed": float(cfg.get(CONF_PRICE_FIXED, 0.2016)),
                 "tariff_mode": str(cfg.get(CONF_TARIFF_MODE, "tou")),
                 "currency": str(cfg.get("currency", "eur")).upper(),
                 "tempo_color_entity": coord.tempo_color_entity,
@@ -447,6 +505,8 @@ async def ws_send_action(
     coord = entry.runtime_data
     act = msg["action"]
     if act in ("start", "resume"):
+        if coord.mode == MODE_PAUSED:
+            coord.mode = coord.mode_before_pause or MODE_HC_DEADLINE
         coord.force_boost = True
         coord.enabled = True
         await coord.async_save_state()
@@ -458,6 +518,8 @@ async def ws_send_action(
         await coord.async_evaluate_and_apply(force=True)
     elif act == "stop":
         coord.force_boost = False
+        if coord.mode != MODE_PAUSED:
+            coord.mode_before_pause = coord.mode
         coord.mode = MODE_PAUSED
         await coord.async_save_state()
         await coord.async_evaluate_and_apply(force=True)
@@ -468,7 +530,17 @@ async def ws_send_action(
     elif act == "apply_daily_schedule":
         await coord.async_push_daily_tx_default_profile()
 
-    connection.send_result(msg["id"], {"ok": True})
+    data = coord.data or {}
+    connection.send_result(
+        msg["id"],
+        {
+            "ok": True,
+            "should_charge": data.get("should_charge"),
+            "planner_state": data.get("planner_state"),
+            "plugged": data.get("plugged"),
+            "red_hp_blocked": data.get("red_hp_blocked"),
+        },
+    )
 
 
 @websocket_api.websocket_command(
@@ -491,6 +563,10 @@ async def ws_send_action(
         vol.Optional("charging_efficiency"): vol.Coerce(float),
         vol.Optional("price_hc"): vol.Coerce(float),
         vol.Optional("price_hp"): vol.Coerce(float),
+        vol.Optional("price_fixed"): vol.Coerce(float),
+        vol.Optional("tariff_mode"): vol.In(["tou", "tempo", "fixed", "external"]),
+        vol.Optional("phases"): vol.In([1, 3]),
+        vol.Optional("voltage"): vol.Coerce(int),
         vol.Optional("enabled"): bool,
         vol.Optional("allow_hp_fallback"): bool,
         vol.Optional("tempo_allow_red_hp"): bool,
@@ -589,6 +665,17 @@ async def ws_update_planner(
     if "price_hp" in msg:
         coord.price_hp = max(0.0, float(msg["price_hp"]))
         new_options[CONF_PRICE_HP] = coord.price_hp
+    if "price_fixed" in msg:
+        new_options[CONF_PRICE_FIXED] = max(0.0, float(msg["price_fixed"]))
+    if "tariff_mode" in msg:
+        new_options[CONF_TARIFF_MODE] = msg["tariff_mode"]
+    if "phases" in msg:
+        coord.phases = 3 if int(msg["phases"]) == 3 else 1
+        new_options[CONF_PHASES] = coord.phases
+    if "voltage" in msg:
+        volt = max(100, min(480, int(msg["voltage"])))
+        coord.voltage = volt
+        new_options[CONF_VOLTAGE] = volt
     if "tempo_default_color" in msg:
         new_options[CONF_TEMPO_DEFAULT_COLOR] = msg["tempo_default_color"]
     for t_key, conf_key in (

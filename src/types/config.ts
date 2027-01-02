@@ -17,7 +17,23 @@ export type TempoColor = 'blue' | 'white' | 'red';
 
 export type DashboardTheme = 'auto' | 'light' | 'dark';
 
-export type DashboardLanguage = 'auto' | 'fr' | 'en' | 'es' | 'it' | 'ja' | 'zh' | 'pt';
+export type DashboardLanguage =
+  | 'auto'
+  | 'fr'
+  | 'en'
+  | 'de'
+  | 'es'
+  | 'it'
+  | 'pt'
+  | 'ja'
+  | 'zh'
+  | 'da'
+  | 'nl'
+  | 'fi'
+  | 'sv'
+  | 'el'
+  | 'tr'
+  | 'ar';
 
 export type CurrencyCode = 'EUR' | 'CHF' | 'GBP' | 'USD' | 'JPY' | 'CNY' | 'BRL';
 

@@ -163,7 +163,7 @@ export function Sidebar({
           </div>
           <div className="flex items-center justify-between gap-2">
             <dt className="text-slate-500">Version dépôt</dt>
-            <dd className="font-mono font-semibold text-teal-800">v0.0.7</dd>
+            <dd className="font-mono font-semibold text-teal-800">v0.0.9</dd>
           </div>
           <div className="flex items-center justify-between gap-2">
             <dt className="text-slate-500">Package généré</dt>

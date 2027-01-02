@@ -2,12 +2,27 @@
 
 Toutes les modifications notables de **Daze OCPP Studio** (`daze_hc_planner`) sont documentées dans ce fichier.
 
-## [0.0.7] - 2026-12-30
+## [0.0.9] - 2027-01-02
+
+### Ajouts & améliorations
+- **Planificateur épuré & curseur Rendement** : suppression des champs en doublon (*Plage HC 1*, *Plage HC 2*, *Énergie cible*) — automatiquement dérivés de la frise 24h et des curseurs batterie — et ajout d'un curseur **Rendement** calculé sur les sessions enregistrées (**100 %** par défaut si aucune session n'existe).
+- **Tableau de bord (Aperçu)** : ajout des indicateurs **Durée** et **Coût estimé**, conservation de **Prochaine HC** et suppression de **Consigne**.
+- **Diagnostiques traduits** : tous les libellés et en-têtes de l'onglet Diagnostiques suivent désormais la langue active.
+- **15 langues disponibles** : Français, Anglais, Allemand, Espagnol, Italien, Portugais, Japonais, Chinois, Danois, Néerlandais, Finnois, Suédois, Grec, Turc et Arabe (avec support RTL pour l'arabe).
+
+## [0.0.8] - 2027-01-02
+
+### Corrections & améliorations
+- **Carte Lovelace `custom:daze-hc-planner-card` auto-enregistrée** : enregistrement/mise à jour automatique de la ressource Lovelace (`res_type: module`) dans Home Assistant (mode storage), ajout de `lovelace` dans `after_dependencies`, `getStubConfig()`, `preview: true` et protection anti-doublon dans `window.customCards` pour apparaître directement dans le sélecteur de cartes sans erreur `Custom element doesn't exist`.
+- **Cache navigateur panneau & boutons** : incrément de `ASSET_VERSION` vers `0.0.8` pour forcer le chargement de la dernière version du tableau de bord (libellé **Pause** sans « HC » et icônes SVG sur les commandes **Démarrer** / **Pause** / **Arrêter**).
+- **Planificateur multi-bornes** : alignement complet avec le dépôt `4ntec44/DazeHA-Custom`.
+
+## [0.0.7] - 2027-01-02
 
 ### Déploiement
 - **Publication v0.0.7** : version prête pour déploiement HACS / GitHub incluant la gestion EDF Tempo complète (cycle `06:00 → 06:00`, blocage HP jours Rouges par défaut avec déblocage 1 clic) et incrément du cache panneau `ASSET_VERSION` vers `0.0.7`.
 
-## [0.0.6] - 2026-12-30
+## [0.0.6] - 2027-01-02
 
 ### Ajouts & améliorations
 - **Gestion EDF Tempo dans le planificateur et les règles de décision** :
@@ -17,7 +32,7 @@ Toutes les modifications notables de **Daze OCPP Studio** (`daze_hc_planner`) so
   - **Planificateur visuel & économies** : sélecteur de jour Tempo simulé (`Bleu` / `Blanc` / `Rouge`), tarifs dynamiques, visualisation des créneaux HP Rouges bloqués et calcul des économies basé sur l'écart réel HP/HC de la couleur active.
 - **Cache panneau latéral** : incrément de `ASSET_VERSION` vers `0.0.6`.
 
-## [0.0.5] - 2026-12-30
+## [0.0.5] - 2027-01-02
 
 ### Ajouts & améliorations
 - **Support multi-bornes & multi-connecteurs** : prise en charge native de plusieurs bornes Daze (identifiants uniques `<cpid>` / `<cpid>_<conn>`, résolution OCPP stricte par frontières, services `refresh_plan` / `clear_ocpp_profile` / `apply_daily_schedule` filtrables par `cpid`, et barre de flotte interactive dans le panneau).
@@ -25,7 +40,7 @@ Toutes les modifications notables de **Daze OCPP Studio** (`daze_hc_planner`) so
 - **Nettoyage ciblé des anciennes entités HC de l'intégration** : suppression automatique dans le registre des anciens contrôles `time` créés par l'intégration sans jamais toucher aux Entrées globales Home Assistant (`input_datetime`).
 - **Cache panneau latéral** : incrément de `ASSET_VERSION` vers `0.0.5`.
 
-## [0.0.4] - 2026-12-30
+## [0.0.4] - 2027-01-02
 
 ### Corrections
 - **Chargement Home Assistant (`switch.py`)** : correction de l'import `RestoreEntity` (`homeassistant.helpers.restore_state` au lieu de `restore_entity`) résolvant l'erreur `ModuleNotFoundError` au démarrage.

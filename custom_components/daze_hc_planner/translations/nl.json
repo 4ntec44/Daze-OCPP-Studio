@@ -1,0 +1,236 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Daze OCPP Studio configureren",
+        "description": "Koppel deze planner aan uw Daze Home-lader via de lbbrhzn/ocpp-integratie.",
+        "data": {
+          "cpid": "ChargePointID (cpid in lbbrhzn/ocpp)",
+          "connector_id": "Connectornummer (standaard: 1)",
+          "control_strategy": "OCPP-stuurstrategie",
+          "phases": "Aantal fasen (1 of 3)",
+          "voltage": "Netspanning (V)",
+          "min_amps": "Minimale laadstroom (A)",
+          "max_amps": "Maximale laadstroom (A)",
+          "hc_amps": "Laadstroom daltarief (A)",
+          "hp_fallback_amps": "Reservestroom piektarief (A)",
+          "target_energy_kwh": "Doelenergie per sessie (kWh)",
+          "price_hc": "Daltarief",
+          "price_hp": "Piektarief",
+          "external_tariff_entity": "Externe tariefsensor (optioneel)",
+          "use_tx_default_profile": "TxDefaultProfile gebruiken (conn_id=0)",
+          "clear_profile_on_stop": "OCPP-profielen wissen bij stop"
+        }
+      },
+      "dashboard": {
+        "title": "Zijpaneel & Lovelace-kaart",
+        "description": "Pas titel, taal, thema en zichtbare modules in Home Assistant aan.",
+        "data": {
+          "enable_sidebar_panel": "Zijpaneel inschakelen",
+          "panel_title": "Paneeltitel",
+          "dashboard_theme": "Thema",
+          "dashboard_language": "Taal",
+          "card_compact": "Compacte Lovelace-kaart",
+          "show_chart": "Vermogenscurve tonen (30 min)",
+          "show_phases": "Fasen L1 / L2 / L3 tonen",
+          "show_history": "Geschiedenis-tabblad tonen",
+          "show_session_stats": "Sessiestatistieken tonen",
+          "show_diagnostics": "Diagnose-tabblad tonen"
+        },
+        "data_description": {
+          "enable_sidebar_panel": "Toont het dashboard met 4 tabbladen in het zijmenu.",
+          "panel_title": "Titel in het zijmenu en op de Lovelace-kaart.",
+          "dashboard_theme": "Licht, donker of automatisch volgens Home Assistant.",
+          "dashboard_language": "Weergavetaal voor paneel en Lovelace-kaart.",
+          "card_compact": "Verbergt de actieknoppen op de voorzijde.",
+          "show_chart": "Toont de actuele vermogensgrafiek in het overzicht.",
+          "show_phases": "Toont stroom en spanning per fase.",
+          "show_history": "Schakelt recorder-historie in (7 / 30 / 90 dagen).",
+          "show_session_stats": "Toont energie, duur en geschatte kosten.",
+          "show_diagnostics": "Toont lbbrhzn/ocpp-entiteiten en stuurparameters."
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Deze Daze-lader is al geconfigureerd."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Integratie- & dashboardinstellingen",
+        "description": "Kies uit vast tarief, dal/piek, EDF Tempo of een externe sensor.",
+        "data": {
+          "tariff_mode": "Tariefbron",
+          "enable_sidebar_panel": "Zijpaneel inschakelen",
+          "panel_title": "Paneeltitel",
+          "dashboard_theme": "Thema",
+          "dashboard_language": "Taal",
+          "card_compact": "Compacte Lovelace-kaart",
+          "show_chart": "Vermogenscurve tonen (30 min)",
+          "show_phases": "Fasen L1 / L2 / L3 tonen",
+          "show_history": "Geschiedenis-tabblad tonen",
+          "show_session_stats": "Sessiestatistieken tonen",
+          "show_diagnostics": "Diagnose-tabblad tonen",
+          "control_strategy": "OCPP-stuurstrategie",
+          "hc_amps": "Laadstroom daltarief (A)",
+          "hp_fallback_amps": "Reservestroom piektarief (A)",
+          "use_tx_default_profile": "TxDefaultProfile gebruiken (conn_id=0)",
+          "clear_profile_on_stop": "OCPP-profiel wissen bij stop"
+        },
+        "data_description": {
+          "tariff_mode": "Kies uit vast tarief, dal/piek, EDF Tempo of een externe sensor.",
+          "enable_sidebar_panel": "Toont het dashboard met 4 tabbladen in het zijmenu.",
+          "panel_title": "Titel in het zijmenu en op de Lovelace-kaart.",
+          "dashboard_theme": "Licht, donker of automatisch volgens Home Assistant.",
+          "dashboard_language": "Weergavetaal voor paneel en Lovelace-kaart.",
+          "card_compact": "Verbergt de actieknoppen op de voorzijde.",
+          "show_chart": "Toont de actuele vermogensgrafiek in het overzicht.",
+          "show_phases": "Toont stroom en spanning per fase.",
+          "show_history": "Schakelt recorder-historie in (7 / 30 / 90 dagen).",
+          "show_session_stats": "Toont energie, duur en geschatte kosten.",
+          "show_diagnostics": "Toont lbbrhzn/ocpp-entiteiten en stuurparameters.",
+          "control_strategy": "Aanbevolen: Hybride (TxProfile + switch.charge_control).",
+          "hc_amps": "Maximale stroom tijdens daluren.",
+          "hp_fallback_amps": "Stroom voor bijladen vóór vertrek tijdens piekuren.",
+          "use_tx_default_profile": "Slaat een dagschema direct in de lader op.",
+          "clear_profile_on_stop": "Verstuurt ocpp.clear_profile bij stoppen of ontkoppelen."
+        }
+      },
+      "tariff_fixed": {
+        "title": "Vast tarief",
+        "description": "Kies valuta en uw vaste prijs per kWh.",
+        "data": {
+          "currency": "Valuta",
+          "price_fixed": "Vaste prijs per kWh"
+        },
+        "data_description": {
+          "currency": "Valuta voor alle weergegeven tarieven en kosten.",
+          "price_fixed": "Vaste all-in prijs per kWh."
+        }
+      },
+      "tariff_tou": {
+        "title": "Dal / Piek (TOU)",
+        "description": "Vul uw dal- en piektarieven per kWh in.",
+        "data": {
+          "currency": "Valuta",
+          "price_hp": "Piektarief",
+          "price_hc": "Daltarief"
+        },
+        "data_description": {
+          "currency": "Valuta voor alle weergegeven tarieven en kosten.",
+          "price_hp": "Prijs per kWh tijdens piekuren.",
+          "price_hc": "Prijs per kWh tijdens daluren."
+        }
+      },
+      "tariff_tempo": {
+        "title": "EDF Tempo (Blauw / Wit / Rood)",
+        "description": "Configureer de Tempo-entiteiten (06:00 → 06:00) en de 6 tarieven.",
+        "data": {
+          "currency": "Valuta",
+          "tempo_color_entity": "EDF Tempo-kleurentiteit (optioneel)",
+          "tempo_tomorrow_color_entity": "EDF Tempo-entiteit morgen (optioneel)",
+          "tempo_default_color": "Standaard Tempo-kleur",
+          "tempo_blue_hp": "Blauw Piek",
+          "tempo_blue_hc": "Blauw Dal",
+          "tempo_white_hp": "Wit Piek",
+          "tempo_white_hc": "Wit Dal",
+          "tempo_red_hp": "Rood Piek",
+          "tempo_red_hc": "Rood Dal"
+        },
+        "data_description": {
+          "currency": "Valuta voor alle weergegeven tarieven en kosten.",
+          "tempo_color_entity": "Bijv. sensor.rte_tempo_couleur_actuelle.",
+          "tempo_tomorrow_color_entity": "Bijv. sensor.rte_tempo_couleur_lendemain.",
+          "tempo_default_color": "Gebruikt als er geen Tempo-entiteit beschikbaar is."
+        }
+      },
+      "tariff_external": {
+        "title": "Externe tariefentiteit",
+        "description": "Stuurt daluren via een externe Home Assistant-entiteit.",
+        "data": {
+          "currency": "Valuta",
+          "external_tariff_entity": "Externe tariefsensor-entiteit",
+          "price_hp": "Piektarief",
+          "price_hc": "Daltarief"
+        },
+        "data_description": {
+          "currency": "Valuta voor alle weergegeven tarieven en kosten.",
+          "external_tariff_entity": "Bijv. binary_sensor.daltarief.",
+          "price_hp": "Prijs per kWh tijdens piekuren.",
+          "price_hc": "Prijs per kWh tijdens daluren."
+        }
+      }
+    },
+    "error": {
+      "invalid_time_range": "Start- en eindtijd mogen niet gelijk zijn."
+    }
+  },
+  "selector": {
+    "currency": {
+      "options": {
+        "eur": "EUR (€) — Euro",
+        "gbp": "GBP (£) — Brits pond",
+        "usd": "USD ($) — Amerikaanse dollar",
+        "jpy": "JPY (¥) — Japanse yen",
+        "cny": "CNY (¥) — Chinese yuan",
+        "brl": "BRL (R$) — Braziliaanse real",
+        "chf": "CHF — Zwitserse frank"
+      }
+    },
+    "tariff_mode": {
+      "options": {
+        "fixed": "Vast tarief",
+        "tou": "Dal / Piek (TOU)",
+        "tempo": "EDF Tempo (Blauw / Wit / Rood)",
+        "external": "Externe tariefentiteit"
+      }
+    },
+    "tempo_color": {
+      "options": {
+        "blue": "Blauw",
+        "white": "Wit",
+        "red": "Rood"
+      }
+    },
+    "dashboard_theme": {
+      "options": {
+        "auto": "Automatisch (Home Assistant)",
+        "light": "Licht",
+        "dark": "Donker"
+      }
+    },
+    "dashboard_language": {
+      "options": {
+        "auto": "Automatisch (Home Assistant)",
+        "fr": "Français",
+        "en": "English",
+        "de": "Deutsch",
+        "es": "Español",
+        "it": "Italiano",
+        "pt": "Português",
+        "ja": "日本語",
+        "zh": "简体中文",
+        "da": "Dansk",
+        "nl": "Nederlands",
+        "fi": "Suomi",
+        "sv": "Svenska",
+        "el": "Ελληνικά",
+        "tr": "Türkçe",
+        "ar": "العربية"
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "charge_mode": {
+        "state": {
+          "hc_only": "Alleen daltarief",
+          "hc_deadline": "Dal + vertrekgarantie",
+          "immediate": "Direct",
+          "paused": "Gepauzeerd"
+        }
+      }
+    }
+  }
+}

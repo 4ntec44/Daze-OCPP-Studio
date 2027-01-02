@@ -2,7 +2,7 @@
   <img src="./images/logo.png" alt="Daze OCPP Studio" width="100%" />
 </p>
 
-# Daze OCPP Studio (`daze_hc_planner`) — v0.0.7
+# Daze OCPP Studio (`daze_hc_planner`) — v0.0.9
 
 Intégration personnalisée Home Assistant pour piloter une borne **Daze Home (OCPP 1.6)** en local via **[`lbbrhzn/ocpp`](https://github.com/lbbrhzn/ocpp)** avec tableau de bord complet à **4 onglets**, suivi tarifaire multi-modes (**HP/HC**, **EDF Tempo**, fixe, externe) et planificateur interactif 24h.
 
@@ -25,13 +25,13 @@ Intégration personnalisée Home Assistant pour piloter une borne **Daze Home (O
 - **Interrupteurs persistants** : *Autoriser complément HP*, *Charge forcée immédiate* et *Autoriser HP jours Rouges* démarrent sur `off` par défaut à l'installation et conservent leur état (`on`/`off`) lors des mises à jour ou redémarrages.
 - **Moteur tarifaire multi-modes (`tariff.py`)** : HP/HC, **EDF Tempo** (6 tarifs, journée `06:00 → 06:00`, entité couleur du jour et du lendemain optionnelle, blocage automatique des HP jours Rouges par défaut, persistance `.storage`), tarif fixe ou capteur externe.
 - **Carte Lovelace recto-verso** : `custom:daze-hc-planner-card` auto-enregistrée avec retour d'état et puissance en temps réel.
-- **Multilingue & multi-devises** : 7 langues (`fr`, `en`, `es`, `it`, `ja`, `zh-Hans`, `pt`) et 7 devises (`EUR €`, `GBP £`, `USD $`, `JPY ¥`, `CNY ¥`, `BRL R$`, `CHF`).
+- **Multilingue & multi-devises** : 15 langues (`fr`, `en`, `de`, `es`, `it`, `pt`, `ja`, `zh-Hans`, `da`, `nl`, `fi`, `sv`, `el`, `tr`, `ar`) et 7 devises (`EUR €`, `GBP £`, `USD $`, `JPY ¥`, `CNY ¥`, `BRL R$`, `CHF`).
 - **Identité visuelle incluse** : icônes RGBA transparentes et bannières inspirées de Daze dans `images/` et `custom_components/daze_hc_planner/brand/`.
 
 ## Installation & mise à jour
 
 1. Copiez `custom_components/daze_hc_planner/` dans `/config/custom_components/` (ou mettez à jour via HACS en tant que dépôt personnalisé).
-2. Redémarrez Home Assistant, puis faites un rafraîchissement forcé (`Ctrl+F5`) dans votre navigateur pour charger les nouveaux scripts du panneau (`?v=0.0.7`).
+2. Redémarrez Home Assistant, puis faites un rafraîchissement forcé (`Ctrl+F5`) dans votre navigateur pour charger les nouveaux scripts du panneau (`?v=0.0.9`).
 3. Lors d'une nouvelle installation, ajoutez **Daze OCPP Studio** dans **Paramètres → Appareils et services** et complétez les 2 étapes de l’assistant.
 
 ## Documentation complète

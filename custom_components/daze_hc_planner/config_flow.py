@@ -145,7 +145,10 @@ THEME_SELECTOR = selector.SelectSelector(
 
 LANGUAGE_SELECTOR = selector.SelectSelector(
     selector.SelectSelectorConfig(
-        options=["auto", "fr", "en", "es", "it", "ja", "zh", "pt"],
+        options=[
+            "auto", "fr", "en", "de", "es", "it", "pt", "ja",
+            "zh", "da", "nl", "fi", "sv", "el", "tr", "ar",
+        ],
         translation_key="dashboard_language",
         mode=selector.SelectSelectorMode.DROPDOWN,
     )

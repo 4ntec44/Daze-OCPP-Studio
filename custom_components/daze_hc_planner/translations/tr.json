@@ -1,0 +1,236 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Daze OCPP Studio yapılandır",
+        "description": "Bu planlayıcıyı lbbrhzn/ocpp entegrasyonu üzerinden Daze Home şarj cihazınıza bağlayın.",
+        "data": {
+          "cpid": "ChargePointID (lbbrhzn/ocpp içindeki cpid)",
+          "connector_id": "Konnektör numarası (varsayılan: 1)",
+          "control_strategy": "OCPP kontrol stratejisi",
+          "phases": "Faz sayısı (1 veya 3)",
+          "voltage": "Şebeke gerilimi (V)",
+          "min_amps": "Asgari şarj akımı (A)",
+          "max_amps": "Azami şarj akımı (A)",
+          "hc_amps": "Düşük tarife akımı (A)",
+          "hp_fallback_amps": "Yüksek tarife yedek akımı (A)",
+          "target_energy_kwh": "Oturum başı hedef enerji (kWh)",
+          "price_hc": "Düşük tarife fiyatı",
+          "price_hp": "Yüksek tarife fiyatı",
+          "external_tariff_entity": "Harici tarife sensörü (isteğe bağlı)",
+          "use_tx_default_profile": "TxDefaultProfile kullan (conn_id=0)",
+          "clear_profile_on_stop": "Durdurulduğunda OCPP profillerini temizle"
+        }
+      },
+      "dashboard": {
+        "title": "Yan panel ve Lovelace kartı",
+        "description": "Home Assistant’ta başlık, dil, tema ve görünen modülleri ayarlayın.",
+        "data": {
+          "enable_sidebar_panel": "Yan paneli etkinleştir",
+          "panel_title": "Panel başlığı",
+          "dashboard_theme": "Tema",
+          "dashboard_language": "Dil",
+          "card_compact": "Kompakt Lovelace kartı",
+          "show_chart": "Güç eğrisini göster (30 dk)",
+          "show_phases": "L1 / L2 / L3 fazlarını göster",
+          "show_history": "Geçmiş sekmesini göster",
+          "show_session_stats": "Oturum istatistiklerini göster",
+          "show_diagnostics": "Tanılama sekmesini göster"
+        },
+        "data_description": {
+          "enable_sidebar_panel": "4 sekmeli paneli Home Assistant yan menüsünde gösterir.",
+          "panel_title": "Yan menü ve Lovelace kartı başlığı.",
+          "dashboard_theme": "Açık, koyu veya Home Assistant’a göre otomatik.",
+          "dashboard_language": "Panel ve Lovelace kartının görüntüleme dili.",
+          "card_compact": "Ön yüzdeki eylem düğmelerini gizler.",
+          "show_chart": "Genel bakışta canlı güç grafiğini gösterir.",
+          "show_phases": "Faz başına akım ve gerilimi gösterir.",
+          "show_history": "Recorder geçmişini etkinleştirir (7 / 30 / 90 gün).",
+          "show_session_stats": "Enerji, süre ve tahmini maliyeti gösterir.",
+          "show_diagnostics": "İzlenen lbbrhzn/ocpp varlıklarını ve parametreleri gösterir."
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Bu Daze şarj cihazı zaten yapılandırıldı."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Entegrasyon ve panel ayarları",
+        "description": "Sabit, gece/gündüz, EDF Tempo veya harici sensör seçin.",
+        "data": {
+          "tariff_mode": "Tarife kaynağı",
+          "enable_sidebar_panel": "Yan paneli etkinleştir",
+          "panel_title": "Panel başlığı",
+          "dashboard_theme": "Tema",
+          "dashboard_language": "Dil",
+          "card_compact": "Kompakt Lovelace kartı",
+          "show_chart": "Güç eğrisini göster (30 dk)",
+          "show_phases": "L1 / L2 / L3 fazlarını göster",
+          "show_history": "Geçmiş sekmesini göster",
+          "show_session_stats": "Oturum istatistiklerini göster",
+          "show_diagnostics": "Tanılama sekmesini göster",
+          "control_strategy": "OCPP kontrol stratejisi",
+          "hc_amps": "Düşük tarife akımı (A)",
+          "hp_fallback_amps": "Yüksek tarife yedek akımı (A)",
+          "use_tx_default_profile": "TxDefaultProfile kullan (conn_id=0)",
+          "clear_profile_on_stop": "Durdurulduğunda OCPP profilini temizle"
+        },
+        "data_description": {
+          "tariff_mode": "Sabit, gece/gündüz, EDF Tempo veya harici sensör seçin.",
+          "enable_sidebar_panel": "4 sekmeli paneli Home Assistant yan menüsünde gösterir.",
+          "panel_title": "Yan menü ve Lovelace kartı başlığı.",
+          "dashboard_theme": "Açık, koyu veya Home Assistant’a göre otomatik.",
+          "dashboard_language": "Panel ve Lovelace kartının görüntüleme dili.",
+          "card_compact": "Ön yüzdeki eylem düğmelerini gizler.",
+          "show_chart": "Genel bakışta canlı güç grafiğini gösterir.",
+          "show_phases": "Faz başına akım ve gerilimi gösterir.",
+          "show_history": "Recorder geçmişini etkinleştirir (7 / 30 / 90 gün).",
+          "show_session_stats": "Enerji, süre ve tahmini maliyeti gösterir.",
+          "show_diagnostics": "İzlenen lbbrhzn/ocpp varlıklarını ve parametreleri gösterir.",
+          "control_strategy": "Önerilen: Hibrit (TxProfile + switch.charge_control).",
+          "hc_amps": "Ucuz saatlerdeki azami şarj akımı.",
+          "hp_fallback_amps": "Hareket öncesi tamamlama şarj akımı.",
+          "use_tx_default_profile": "Cihaza günlük şarj programı kaydeder.",
+          "clear_profile_on_stop": "Durdurmada ocpp.clear_profile gönderir."
+        }
+      },
+      "tariff_fixed": {
+        "title": "Sabit tarife",
+        "description": "Para birimini ve sabit kWh fiyatını seçin.",
+        "data": {
+          "currency": "Para birimi",
+          "price_fixed": "kWh başına sabit fiyat"
+        },
+        "data_description": {
+          "currency": "Gösterilen tüm fiyat ve maliyet para birimi.",
+          "price_fixed": "Tekil sabit elektrik fiyatı."
+        }
+      },
+      "tariff_tou": {
+        "title": "Düşük / Yüksek (TOU)",
+        "description": "Düşük ve yüksek tarife fiyatlarını girin.",
+        "data": {
+          "currency": "Para birimi",
+          "price_hp": "Yüksek tarife fiyatı",
+          "price_hc": "Düşük tarife fiyatı"
+        },
+        "data_description": {
+          "currency": "Gösterilen tüm fiyat ve maliyet para birimi.",
+          "price_hp": "Yoğun saatlerde kWh fiyatı.",
+          "price_hc": "Ucuz saatlerde kWh fiyatı."
+        }
+      },
+      "tariff_tempo": {
+        "title": "EDF Tempo (Mavi / Beyaz / Kırmızı)",
+        "description": "Tempo varlıklarını (06:00 → 06:00) ve 6 tarifeyi ayarlayın.",
+        "data": {
+          "currency": "Para birimi",
+          "tempo_color_entity": "EDF Tempo renk varlığı (isteğe bağlı)",
+          "tempo_tomorrow_color_entity": "EDF Tempo yarın varlığı (isteğe bağlı)",
+          "tempo_default_color": "Varsayılan Tempo rengi",
+          "tempo_blue_hp": "Mavi Yoğun",
+          "tempo_blue_hc": "Mavi Ucuz",
+          "tempo_white_hp": "Beyaz Yoğun",
+          "tempo_white_hc": "Beyaz Ucuz",
+          "tempo_red_hp": "Kırmızı Yoğun",
+          "tempo_red_hc": "Kırmızı Ucuz"
+        },
+        "data_description": {
+          "currency": "Gösterilen tüm fiyat ve maliyet para birimi.",
+          "tempo_color_entity": "Örn. sensor.rte_tempo_couleur_actuelle.",
+          "tempo_tomorrow_color_entity": "Örn. sensor.rte_tempo_couleur_lendemain.",
+          "tempo_default_color": "Varlık olmadığında kullanılır."
+        }
+      },
+      "tariff_external": {
+        "title": "Harici tarife varlığı",
+        "description": "Ucuz saatleri harici bir Home Assistant varlığıyla yönetin.",
+        "data": {
+          "currency": "Para birimi",
+          "external_tariff_entity": "Harici tarife sensörü",
+          "price_hp": "Yüksek tarife fiyatı",
+          "price_hc": "Düşük tarife fiyatı"
+        },
+        "data_description": {
+          "currency": "Gösterilen tüm fiyat ve maliyet para birimi.",
+          "external_tariff_entity": "Örn. binary_sensor.off_peak.",
+          "price_hp": "Yoğun saatlerde kWh fiyatı.",
+          "price_hc": "Ucuz saatlerde kWh fiyatı."
+        }
+      }
+    },
+    "error": {
+      "invalid_time_range": "Başlangıç ve bitiş saatleri aynı olamaz."
+    }
+  },
+  "selector": {
+    "currency": {
+      "options": {
+        "eur": "EUR (€) — Avro",
+        "gbp": "GBP (£) — İngiliz sterlini",
+        "usd": "USD ($) — ABD doları",
+        "jpy": "JPY (¥) — Japon yeni",
+        "cny": "CNY (¥) — Çin yuanı",
+        "brl": "BRL (R$) — Brezilya reali",
+        "chf": "CHF — İsviçre frangı"
+      }
+    },
+    "tariff_mode": {
+      "options": {
+        "fixed": "Sabit tarife",
+        "tou": "Düşük / Yüksek (TOU)",
+        "tempo": "EDF Tempo (Mavi / Beyaz / Kırmızı)",
+        "external": "Harici tarife varlığı"
+      }
+    },
+    "tempo_color": {
+      "options": {
+        "blue": "Mavi",
+        "white": "Beyaz",
+        "red": "Kırmızı"
+      }
+    },
+    "dashboard_theme": {
+      "options": {
+        "auto": "Otomatik (Home Assistant)",
+        "light": "Açık",
+        "dark": "Koyu"
+      }
+    },
+    "dashboard_language": {
+      "options": {
+        "auto": "Otomatik (Home Assistant)",
+        "fr": "Français",
+        "en": "English",
+        "de": "Deutsch",
+        "es": "Español",
+        "it": "Italiano",
+        "pt": "Português",
+        "ja": "日本語",
+        "zh": "简体中文",
+        "da": "Dansk",
+        "nl": "Nederlands",
+        "fi": "Suomi",
+        "sv": "Svenska",
+        "el": "Ελληνικά",
+        "tr": "Türkçe",
+        "ar": "العربية"
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "charge_mode": {
+        "state": {
+          "hc_only": "Yalnızca düşük tarife",
+          "hc_deadline": "Düşük + kalkış garantisi",
+          "immediate": "Hemen",
+          "paused": "Duraklatıldı"
+        }
+      }
+    }
+  }
+}

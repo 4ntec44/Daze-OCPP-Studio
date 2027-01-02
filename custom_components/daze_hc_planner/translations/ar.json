@@ -1,0 +1,236 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "إعداد Daze OCPP Studio",
+        "description": "اربط هذا المجدول بشاحن Daze Home عبر تكامل lbbrhzn/ocpp.",
+        "data": {
+          "cpid": "معرف ChargePointID (cpid في lbbrhzn/ocpp)",
+          "connector_id": "رقم الموصل (الافتراضي: 1)",
+          "control_strategy": "استراتيجية تحكم OCPP",
+          "phases": "عدد الأطوار (1 أو 3)",
+          "voltage": "جهد الشبكة (V)",
+          "min_amps": "أدنى تيار للشاحن (A)",
+          "max_amps": "أقصى تيار للشاحن (A)",
+          "hc_amps": "تيار خارج الذروة (A)",
+          "hp_fallback_amps": "تيار احتياطي للذروة (A)",
+          "target_energy_kwh": "الطاقة المستهدفة لكل جلسة (kWh)",
+          "price_hc": "سعر خارج الذروة",
+          "price_hp": "سعر الذروة",
+          "external_tariff_entity": "كيان مستشعر التعرفة الخارجي (اختياري)",
+          "use_tx_default_profile": "استخدام TxDefaultProfile (conn_id=0)",
+          "clear_profile_on_stop": "مسح ملفات OCPP عند الإيقاف"
+        }
+      },
+      "dashboard": {
+        "title": "اللوحة الجانبية وبطاقة Lovelace",
+        "description": "خصص العنوان واللغة والمظهر والوحدات الظاهرة.",
+        "data": {
+          "enable_sidebar_panel": "تفعيل اللوحة الجانبية",
+          "panel_title": "عنوان اللوحة",
+          "dashboard_theme": "المظهر",
+          "dashboard_language": "اللغة",
+          "card_compact": "بطاقة Lovelace مدمجة",
+          "show_chart": "إظهار منحنى القدرة (30 دقيقة)",
+          "show_phases": "إظهار الأطوار L1 / L2 / L3",
+          "show_history": "إظهار تبويب السجل",
+          "show_session_stats": "إظهار إحصاءات الجلسة",
+          "show_diagnostics": "إظهار تبويب التشخيص"
+        },
+        "data_description": {
+          "enable_sidebar_panel": "يعرض لوحة التحكم من 4 تبويبات في القائمة الجانبية.",
+          "panel_title": "العنوان في الشريط الجانبي والبطاقة.",
+          "dashboard_theme": "فاتح أو داكن أو تلقائي حسب Home Assistant.",
+          "dashboard_language": "لغة عرض اللوحة وبطاقة Lovelace.",
+          "card_compact": "يخفي أزرار التحكم من الواجهة الأمامية.",
+          "show_chart": "يعرض الرسم البياني المباشر للطاقة.",
+          "show_phases": "يعرض التيار والجهد لكل طور.",
+          "show_history": "يفعّل سجل الجلسات (7 / 30 / 90 يوماً).",
+          "show_session_stats": "يعرض الطاقة والمدة والتكلفة التقديرية.",
+          "show_diagnostics": "يعرض كيانات lbbrhzn/ocpp وإعدادات التحكم."
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "شاحن Daze هذا مُعد مسبقاً."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "إعدادات التكامل ولوحة التحكم",
+        "description": "اختر تعرفة ثابتة أو متغيرة أو EDF Tempo أو مستشعراً خارجياً.",
+        "data": {
+          "tariff_mode": "مصدر التعرفة",
+          "enable_sidebar_panel": "تفعيل اللوحة الجانبية",
+          "panel_title": "عنوان اللوحة",
+          "dashboard_theme": "المظهر",
+          "dashboard_language": "اللغة",
+          "card_compact": "بطاقة Lovelace مدمجة",
+          "show_chart": "إظهار منحنى القدرة (30 دقيقة)",
+          "show_phases": "إظهار الأطوار L1 / L2 / L3",
+          "show_history": "إظهار تبويب السجل",
+          "show_session_stats": "إظهار إحصاءات الجلسة",
+          "show_diagnostics": "إظهار تبويب التشخيص",
+          "control_strategy": "استراتيجية تحكم OCPP",
+          "hc_amps": "تيار الشحن المنخفض (A)",
+          "hp_fallback_amps": "تيار الاحتياط في الذروة (A)",
+          "use_tx_default_profile": "استخدام TxDefaultProfile (conn_id=0)",
+          "clear_profile_on_stop": "مسح ملف OCPP عند الإيقاف"
+        },
+        "data_description": {
+          "tariff_mode": "اختر تعرفة ثابتة أو متغيرة أو EDF Tempo أو مستشعراً خارجياً.",
+          "enable_sidebar_panel": "يعرض لوحة التحكم من 4 تبويبات في القائمة الجانبية.",
+          "panel_title": "العنوان في الشريط الجانبي والبطاقة.",
+          "dashboard_theme": "فاتح أو داكن أو تلقائي حسب Home Assistant.",
+          "dashboard_language": "لغة عرض اللوحة وبطاقة Lovelace.",
+          "card_compact": "يخفي أزرار التحكم من الواجهة الأمامية.",
+          "show_chart": "يعرض الرسم البياني المباشر للطاقة.",
+          "show_phases": "يعرض التيار والجهد لكل طور.",
+          "show_history": "يفعّل سجل الجلسات (7 / 30 / 90 يوماً).",
+          "show_session_stats": "يعرض الطاقة والمدة والتكلفة التقديرية.",
+          "show_diagnostics": "يعرض كيانات lbbrhzn/ocpp وإعدادات التحكم.",
+          "control_strategy": "الموصى به: هجين (TxProfile + switch.charge_control).",
+          "hc_amps": "أقصى تيار خلال الساعات المنخفضة.",
+          "hp_fallback_amps": "التيار المستخدم للاستكمال قبل المغادرة.",
+          "use_tx_default_profile": "يحفظ جدولاً يومياً داخل الشاحن.",
+          "clear_profile_on_stop": "يرسل ocpp.clear_profile عند الإيقاف."
+        }
+      },
+      "tariff_fixed": {
+        "title": "تعرفة ثابتة",
+        "description": "اختر العملة والسعر الثابت لكل kWh.",
+        "data": {
+          "currency": "العملة",
+          "price_fixed": "سعر ثابت لكل kWh"
+        },
+        "data_description": {
+          "currency": "العملة المستخدمة للأسعار والتكاليف.",
+          "price_fixed": "سعر موحد لكل كيلوواط ساعة."
+        }
+      },
+      "tariff_tou": {
+        "title": "منخفض / ذروة (TOU)",
+        "description": "أدخل أسعار خارج الذروة والذروة لكل kWh.",
+        "data": {
+          "currency": "العملة",
+          "price_hp": "سعر الذروة",
+          "price_hc": "سعر خارج الذروة"
+        },
+        "data_description": {
+          "currency": "العملة المستخدمة للأسعار والتكاليف.",
+          "price_hp": "سعر kWh في ساعات الذروة.",
+          "price_hc": "سعر kWh في الساعات المنخفضة."
+        }
+      },
+      "tariff_tempo": {
+        "title": "EDF Tempo (أزرق / أبيض / أحمر)",
+        "description": "اضبط كيانات Tempo (06:00 → 06:00) والتعرفات الست.",
+        "data": {
+          "currency": "العملة",
+          "tempo_color_entity": "كيان لون EDF Tempo (اختياري)",
+          "tempo_tomorrow_color_entity": "كيان EDF Tempo غداً (اختياري)",
+          "tempo_default_color": "لون Tempo الافتراضي",
+          "tempo_blue_hp": "أزرق ذروة",
+          "tempo_blue_hc": "أزرق منخفض",
+          "tempo_white_hp": "أبيض ذروة",
+          "tempo_white_hc": "أبيض منخفض",
+          "tempo_red_hp": "أحمر ذروة",
+          "tempo_red_hc": "أحمر منخفض"
+        },
+        "data_description": {
+          "currency": "العملة المستخدمة للأسعار والتكاليف.",
+          "tempo_color_entity": "مثال: sensor.rte_tempo_couleur_actuelle.",
+          "tempo_tomorrow_color_entity": "مثال: sensor.rte_tempo_couleur_lendemain.",
+          "tempo_default_color": "يُستخدم إذا لم يتوفر كيان."
+        }
+      },
+      "tariff_external": {
+        "title": "كيان تعرفة خارجي",
+        "description": "التحكم عبر كيان خارجي في Home Assistant.",
+        "data": {
+          "currency": "العملة",
+          "external_tariff_entity": "كيان مستشعر التعرفة الخارجي",
+          "price_hp": "سعر الذروة",
+          "price_hc": "سعر خارج الذروة"
+        },
+        "data_description": {
+          "currency": "العملة المستخدمة للأسعار والتكاليف.",
+          "external_tariff_entity": "مثال: binary_sensor.off_peak.",
+          "price_hp": "سعر kWh في ساعات الذروة.",
+          "price_hc": "سعر kWh في الساعات المنخفضة."
+        }
+      }
+    },
+    "error": {
+      "invalid_time_range": "لا يمكن أن يتساوى وقت البدء والانتهاء."
+    }
+  },
+  "selector": {
+    "currency": {
+      "options": {
+        "eur": "EUR (€) — يورو",
+        "gbp": "GBP (£) — جنيه إسترليني",
+        "usd": "USD ($) — دولار أمريكي",
+        "jpy": "JPY (¥) — ين ياباني",
+        "cny": "CNY (¥) — يوان صيني",
+        "brl": "BRL (R$) — ريال برازيلي",
+        "chf": "CHF — فرنك سويسري"
+      }
+    },
+    "tariff_mode": {
+      "options": {
+        "fixed": "تعرفة ثابتة",
+        "tou": "منخفض / ذروة (TOU)",
+        "tempo": "EDF Tempo (أزرق / أبيض / أحمر)",
+        "external": "كيان تعرفة خارجي"
+      }
+    },
+    "tempo_color": {
+      "options": {
+        "blue": "أزرق",
+        "white": "أبيض",
+        "red": "أحمر"
+      }
+    },
+    "dashboard_theme": {
+      "options": {
+        "auto": "تلقائي (Home Assistant)",
+        "light": "فاتح",
+        "dark": "داكن"
+      }
+    },
+    "dashboard_language": {
+      "options": {
+        "auto": "تلقائي (Home Assistant)",
+        "fr": "Français",
+        "en": "English",
+        "de": "Deutsch",
+        "es": "Español",
+        "it": "Italiano",
+        "pt": "Português",
+        "ja": "日本語",
+        "zh": "简体中文",
+        "da": "Dansk",
+        "nl": "Nederlands",
+        "fi": "Suomi",
+        "sv": "Svenska",
+        "el": "Ελληνικά",
+        "tr": "Türkçe",
+        "ar": "العربية"
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "charge_mode": {
+        "state": {
+          "hc_only": "خارج الذروة فقط",
+          "hc_deadline": "خارج الذروة + ضمان المغادرة",
+          "immediate": "فوري",
+          "paused": "متوقف مؤقتاً"
+        }
+      }
+    }
+  }
+}

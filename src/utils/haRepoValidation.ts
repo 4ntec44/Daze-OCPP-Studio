@@ -372,6 +372,21 @@ def test_brand_and_repo_images_present() -> None:
 
 Toutes les modifications notables de **${integrationName}** (\`${domain}\`) sont documentées dans ce fichier.
 
+## [0.0.9] - ${new Date().toISOString().slice(0, 10)}
+
+### Ajouts & améliorations
+- **Planificateur épuré & curseur Rendement** : suppression des champs en doublon (*Plage HC 1*, *Plage HC 2*, *Énergie cible*) — automatiquement dérivés de la frise 24h et des curseurs batterie — et ajout d'un curseur **Rendement** calculé sur les sessions enregistrées (**100 %** par défaut si aucune session n'existe).
+- **Tableau de bord (Aperçu)** : ajout des indicateurs **Durée** et **Coût estimé**, conservation de **Prochaine HC** et suppression de **Consigne**.
+- **Diagnostiques traduits** : tous les libellés et en-têtes de l'onglet Diagnostiques suivent désormais la langue active.
+- **15 langues disponibles** : Français, Anglais, Allemand, Espagnol, Italien, Portugais, Japonais, Chinois, Danois, Néerlandais, Finnois, Suédois, Grec, Turc et Arabe (avec support RTL pour l'arabe).
+
+## [0.0.8] - ${new Date().toISOString().slice(0, 10)}
+
+### Corrections & améliorations
+- **Carte Lovelace \`custom:${domain.replace(/_/g, '-')}-card\` auto-enregistrée** : enregistrement/mise à jour automatique de la ressource Lovelace (\`res_type: module\`) dans Home Assistant (mode storage), ajout de \`lovelace\` dans \`after_dependencies\`, \`getStubConfig()\`, \`preview: true\` et protection anti-doublon dans \`window.customCards\` pour apparaître directement dans le sélecteur de cartes sans erreur \`Custom element doesn't exist\`.
+- **Cache navigateur panneau & boutons** : incrément de \`ASSET_VERSION\` vers \`0.0.8\` pour forcer le chargement de la dernière version du tableau de bord (libellé **Pause** sans « HC » et icônes SVG sur les commandes **Démarrer** / **Pause** / **Arrêter**).
+- **Planificateur multi-bornes** : alignement complet avec le dépôt \`4ntec44/DazeHA-Custom\`.
+
 ## [0.0.7] - ${new Date().toISOString().slice(0, 10)}
 
 ### Déploiement
@@ -510,7 +525,7 @@ Toutes les modifications notables de **${integrationName}** (\`${domain}\`) sont
       filename: 'CHANGELOG.md',
       language: 'markdown',
       category: 'docs',
-      description: 'Journal des modifications (version 0.0.7)',
+      description: 'Journal des modifications (version 0.0.9)',
       content: changelogMd,
     },
     {

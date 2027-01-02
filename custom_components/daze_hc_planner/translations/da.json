@@ -1,0 +1,236 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Konfigurér Daze OCPP Studio",
+        "description": "Forbind denne planlægger med din Daze Home-lader via lbbrhzn/ocpp-integrationen.",
+        "data": {
+          "cpid": "ChargePointID (cpid i lbbrhzn/ocpp)",
+          "connector_id": "Stiknummer (standard: 1)",
+          "control_strategy": "OCPP-styringsstrategi",
+          "phases": "Antal faser (1 eller 3)",
+          "voltage": "Netspænding (V)",
+          "min_amps": "Minimum ladestrøm (A)",
+          "max_amps": "Maksimum ladestrøm (A)",
+          "hc_amps": "Lavtarif ladestrøm (A)",
+          "hp_fallback_amps": "Spidslast reservestrøm (A)",
+          "target_energy_kwh": "Målenergi pr. session (kWh)",
+          "price_hc": "Lavtarifpris",
+          "price_hp": "Højtarifpris",
+          "external_tariff_entity": "Ekstern tarifsensor (valgfri)",
+          "use_tx_default_profile": "Brug TxDefaultProfile (conn_id=0)",
+          "clear_profile_on_stop": "Ryd OCPP-profiler ved stop"
+        }
+      },
+      "dashboard": {
+        "title": "Sidepanel & Lovelace-kort",
+        "description": "Tilpas titel, sprog, tema og synlige moduler i Home Assistant.",
+        "data": {
+          "enable_sidebar_panel": "Aktivér sidepanel",
+          "panel_title": "Paneltitel",
+          "dashboard_theme": "Tema",
+          "dashboard_language": "Sprog",
+          "card_compact": "Kompakt Lovelace-kort",
+          "show_chart": "Vis effektkurve (30 min)",
+          "show_phases": "Vis faser L1 / L2 / L3",
+          "show_history": "Vis historik-fane",
+          "show_session_stats": "Vis sessionsstatistik",
+          "show_diagnostics": "Vis diagnostik-fane"
+        },
+        "data_description": {
+          "enable_sidebar_panel": "Viser dashboardet med 4 faner i Home Assistants sidemenu.",
+          "panel_title": "Titel i sidemenuen og på Lovelace-kortet.",
+          "dashboard_theme": "Lyst, mørkt eller automatisk efter Home Assistant.",
+          "dashboard_language": "Visningssprog for panel og Lovelace-kort.",
+          "card_compact": "Skjuler handlingsknapper på forsiden.",
+          "show_chart": "Viser live effektgraf i oversigten.",
+          "show_phases": "Viser strøm og spænding pr. fase.",
+          "show_history": "Aktiverer recorder-historik (7 / 30 / 90 dage).",
+          "show_session_stats": "Viser energi, varighed og estimeret pris.",
+          "show_diagnostics": "Viser observerede lbbrhzn/ocpp-entiteter og parametre."
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Denne Daze-lader er allerede konfigureret."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Integration & dashboard-indstillinger",
+        "description": "Vælg mellem fast tarif, lav/høj, EDF Tempo eller ekstern sensor.",
+        "data": {
+          "tariff_mode": "Tarifkilde",
+          "enable_sidebar_panel": "Aktivér sidepanel",
+          "panel_title": "Paneltitel",
+          "dashboard_theme": "Tema",
+          "dashboard_language": "Sprog",
+          "card_compact": "Kompakt Lovelace-kort",
+          "show_chart": "Vis effektkurve (30 min)",
+          "show_phases": "Vis faser L1 / L2 / L3",
+          "show_history": "Vis historik-fane",
+          "show_session_stats": "Vis sessionsstatistik",
+          "show_diagnostics": "Vis diagnostik-fane",
+          "control_strategy": "OCPP-styringsstrategi",
+          "hc_amps": "Lavtarif ladestrøm (A)",
+          "hp_fallback_amps": "Spidslast reservestrøm (A)",
+          "use_tx_default_profile": "Brug TxDefaultProfile (conn_id=0)",
+          "clear_profile_on_stop": "Ryd OCPP-profil ved stop"
+        },
+        "data_description": {
+          "tariff_mode": "Vælg mellem fast tarif, lav/høj, EDF Tempo eller ekstern sensor.",
+          "enable_sidebar_panel": "Viser dashboardet med 4 faner i Home Assistants sidemenu.",
+          "panel_title": "Titel i sidemenuen og på Lovelace-kortet.",
+          "dashboard_theme": "Lyst, mørkt eller automatisk efter Home Assistant.",
+          "dashboard_language": "Visningssprog for panel og Lovelace-kort.",
+          "card_compact": "Skjuler handlingsknapper på forsiden.",
+          "show_chart": "Viser live effektgraf i oversigten.",
+          "show_phases": "Viser strøm og spænding pr. fase.",
+          "show_history": "Aktiverer recorder-historik (7 / 30 / 90 dage).",
+          "show_session_stats": "Viser energi, varighed og estimeret pris.",
+          "show_diagnostics": "Viser observerede lbbrhzn/ocpp-entiteter og parametre.",
+          "control_strategy": "Anbefalet: Hybrid (TxProfile + switch.charge_control).",
+          "hc_amps": "Maksimal strøm under lavtarifperioder.",
+          "hp_fallback_amps": "Strøm ved nødvendig opladning før afgang.",
+          "use_tx_default_profile": "Gemmer en daglig tidsplan direkte på laderen.",
+          "clear_profile_on_stop": "Sender ocpp.clear_profile ved stop eller frakobling."
+        }
+      },
+      "tariff_fixed": {
+        "title": "Fast tarif",
+        "description": "Vælg valuta og din faste pris pr. kWh.",
+        "data": {
+          "currency": "Valuta",
+          "price_fixed": "Fast pris pr. kWh"
+        },
+        "data_description": {
+          "currency": "Valuta for alle viste tariffer og priser.",
+          "price_fixed": "Samlet fast pris inkl. moms pr. kWh."
+        }
+      },
+      "tariff_tou": {
+        "title": "Lav / Høj (TOU)",
+        "description": "Angiv dine lav- og højtarifpriser pr. kWh.",
+        "data": {
+          "currency": "Valuta",
+          "price_hp": "Højtarifpris",
+          "price_hc": "Lavtarifpris"
+        },
+        "data_description": {
+          "currency": "Valuta for alle viste tariffer og priser.",
+          "price_hp": "Pris pr. kWh i spidsbelastning.",
+          "price_hc": "Pris pr. kWh i lavbelastning."
+        }
+      },
+      "tariff_tempo": {
+        "title": "EDF Tempo (Blå / Hvid / Rød)",
+        "description": "Konfigurér Tempo-entiteter (06:00 → 06:00) og de 6 tariffer.",
+        "data": {
+          "currency": "Valuta",
+          "tempo_color_entity": "EDF Tempo-farveentitet (valgfri)",
+          "tempo_tomorrow_color_entity": "EDF Tempo-entitet i morgen (valgfri)",
+          "tempo_default_color": "Standard Tempo-farve",
+          "tempo_blue_hp": "Blå Høj",
+          "tempo_blue_hc": "Blå Lav",
+          "tempo_white_hp": "Hvid Høj",
+          "tempo_white_hc": "Hvid Lav",
+          "tempo_red_hp": "Rød Høj",
+          "tempo_red_hc": "Rød Lav"
+        },
+        "data_description": {
+          "currency": "Valuta for alle viste tariffer og priser.",
+          "tempo_color_entity": "F.eks. sensor.rte_tempo_couleur_actuelle.",
+          "tempo_tomorrow_color_entity": "F.eks. sensor.rte_tempo_couleur_lendemain.",
+          "tempo_default_color": "Bruges hvis ingen Tempo-entitet er tilgængelig."
+        }
+      },
+      "tariff_external": {
+        "title": "Ekstern tarifentitet",
+        "description": "Styr lavtarif via en ekstern Home Assistant-entitet.",
+        "data": {
+          "currency": "Valuta",
+          "external_tariff_entity": "Ekstern tarifsensor-entitet",
+          "price_hp": "Højtarifpris",
+          "price_hc": "Lavtarifpris"
+        },
+        "data_description": {
+          "currency": "Valuta for alle viste tariffer og priser.",
+          "external_tariff_entity": "F.eks. binary_sensor.lavtarif.",
+          "price_hp": "Pris pr. kWh i spidsbelastning.",
+          "price_hc": "Pris pr. kWh i lavbelastning."
+        }
+      }
+    },
+    "error": {
+      "invalid_time_range": "Start- og sluttidspunkt må ikke være ens."
+    }
+  },
+  "selector": {
+    "currency": {
+      "options": {
+        "eur": "EUR (€) — Euro",
+        "gbp": "GBP (£) — Britiske pund",
+        "usd": "USD ($) — Amerikanske dollar",
+        "jpy": "JPY (¥) — Japanske yen",
+        "cny": "CNY (¥) — Kinesiske yuan",
+        "brl": "BRL (R$) — Brasilianske real",
+        "chf": "CHF — Schweiziske franc"
+      }
+    },
+    "tariff_mode": {
+      "options": {
+        "fixed": "Fast tarif",
+        "tou": "Lav / Høj (TOU)",
+        "tempo": "EDF Tempo (Blå / Hvid / Rød)",
+        "external": "Ekstern tarifentitet"
+      }
+    },
+    "tempo_color": {
+      "options": {
+        "blue": "Blå",
+        "white": "Hvid",
+        "red": "Rød"
+      }
+    },
+    "dashboard_theme": {
+      "options": {
+        "auto": "Automatisk (Home Assistant)",
+        "light": "Lyst",
+        "dark": "Mørkt"
+      }
+    },
+    "dashboard_language": {
+      "options": {
+        "auto": "Automatisk (Home Assistant)",
+        "fr": "Français",
+        "en": "English",
+        "de": "Deutsch",
+        "es": "Español",
+        "it": "Italiano",
+        "pt": "Português",
+        "ja": "日本語",
+        "zh": "简体中文",
+        "da": "Dansk",
+        "nl": "Nederlands",
+        "fi": "Suomi",
+        "sv": "Svenska",
+        "el": "Ελληνικά",
+        "tr": "Türkçe",
+        "ar": "العربية"
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "charge_mode": {
+        "state": {
+          "hc_only": "Kun lavtarif",
+          "hc_deadline": "Lavtarif + afgangsgaranti",
+          "immediate": "Øjeblikkelig",
+          "paused": "Pauset"
+        }
+      }
+    }
+  }
+}

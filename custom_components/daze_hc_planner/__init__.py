@@ -4,7 +4,8 @@ from __future__ import annotations
 import logging
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.core import Event, HomeAssistant, ServiceCall
 from homeassistant.helpers import entity_registry as er
 
 from .const import (
@@ -56,6 +57,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await async_register_dashboard(hass, panel_title, enable_panel)
 
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
+
+    async def _on_ha_started(_event: Event | None = None) -> None:
+        await coordinator.async_evaluate_and_apply(force=False)
+
+    if hass.is_running:
+        hass.async_create_task(_on_ha_started())
+    else:
+        entry.async_on_unload(
+            hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, _on_ha_started)
+        )
 
     _async_register_services(hass)
     _LOGGER.info(

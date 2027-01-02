@@ -1,0 +1,236 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Ρύθμιση Daze OCPP Studio",
+        "description": "Συνδέστε αυτόν τον προγραμματιστή με τον φορτιστή Daze Home μέσω lbbrhzn/ocpp.",
+        "data": {
+          "cpid": "Αναγνωριστικό ChargePointID (cpid στο lbbrhzn/ocpp)",
+          "connector_id": "Αριθμός συνδέσμου (προεπιλογή: 1)",
+          "control_strategy": "Στρατηγική ελέγχου OCPP",
+          "phases": "Αριθμός φάσεων (1 ή 3)",
+          "voltage": "Τάση δικτύου (V)",
+          "min_amps": "Ελάχιστο ρεύμα φορτιστή (A)",
+          "max_amps": "Μέγιστο ρεύμα φορτιστή (A)",
+          "hc_amps": "Ρεύμα χαμηλής χρέωσης (A)",
+          "hp_fallback_amps": "Εφεδρικό ρεύμα αιχμής (A)",
+          "target_energy_kwh": "Στόχος ενέργειας ανά συνεδρία (kWh)",
+          "price_hc": "Τιμή χαμηλής χρέωσης",
+          "price_hp": "Τιμή αιχμής",
+          "external_tariff_entity": "Εξωτερικός αισθητήρας τιμολογίου (προαιρετικό)",
+          "use_tx_default_profile": "Χρήση TxDefaultProfile (conn_id=0)",
+          "clear_profile_on_stop": "Εκκαθάριση προφίλ OCPP στη διακοπή"
+        }
+      },
+      "dashboard": {
+        "title": "Πλευρικός πίνακας & κάρτα Lovelace",
+        "description": "Προσαρμόστε τίτλο, γλώσσα, θέμα και εμφανιζόμενες ενότητες.",
+        "data": {
+          "enable_sidebar_panel": "Ενεργοποίηση πλευρικού πίνακα",
+          "panel_title": "Τίτλος πίνακα",
+          "dashboard_theme": "Θέμα",
+          "dashboard_language": "Γλώσσα",
+          "card_compact": "Συμπαγής κάρτα Lovelace",
+          "show_chart": "Εμφάνιση καμπύλης ισχύος (30 λεπτά)",
+          "show_phases": "Εμφάνιση φάσεων L1 / L2 / L3",
+          "show_history": "Εμφάνιση ιστορικού",
+          "show_session_stats": "Εμφάνιση στατιστικών συνεδρίας",
+          "show_diagnostics": "Εμφάνιση διαγνωστικών"
+        },
+        "data_description": {
+          "enable_sidebar_panel": "Εμφανίζει τον πίνακα 4 καρτελών στο μενού του Home Assistant.",
+          "panel_title": "Τίτλος στην πλαϊνή μπάρα και στην κάρτα.",
+          "dashboard_theme": "Φωτεινό, σκοτεινό ή αυτόματο βάσει Home Assistant.",
+          "dashboard_language": "Γλώσσα εμφάνισης του πίνακα και της κάρτας.",
+          "card_compact": "Αποκρύπτει τα κουμπιά ενεργειών στην μπροστινή όψη.",
+          "show_chart": "Εμφανίζει ζωντανό γράφημα ισχύος στην επισκόπηση.",
+          "show_phases": "Εμφανίζει ρεύμα και τάση ανά φάση.",
+          "show_history": "Ενεργοποιεί το ιστορικό recorder (7 / 30 / 90 ημέρες).",
+          "show_session_stats": "Εμφανίζει ενέργεια, διάρκεια και εκτιμώμενο κόστος.",
+          "show_diagnostics": "Εμφανίζει οντότητες lbbrhzn/ocpp και παραμέτρους."
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Αυτός ο φορτιστής Daze έχει ήδη ρυθμιστεί."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Ρυθμίσεις ενσωμάτωσης & πίνακα",
+        "description": "Επιλέξτε σταθερό, νυχτερινό/ημερήσιο, EDF Tempo ή εξωτερικό αισθητήρα.",
+        "data": {
+          "tariff_mode": "Πηγή τιμολογίου",
+          "enable_sidebar_panel": "Ενεργοποίηση πλευρικού πίνακα",
+          "panel_title": "Τίτλος πίνακα",
+          "dashboard_theme": "Θέμα",
+          "dashboard_language": "Γλώσσα",
+          "card_compact": "Συμπαγής κάρτα Lovelace",
+          "show_chart": "Εμφάνιση καμπύλης ισχύος (30 λεπτά)",
+          "show_phases": "Εμφάνιση φάσεων L1 / L2 / L3",
+          "show_history": "Εμφάνιση ιστορικού",
+          "show_session_stats": "Εμφάνιση στατιστικών συνεδρίας",
+          "show_diagnostics": "Εμφάνιση διαγνωστικών",
+          "control_strategy": "Στρατηγική ελέγχου OCPP",
+          "hc_amps": "Ρεύμα μειωμένου ωραρίου (A)",
+          "hp_fallback_amps": "Εφεδρικό ρεύμα αιχμής (A)",
+          "use_tx_default_profile": "Χρήση TxDefaultProfile (conn_id=0)",
+          "clear_profile_on_stop": "Εκκαθάριση προφίλ OCPP στη διακοπή"
+        },
+        "data_description": {
+          "tariff_mode": "Επιλέξτε σταθερό, νυχτερινό/ημερήσιο, EDF Tempo ή εξωτερικό αισθητήρα.",
+          "enable_sidebar_panel": "Εμφανίζει τον πίνακα 4 καρτελών στο μενού του Home Assistant.",
+          "panel_title": "Τίτλος στην πλαϊνή μπάρα και στην κάρτα.",
+          "dashboard_theme": "Φωτεινό, σκοτεινό ή αυτόματο βάσει Home Assistant.",
+          "dashboard_language": "Γλώσσα εμφάνισης του πίνακα και της κάρτας.",
+          "card_compact": "Αποκρύπτει τα κουμπιά ενεργειών στην μπροστινή όψη.",
+          "show_chart": "Εμφανίζει ζωντανό γράφημα ισχύος στην επισκόπηση.",
+          "show_phases": "Εμφανίζει ρεύμα και τάση ανά φάση.",
+          "show_history": "Ενεργοποιεί το ιστορικό recorder (7 / 30 / 90 ημέρες).",
+          "show_session_stats": "Εμφανίζει ενέργεια, διάρκεια και εκτιμώμενο κόστος.",
+          "show_diagnostics": "Εμφανίζει οντότητες lbbrhzn/ocpp και παραμέτρους.",
+          "control_strategy": "Προτείνεται: Υβριδική (TxProfile + switch.charge_control).",
+          "hc_amps": "Μέγιστο ρεύμα κατά το μειωμένο ωράριο.",
+          "hp_fallback_amps": "Ρεύμα συμπλήρωσης πριν την αναχώρηση.",
+          "use_tx_default_profile": "Αποθηκεύει ημερήσιο πρόγραμμα στον φορτιστή.",
+          "clear_profile_on_stop": "Στέλνει ocpp.clear_profile κατά τη διακοπή."
+        }
+      },
+      "tariff_fixed": {
+        "title": "Σταθερό τιμολόγιο",
+        "description": "Επιλέξτε νόμισμα και σταθερή τιμή ανά kWh.",
+        "data": {
+          "currency": "Νόμισμα",
+          "price_fixed": "Σταθερή τιμή ανά kWh"
+        },
+        "data_description": {
+          "currency": "Νόμισμα για όλες τις τιμές και το κόστος.",
+          "price_fixed": "Ενιαία τιμή ρεύματος ανά kWh."
+        }
+      },
+      "tariff_tou": {
+        "title": "Μειωμένο / Αιχμής (TOU)",
+        "description": "Εισαγάγετε τις τιμές χαμηλής και αιχμής ανά kWh.",
+        "data": {
+          "currency": "Νόμισμα",
+          "price_hp": "Τιμή αιχμής",
+          "price_hc": "Μειωμένη τιμή"
+        },
+        "data_description": {
+          "currency": "Νόμισμα για όλες τις τιμές και το κόστος.",
+          "price_hp": "Τιμή ανά kWh σε ώρες αιχμής.",
+          "price_hc": "Τιμή ανά kWh σε ώρες χαμηλής χρέωσης."
+        }
+      },
+      "tariff_tempo": {
+        "title": "EDF Tempo (Μπλε / Λευκό / Κόκκινο)",
+        "description": "Ρυθμίστε τις οντότητες Tempo (06:00 → 06:00) και τα 6 τιμολόγια.",
+        "data": {
+          "currency": "Νόμισμα",
+          "tempo_color_entity": "Οντότητα χρώματος EDF Tempo",
+          "tempo_tomorrow_color_entity": "Οντότητα EDF Tempo αύριο",
+          "tempo_default_color": "Προεπιλεγμένο χρώμα Tempo",
+          "tempo_blue_hp": "Μπλε Αιχμή",
+          "tempo_blue_hc": "Μπλε Χαμηλή",
+          "tempo_white_hp": "Λευκό Αιχμή",
+          "tempo_white_hc": "Λευκό Χαμηλή",
+          "tempo_red_hp": "Κόκκινο Αιχμή",
+          "tempo_red_hc": "Κόκκινο Χαμηλή"
+        },
+        "data_description": {
+          "currency": "Νόμισμα για όλες τις τιμές και το κόστος.",
+          "tempo_color_entity": "Π.χ. sensor.rte_tempo_couleur_actuelle.",
+          "tempo_tomorrow_color_entity": "Π.χ. sensor.rte_tempo_couleur_lendemain.",
+          "tempo_default_color": "Χρησιμοποιείται αν δεν υπάρχει οντότητα."
+        }
+      },
+      "tariff_external": {
+        "title": "Εξωτερική οντότητα τιμολογίου",
+        "description": "Έλεγχος χαμηλού τιμολογίου μέσω εξωτερικής οντότητας HA.",
+        "data": {
+          "currency": "Νόμισμα",
+          "external_tariff_entity": "Εξωτερικός αισθητήρας τιμολογίου",
+          "price_hp": "Τιμή αιχμής",
+          "price_hc": "Μειωμένη τιμή"
+        },
+        "data_description": {
+          "currency": "Νόμισμα για όλες τις τιμές και το κόστος.",
+          "external_tariff_entity": "Π.χ. binary_sensor.off_peak.",
+          "price_hp": "Τιμή ανά kWh σε ώρες αιχμής.",
+          "price_hc": "Τιμή ανά kWh σε ώρες χαμηλής χρέωσης."
+        }
+      }
+    },
+    "error": {
+      "invalid_time_range": "Η ώρα έναρξης και λήξης δεν μπορεί να είναι ίδιες."
+    }
+  },
+  "selector": {
+    "currency": {
+      "options": {
+        "eur": "EUR (€) — Ευρώ",
+        "gbp": "GBP (£) — Βρετανική λίρα",
+        "usd": "USD ($) — Δολάριο ΗΠΑ",
+        "jpy": "JPY (¥) — Γεν Ιαπωνίας",
+        "cny": "CNY (¥) — Γιουάν Κίνας",
+        "brl": "BRL (R$) — Ρεάλ Βραζιλίας",
+        "chf": "CHF — Ελβετικό φράγκο"
+      }
+    },
+    "tariff_mode": {
+      "options": {
+        "fixed": "Σταθερό τιμολόγιο",
+        "tou": "Μειωμένο / Αιχμής (TOU)",
+        "tempo": "EDF Tempo (Μπλε / Λευκό / Κόκκινο)",
+        "external": "Εξωτερική οντότητα τιμολογίου"
+      }
+    },
+    "tempo_color": {
+      "options": {
+        "blue": "Μπλε",
+        "white": "Λευκό",
+        "red": "Κόκκινο"
+      }
+    },
+    "dashboard_theme": {
+      "options": {
+        "auto": "Αυτόματο (Home Assistant)",
+        "light": "Φωτεινό",
+        "dark": "Σκοτεινό"
+      }
+    },
+    "dashboard_language": {
+      "options": {
+        "auto": "Αυτόματο (Home Assistant)",
+        "fr": "Français",
+        "en": "English",
+        "de": "Deutsch",
+        "es": "Español",
+        "it": "Italiano",
+        "pt": "Português",
+        "ja": "日本語",
+        "zh": "简体中文",
+        "da": "Dansk",
+        "nl": "Nederlands",
+        "fi": "Suomi",
+        "sv": "Svenska",
+        "el": "Ελληνικά",
+        "tr": "Türkçe",
+        "ar": "العربية"
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "charge_mode": {
+        "state": {
+          "hc_only": "Μόνο χαμηλή χρέωση",
+          "hc_deadline": "Χαμηλή + εγγύηση αναχώρησης",
+          "immediate": "Άμεση",
+          "paused": "Παύση"
+        }
+      }
+    }
+  }
+}

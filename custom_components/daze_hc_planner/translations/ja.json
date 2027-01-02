@@ -205,11 +205,19 @@
         "auto": "自動（Home Assistant）",
         "fr": "Français",
         "en": "English",
+        "de": "Deutsch",
         "es": "Español",
         "it": "Italiano",
+        "pt": "Português",
         "ja": "日本語",
         "zh": "简体中文",
-        "pt": "Português"
+        "da": "Dansk",
+        "nl": "Nederlands",
+        "fi": "Suomi",
+        "sv": "Svenska",
+        "el": "Ελληνικά",
+        "tr": "Türkçe",
+        "ar": "العربية"
       }
     }
   },
